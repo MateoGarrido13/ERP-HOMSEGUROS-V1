@@ -5,10 +5,10 @@
 | **US** | ERP-87 (CU-09 Elegir ramo) y ERP-89 (CU-10 Seleccionar o crear cliente) · Jira: https://garridomateosys.atlassian.net/browse/ERP-87 y https://garridomateosys.atlassian.net/browse/ERP-89 |
 | **Épica** | Multicotizador (feature `F-multicotizador-auto`, ver `docs/specs/INDEX.md`) |
 | **CU origen** | CU-09 `docs/casos-de-uso/PAS/multicotizador/CU-09-Multicotizador_Elegir_Ramo.md` · CU-10 `docs/casos-de-uso/PAS/multicotizador/CU-10-Multicotizador_Seleccionar_o_Crear_Cliente.md` |
-| **Tipo** | Pantalla/UI · Datos/backend (lectura y chequeo de unicidad; no persiste nada) |
+| **Tipo** | Pantalla/UI · Datos/backend (migración de `asegurado`, lectura y chequeo de unicidad; la cotización en curso no persiste nada) |
 | **Estado** | Borrador |
 | **Autor** | Carril FRONT con IA |
-| **Revisor** | Pendiente (revisión independiente obligatoria: la decisión de la sección 4.3 toca datos y permisos) |
+| **Revisor** | Pendiente (revisión independiente obligatoria: la migración y la función de la sección 4.3 son riesgo alto, datos y permisos) |
 | **Fecha** | 2026-11-26 |
 
 ## 1. Contexto y objetivo
@@ -27,14 +27,16 @@ Hoy el PAS no tiene forma de empezar una cotización: no existe la pestaña "Cot
 - Coincidencia del documento con un cliente del mismo PAS y aviso de documento asociado a otro productor (sin datos).
 - Cliente preseleccionado (pantalla de confirmación, solo el contrato de entrada; los orígenes son otras US).
 - Estado de la cotización en curso, solo de sesión (SUP-3).
-- Diseño en Figma (wireframes y alta fidelidad, mobile y escritorio) y diseño de la verificación de unicidad (4.3, decisión a revisar).
+- Pantalla provisoria de "próximo paso" al terminar CU-10: muestra el cliente elegido y avisa que la carga del auto viene después.
+- Migración de base dentro de ERP-89: columnas nuevas en `asegurado`, restricción de unicidad del documento y función de chequeo (4.3). Esta spec solo la diseña; se escribe después de aprobada, con revisión independiente.
+- Diseño en Figma (wireframes y alta fidelidad, mobile y escritorio).
 
 **Fuera de alcance:**
-- Carga del riesgo (CU-17 / CU-17b), comparativa (CU-18) y propuesta/envío (CU-13 / CU-14).
+- Carga del riesgo (CU-17 / CU-17b), comparativa (CU-18) y propuesta/envío (CU-13 / CU-14). Hasta que exista CU-17, el flujo termina en la pantalla provisoria de "próximo paso".
 - Guardar y retomar la cotización (CU-12, diferido). Persistir el cliente nuevo (CU-14, `activa=false`) y mostrarlo en Cartera (CU-16).
 - Entradas ya con ramo o cliente definidos (desde lead CU-08d, recotización CU-11 o ficha de cliente CU-23): se especifica solo el contrato de la pantalla de cliente preseleccionado; los orígenes son de sus US.
 - Habilitación de ramos por broker (CU-49) y auditoría (CU-51; RN_6 y RN_7 de los CU: no se audita acá).
-- Migraciones y cambios de esquema: esta spec solo los describe (4.3). No se escribe ninguna.
+- Escribir la migración en esta spec: solo se la diseña (4.3). Políticas de inserción para que el PAS persista clientes (CU-14): no cambian acá, porque este flujo no persiste.
 - Pestañas Cartera y Siniestros (no existen sus pantallas).
 
 ## 3. Componentes afectados
@@ -46,12 +48,13 @@ Hoy el PAS no tiene forma de empezar una cotización: no existe la pestaña "Cot
 | Pantalla "Datos del asegurado" | `front/src/app/(app)/cotizar/asegurado/page.tsx` | nueva |
 | Pantalla nuevo cliente | `front/src/app/(app)/cotizar/asegurado/nuevo/page.tsx` | nueva |
 | Pantalla elegir cliente | `front/src/app/(app)/cotizar/asegurado/existente/page.tsx` | nueva |
+| Pantalla provisoria "próximo paso" | `front/src/app/(app)/cotizar/proximo-paso/page.tsx` | nueva (se reemplaza por la carga del riesgo, CU-17) |
 | Layout del flujo | `front/src/app/(app)/cotizar/layout.tsx` | nuevo: provee el estado de la cotización en curso y redirige al rol de red |
-| Componentes de UI | `front/src/components/cotizar/` (`selector-ramo`, `opcion-asegurado`, `formulario-cliente`, `lista-clientes`, `aviso-documento`, `cliente-preseleccionado`) | nuevos |
+| Componentes de UI | `front/src/components/cotizar/` (`selector-ramo`, `opcion-asegurado`, `formulario-cliente`, `lista-clientes`, `aviso-documento`, `cliente-preseleccionado`, `proximo-paso`) | nuevos |
 | Estado de la cotización en curso | `front/src/lib/cotizar/estado.ts` (contexto de cliente en memoria) | nuevo |
 | Validaciones | `front/src/lib/cotizar/validaciones.ts` (documento por tipo, email, teléfono, razón social) | nuevo |
 | Acceso a datos | `front/src/lib/cotizar/clientes.ts` (interfaz `ClientesRepo`), `clientes.supabase.ts` (implementación), `index.ts` (punto único) | nuevo; mismo patrón que `front/src/lib/pendientes/` |
-| Datos | Función de base para chequear documento de otro productor | **solo descrita (4.3); migración fuera de esta spec** |
+| Datos | Migración de `asegurado` (columnas, unicidad) y función de base de chequeo de documento de otro productor | nueva, **riesgo alto; diseñada en 4.3, sin escribir**; actualizar también `docs/sql/schema/schema.sql` |
 | Diseño | Figma, archivo `dqM3vmFc3i8F3FyKIqiXvD` | wireframes y alta fidelidad ya creados (4.2) |
 
 ## 4. Diseño
@@ -67,12 +70,12 @@ Principal (ramo, cliente nuevo):
 2. Elige un ramo habilitado (hoy solo Automotor, SUP-2). Queda abierta la cotización en ese ramo; no se consulta ninguna compañía ni se crea nada (CU-09 postcondiciones 2 y 3).
 3. Ve "Datos del asegurado" con "¿A quién querés asegurar?": "Nuevo cliente" y "Cliente existente" (CU-10 paso 1).
 4. "Nuevo cliente": completa el formulario y toca "Cotizar ahora" (pasos 2 a 4).
-5. El sistema valida los campos y verifica que el documento no pertenezca a otro cliente (paso 5). Si todo está bien, la cotización queda con los datos del cliente, sin incorporarlo a la cartera (paso 6) y sigue con la carga del riesgo (paso 7, fuera de alcance; ver PA-3).
+5. El sistema valida los campos y verifica que el documento no pertenezca a otro cliente (paso 5). Si todo está bien, la cotización queda con los datos del cliente, sin incorporarlo a la cartera (paso 6) y sigue con la carga del riesgo (paso 7, fuera de alcance): mientras no exista CU-17 se muestra la pantalla provisoria de "próximo paso" (4.2).
 
 Alternativos:
 - **Ramo no habilitado** (CU-09 2.1 a 2.4): el tap no abre ningún flujo y el PAS sigue en la pantalla (SUP-1: los no habilitados se ven con "Próximamente", deshabilitados).
 - **Volver desde "Datos del asegurado"** (CU-10 1a): vuelve a "Elegí la cobertura" y descarta la cotización en curso, ramo incluido (CU-09 SUP_5 resuelto).
-- **Cliente existente** (CU-10 2.1 a 2.4): lista "Elegí el cliente" con los clientes almacenados del PAS; al elegir uno, la cotización carga sus datos y sigue al riesgo. Sin clientes: estado vacío con acceso a "Nuevo cliente" (2.1a). "Cambiar a cliente nuevo" va al formulario (2.1b). Sin búsqueda en el primer corte (SUP-6).
+- **Cliente existente** (CU-10 2.1 a 2.4): lista "Elegí el cliente" con los clientes almacenados del PAS; al elegir uno, la cotización carga sus datos y sigue al paso siguiente (pantalla provisoria mientras no exista CU-17). Sin clientes: estado vacío con acceso a "Nuevo cliente" (2.1a). "Cambiar a cliente nuevo" va al formulario (2.1b). Sin buscador en este corte (SUP-6 confirmado).
 - **Volver desde el formulario** (CU-10 alt 4): descarta lo escrito y vuelve a "Datos del asegurado".
 - **Datos inválidos** (5a): marca cada campo inválido, conserva lo escrito y no avanza.
 - **Documento ya existe en el mismo PAS** (5b): informa la coincidencia, muestra ese cliente y ofrece "Usar este cliente" o "Corregir documento". Al usarlo, se asocia ese cliente, no se crea otro registro y se descartan los datos tipeados (SUP-7). Tipo y número de documento quedan en la cotización.
@@ -92,9 +95,10 @@ Alternativos:
 | Documento ya cargado (mismo PAS) | aviso informativo + tarjeta del cliente + "Usar este cliente" / "Corregir documento" | Apilado | Botones en una fila |
 | Documento de otro productor | campo con error, aviso de peligro, "Cotizar ahora" deshabilitado, "Volver" activo | Apilado | Botones en una fila |
 | Cliente preseleccionado | datos (nombre y apellido, documento, email, teléfono) + "Confirmar cliente" / "Elegir otro cliente" | Apilado | Botones en una fila |
+| Próximo paso (provisoria) | muestra el cliente elegido (nombre, documento) y el ramo, con el aviso de que la carga del auto viene después y un "Volver" | Columna única | Contenido de ancho fijo |
 | Errores de validación | por campo, con borde y texto de error; lo escrito se conserva | Mensaje bajo cada campo | Igual |
 
-- Navegación de entrada: pestaña/ítem "Cotizar" (solo rol PAS). Salida: hacia la carga del riesgo (fuera de alcance, PA-3). "Volver" según 4.1; el rol de red que entra por URL a `/cotizar` es redirigido a `/red` (como ERP-17 PA-3).
+- Navegación de entrada: pestaña/ítem "Cotizar" (solo rol PAS). Salida: pantalla provisoria de "próximo paso"; cuando exista CU-17, la carga del riesgo. "Volver" según 4.1; el rol de red que entra por URL a `/cotizar` es redirigido a `/red` (como ERP-17 PA-3).
 - Validaciones de formulario (campo → regla → mensaje; los mensajes son propuesta de UX, SUP-10):
   - Tipo de documento → obligatorio; opciones a definir (PA-1) → "Elegí el tipo de documento".
   - DNI → 7 u 8 números → "El DNI debe tener 7 u 8 números".
@@ -111,38 +115,55 @@ Alternativos:
   - **Wireframes escritorio**, sección "PAS · PC · Cotizar (1440×900)" `121:2`: Elegí la cobertura `121:3`; Datos del asegurado `121:69`; Nuevo cliente (DNI) `121:107`; Nuevo cliente (CUIT) `121:174`; Elegí el cliente `121:236`; Elegí el cliente (vacío) `121:279`; Documento ya cargado `121:310`; Documento de otro productor `121:362`; Cliente preseleccionado `121:412`; Errores de validación `121:457`.
   - **Alta fidelidad mobile**, sección "PAS · Cotizar (390×844) · Alta fidelidad" `123:322` (página "Alta fidelidad"): `123:323`, `123:408`, `123:457`, `123:542`, `123:621`, `123:674`, `123:715`, `123:780`, `123:842`, `123:897` (mismo orden que los wireframes).
   - **Alta fidelidad escritorio**, sección "PAS · PC · Cotizar (1440×900) · Alta fidelidad" `123:982`: `123:983`, `123:1070`, `123:1123`, `123:1212`, `123:1295`, `123:1352`, `123:1397`, `123:1466`, `123:1532`, `123:1591` (mismo orden).
-  - Diferencias respecto del diseño: el diseño muestra el menú completo (Cotizar, Cartera, Siniestros, Pendientes, Perfil); se implementa solo "Cotizar" además de lo ya existente (misma decisión que la spec de layout). Los frames de lista usan datos de ejemplo ("Rosario", "Córdoba"): la localidad no existe en el esquema actual (PA-4).
+  - **Pantalla provisoria "próximo paso": no tiene frame en Figma todavía** (ni wireframe ni alta fidelidad). Hay que diseñarla antes de implementarla (PA-9).
+  - Diferencias respecto del diseño: el diseño muestra el menú completo (Cotizar, Cartera, Siniestros, Pendientes, Perfil); se implementa solo "Cotizar" además de lo ya existente (misma decisión que la spec de layout). Los frames de lista usan datos de ejemplo ("Rosario", "Córdoba"); la localidad pasa a ser una columna de `asegurado` (4.3, PA-4). Los frames no tienen buscador en "Cliente existente", coherente con SUP-6.
 
 ### 4.3 Modelo de datos
 
-Esta spec no persiste nada. Lo que sí necesita es leer clientes del PAS y chequear unicidad del documento en la red. Estado actual del esquema (`supabase/migrations/20261113023206_schema_actual.sql`):
+La cotización en curso no persiste nada. Lo que sí hace falta es leer clientes del PAS y garantizar la unicidad del documento en la red, y para eso ERP-89 incluye una **migración de `asegurado`** (decisión del 2026-11-26). Estado actual del esquema (`supabase/migrations/20261113023206_schema_actual.sql`):
 
-| Entidad | Campos relevantes | Notas |
+| Entidad | Campos relevantes hoy | Notas |
 |---|---|---|
-| `asegurado` | `id`, `id_productor` (NOT NULL), `nombre`, `apellido` (el comentario del esquema dice "o Razon social"), `email`, `tipo_documento_sigla`, `numero_documento`, timestamps | No hay columna de teléfono, comentarios, `activa` ni localidad. No hay restricción de unicidad sobre (`tipo_documento_sigla`, `numero_documento`): solo índice por `id_productor`. |
+| `asegurado` | `id`, `id_productor` (NOT NULL), `nombre`, `apellido` (el comentario del esquema dice "o Razon social"), `email`, `tipo_documento_sigla`, `numero_documento`, timestamps | Sin teléfono, comentarios, `activa` ni localidad. Sin unicidad del documento: solo índice por `id_productor`. |
 | `tipos_documento` | `sigla`, código AFIP, descripción | Catálogo (DNI, CUIT, LE, pasaporte, etc.). |
-| `poliza` | `id_asegurado`, `tipo` (HO, AU, CO, CC), `vigente`, vigencia | Sirve para "ramo de su póliza" y la cantidad de pólizas; no tiene localidad. |
+| `poliza` | `id_asegurado`, `tipo` (HO, AU, CO, CC), `vigente`, vigencia | Da el ramo y la cantidad de pólizas del cliente. |
 | Cotización en curso | ramo, cliente (existente por `id` o datos del nuevo), tipo y número de documento | Solo en memoria del navegador (SUP-3). No es una entidad de base. |
 
-Permisos actuales (RLS): `asegurado_select` deja a un productor leer solo sus asegurados (`id_productor = current_productor_id()`) y al administrador todo; `asegurado_escritura` es solo del administrador. Consecuencias:
-- La lista "Elegí el cliente" y el chequeo "mismo PAS" funcionan con la lectura actual, sin cambios de permisos.
-- El chequeo "documento de otro productor" **no se puede resolver con la RLS actual** (el productor no ve filas ajenas) y **no debe resolverse abriendo la lectura**.
+Permisos actuales (RLS): `asegurado_select` deja a un productor leer solo sus asegurados (`id_productor = current_productor_id()`) y al administrador todo; `asegurado_escritura` es solo del administrador. La lista "Elegí el cliente" y el chequeo "mismo PAS" funcionan con esa lectura. El chequeo "documento de otro productor" **no se puede resolver con la RLS actual** y **no debe resolverse abriendo la lectura**.
 
-> **DECISIÓN DE DISEÑO A REVISAR (riesgo alto: datos y permisos). Requiere revisión independiente antes de aprobar esta spec y antes de cualquier migración.**
+> **MIGRACIÓN Y FUNCIÓN: DISEÑO A REVISAR. Riesgo alto (datos y permisos: cambio de esquema sobre una tabla con datos, nueva restricción única y una función `SECURITY DEFINER`). Requiere revisión independiente obligatoria antes de aprobar esta spec y antes de mergear la migración. Esta spec no escribe la migración.**
 >
-> **Opción propuesta:** una función de base `SECURITY DEFINER` (nombre tentativo `documento_pertenece_a_otro_productor(p_tipo text, p_numero text) returns boolean`) con `search_path` fijado, que devuelve **solo** `true` o `false`: `true` si existe un `asegurado` con ese tipo y número y su `id_productor` es distinto del productor de la sesión. Nunca devuelve filas, ids, nombres ni conteos. Se ejecuta solo para sesiones con `sesion_es_productor()`; se revoca `EXECUTE` a `PUBLIC` y se concede solo al rol autenticado. Se llama desde el servidor (acción de servidor vía `ClientesRepo`), no desde el navegador con el SDK. La `asegurado_select` no se toca.
+> **a) Columnas nuevas en `asegurado`** (tipos y defaults son propuesta para la revisión):
+>
+> | Columna | Tipo | Nulabilidad / default | Backfill de filas existentes |
+> |---|---|---|---|
+> | `telefono` | `VARCHAR(32)` | NULL (CU-10 RN_6: a un cliente existente puede faltarle) | queda NULL |
+> | `comentarios` | `TEXT` | NULL | queda NULL |
+> | `activa` | `BOOLEAN` | NOT NULL, default `FALSE` (un cliente nuevo se persiste con `activa=false`, CU-14; pasa a `true` al registrar la póliza, CU-16) | a decidir (PA-2): propuesta `TRUE` para las filas existentes, que ya están en la cartera |
+> | `localidad` | `VARCHAR(255)` | NULL | queda NULL |
+>
+> Se agregan con `ALTER TABLE ... ADD COLUMN`, sin reescribir filas salvo por el default de `activa`. Actualizar también `docs/sql/schema/schema.sql`, que duplica el esquema.
+>
+> **b) Unicidad del documento en la red.** `UNIQUE (tipo_documento_sigla, numero_documento)` en base, **más** el chequeo en pantalla (la restricción sola no avisa antes de cotizar). Puntos a revisar:
+> 1. **Datos existentes que podrían violarla.** Antes de crear la restricción, correr en cada entorno una auditoría de duplicados (`GROUP BY tipo_documento_sigla, numero_documento HAVING count(*) > 1`). Si hay duplicados, la migración aborta y se resuelven a mano; nunca se borran ni se fusionan automáticamente. Revisar `supabase/seed.sql` y cualquier dato de ejemplo o de prueba (a la fecha `seed.sql` no inserta asegurados, pero otros entornos o fixtures pueden tenerlos).
+> 2. **Normalización.** El número se guarda y compara solo con dígitos (sin puntos, guiones ni espacios) para que el formato no evada la restricción. El backfill normaliza las filas existentes antes de crear el índice y puede generar duplicados nuevos, por eso la auditoría va después de normalizar. Opcional: `CHECK` de longitud para DNI (7 u 8) y CUIT (11), sin tocar otros tipos (PA-1).
+> 3. **Orden:** columnas nuevas, normalización, auditoría de duplicados (aborta si hay), restricción única, función. Una sola transacción; reversible con `DROP CONSTRAINT` y `DROP COLUMN`; probar sobre una copia con datos antes de aplicar.
+> 4. **Otras tablas:** `aviso`, `lead` y `poliza` referencian `asegurado(id)`; la migración no cambia ids.
+>
+> **c) RLS.** `asegurado_select` y `asegurado_escritura` no cambian en esta spec; las columnas nuevas quedan cubiertas por la política de lectura existente. El permiso para que el PAS inserte clientes al enviar la propuesta (CU-14) es un cambio de permisos y va en su propia spec.
+>
+> **d) Función de chequeo de otro productor.** Función `SECURITY DEFINER` (nombre tentativo `documento_pertenece_a_otro_productor(p_tipo text, p_numero text) returns boolean`) con `search_path` fijado, que devuelve **solo** `true` o `false`: `true` si existe un `asegurado` con ese tipo y número normalizado y su `id_productor` es distinto del de la sesión. Nunca devuelve filas, ids, nombres ni conteos. Solo ejecutable con `sesion_es_productor()`; `EXECUTE` revocado a `PUBLIC` y concedido solo al rol autenticado. Se llama desde el servidor (acción de servidor vía `ClientesRepo`), no desde el navegador con el SDK.
 >
 > **Riesgos a evaluar en la revisión:**
-> 1. Enumeración: aun con un booleano, un PAS puede sondear documentos y saber cuáles están asociados a otro productor. El CU lo acepta en cuanto al mensaje ("ya está asociado a otro productor"), pero se pide limitar la tasa por sesión y registrar los intentos (si la auditoría CU-51 lo permite; hoy RN_7 del CU-10 dice que elegir o cargar cliente no se audita, por lo que registrar sondeos es una excepción a decidir, PA-5).
-> 2. Normalización: comparar números de documento normalizados (solo dígitos) para que el formato no evada el chequeo.
-> 3. Carrera: el chequeo no reemplaza la unicidad real. Cuando se persista (CU-14) hace falta una restricción única en base sobre (`tipo_documento_sigla`, `numero_documento`) que hoy no existe; podría chocar con datos existentes y es un cambio de datos de riesgo alto que va en su propia spec/migración, con revisión independiente.
-> 4. Mismo mensaje y mismo tiempo de respuesta ante cualquier documento ajeno.
-> 5. Cobertura de pruebas: tests de RLS con dos productores (el productor B no obtiene filas del A y la función no devuelve más que un booleano).
+> 1. Enumeración: aun con un booleano, un PAS puede sondear documentos. El CU acepta el mensaje "ya está asociado a otro productor"; se pide límite de tasa por sesión y evaluar registrar los intentos (CU-10 RN_7 dice que cargar cliente no se audita: excepción a decidir, PA-5).
+> 2. Mismo mensaje y mismo tiempo de respuesta ante cualquier documento ajeno.
+> 3. La restricción única cierra la carrera entre dos productores que cargan el mismo documento a la vez: el segundo recibe un error de unicidad que se trata como "documento no disponible", sin revelar nada más.
+> 4. Pruebas: tests de RLS con dos productores en `supabase/tests/` (el productor B no obtiene filas del A y la función no devuelve más que un booleano) y test de la restricción (un segundo alta con el mismo documento falla).
 >
 > **Alternativas evaluadas:** ver sección 8.
 
-- Migraciones / datos iniciales: ninguna en esta spec. La función, el índice único y las columnas faltantes (teléfono, comentarios, `activa`, localidad si corresponde) se definen en una spec de datos aparte o en el plan, con revisión independiente.
-- Datos mock vs. datos reales: hasta que exista la función de base, `ClientesRepo` puede tener una implementación de ejemplo con datos sintéticos para desarrollo (como `pendientes` antes de su migración). El prototipo no se importa.
+- Migraciones / datos iniciales: la migración descrita arriba, a escribir tras aprobar la spec; sin datos iniciales nuevos.
+- Datos mock vs. datos reales: hasta que se aplique la migración, `ClientesRepo` puede tener una implementación de ejemplo con datos sintéticos para desarrollo. El prototipo no se importa.
 
 ### 4.4 Contratos
 
@@ -151,13 +172,13 @@ Interfaz de acceso a datos (no hay API HTTP nueva):
 ```
 ClientesRepo
   listarClientesDelProductor(): ClienteResumen[]
-    ClienteResumen: { id, nombre, ramo?: "HO"|"AU"|"CO"|"CC", localidad?: string, cantidadPolizas: number }
+    ClienteResumen: { id, nombre, ramo?: "HO"|"AU"|"CO"|"CC", localidad?: string /* de asegurado.localidad */, cantidadPolizas: number }
   obtenerCliente(id): ClienteDetalle   // email, teléfono y documento (SUP-8)
   buscarPorDocumentoEnMiCartera(tipo, numero): ClienteResumen | null
   documentoPerteneceAOtroProductor(tipo, numero): boolean   // solo existe/no existe
 ```
 
-- Autenticación y permisos: solo sesión con rol PAS (productor). El rol de red no ve la pestaña y es redirigido (RN-1). Toda lectura queda acotada al productor de la sesión por RLS; el único cruce entre productores es el booleano de 4.3.
+- Autenticación y permisos: solo sesión con rol PAS (productor). El rol de red no ve la pestaña y es redirigido (RN-1). Toda lectura queda acotada al productor de la sesión por RLS; el único cruce entre productores es el booleano de 4.3 (y la restricción única, que solo falla sin revelar datos).
 - Errores: si falla la consulta de unicidad no se asume "no existe": no se avanza y se informa el error con opción de reintentar (sección 6). No se expone el detalle técnico al usuario (ADR-010).
 - Sin servicios externos: este flujo no consulta a ninguna compañía (CU-09 postcondición 2).
 
@@ -201,7 +222,7 @@ ClientesRepo
 
 - [ ] CA-1: El PAS ve la pestaña "Cotizar" en la barra inferior (mobile) y en el menú lateral (escritorio); el rol de red no la ve y, si entra a `/cotizar` por URL, es redirigido a `/red`. *(CU-09 RN_1; Jira ERP-87)*
 - [ ] CA-2: Al tocar "Cotizar" el PAS ve "Elegí la cobertura" con los 8 ramos: Automotor, Hogar, Consorcio, Comercio, Accidentes Personales, ART, Responsabilidad Civil y Vida. *(CU-09 paso 2, RN_2)*
-- [ ] CA-3: Solo Automotor está habilitado; los otros 7 se ven deshabilitados con la etiqueta "Próximamente" y al tocarlos no se abre ningún flujo ni cambia la pantalla. *(CU-09 2.1 a 2.4, RN_3; SUP-1, SUP-2)*
+- [ ] CA-3: Solo Automotor está habilitado; los otros 7 se ven grisados y deshabilitados con la etiqueta "Próximamente" y al tocarlos no se abre ningún flujo ni cambia la pantalla. *(CU-09 2.1 a 2.4, RN_3; SUP-1, SUP-2)*
 - [ ] CA-4: Al elegir Automotor se abre "Datos del asegurado" con el ramo indicado y la pregunta "¿A quién querés asegurar?" con las opciones "Nuevo cliente" y "Cliente existente"; no se consultó ninguna compañía ni se creó nada. *(CU-09 paso 4, postcondiciones 2 y 3; CU-10 paso 1)*
 - [ ] CA-5: "Volver" desde "Datos del asegurado" lleva a "Elegí la cobertura" y la cotización en curso (ramo incluido) queda descartada; al elegir un ramo se empieza de cero. *(CU-10 1a; CU-09 SUP_5)*
 - [ ] CA-6: "Nuevo cliente" muestra tipo y número de documento, nombre y apellido, email, teléfono y comentarios; con tipo de documento CUIT, nombre y apellido se reemplazan por un único campo "Razón social". *(CU-10 pasos 2 y 3, RN_3)*
@@ -209,7 +230,7 @@ ClientesRepo
 - [ ] CA-8: Falta de un dato obligatorio, email inválido o teléfono de menos de 8 números marcan cada campo inválido, conservan lo escrito y no avanzan. *(CU-10 5a, RN_3)*
 - [ ] CA-9: Con todos los datos válidos y el documento libre en la red, "Cotizar ahora" deja la cotización asociada a los datos del cliente nuevo sin escribir nada en base y sin incorporarlo a Cartera. *(CU-10 paso 6, postcondición 2)*
 - [ ] CA-10: "Volver" desde el formulario descarta lo escrito y lleva a "Datos del asegurado". *(CU-10 alt 4)*
-- [ ] CA-11: "Cliente existente" muestra "Elegí el cliente" con los clientes almacenados del PAS (incluidos los que no están en Cartera ni en Leads), cada uno con su nombre y el ramo de su póliza, o la cantidad de pólizas si tiene más de una; nunca muestra clientes de otro PAS. *(CU-10 2.1, RN_4; SUP-8, PA-4)*
+- [ ] CA-11: "Cliente existente" muestra "Elegí el cliente" con los clientes almacenados del PAS (incluidos los que no están en Cartera ni en Leads), cada uno con su nombre y el ramo de su póliza, o la cantidad de pólizas si tiene más de una, y su localidad si la tiene cargada; nunca muestra clientes de otro PAS. No hay buscador. *(CU-10 2.1, RN_4; SUP-6, PA-4)*
 - [ ] CA-12: Si el PAS no tiene clientes almacenados, "Elegí el cliente" muestra el estado vacío con un acceso a "Nuevo cliente" que abre el formulario. *(CU-10 2.1a)*
 - [ ] CA-13: "Cambiar a cliente nuevo" abre el formulario de "Nuevo cliente". *(CU-10 2.1b)*
 - [ ] CA-14: Al elegir un cliente existente la cotización carga su nombre, email, teléfono y documento sin modificar al cliente, aunque le falte el email o el teléfono. *(CU-10 2.3, RN_6; SUP-8 de esta spec)*
@@ -221,6 +242,8 @@ ClientesRepo
 - [ ] CA-20: Mientras dura el flujo no se escribe nada en base ni en almacenamiento persistente del navegador. *(CU-09 postcondición 4, CU-10 postcondición 2; SUP-3)*
 - [ ] CA-21: A 390 px las pantallas se ven en columna única con la barra inferior, y desde 1024 px con el menú lateral, como los frames mobile y de escritorio de la sección 4.2; ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px. *(Spec de layout de escritorio; regla de mobile y escritorio)*
 - [ ] CA-22: El cliente preseleccionado muestra nombre y apellido, documento, email y teléfono, sin la pregunta inicial; "Confirmar cliente" lo asocia a la cotización y "Elegir otro cliente" muestra la pregunta. *(CU-10 1b)*
+- [ ] CA-23: Al terminar CU-10 (cliente nuevo válido, cliente existente elegido o cliente preseleccionado confirmado) el PAS ve la pantalla provisoria de "próximo paso" con el cliente elegido y el aviso de que la carga del auto viene después; "Volver" regresa a "Datos del asegurado" sin crear nada. *(CU-10 pasos 6 y 7, postcondiciones 1 y 5; decisión 2026-11-26)*
+- [ ] CA-24: Tras la migración, `asegurado` tiene `telefono`, `comentarios`, `activa` y `localidad`, y la base rechaza un segundo `asegurado` con el mismo (`tipo_documento_sigla`, `numero_documento`), aunque sea de otro productor; las filas existentes siguen leyéndose igual y ninguna se perdió. *(CU-10 RN_2; sección 4.3)*
 
 ### Trazabilidad
 
@@ -241,6 +264,8 @@ ClientesRepo
 | CA-18, CA-19, CA-20 | CU-09 postcondición 4, CU-10 postcondiciones 1 a 4 · ERP-87 / ERP-89 |
 | CA-21 | Spec de layout de escritorio · ERP-87 / ERP-89 |
 | CA-22 | CU-10 1b · ERP-89 |
+| CA-23 | CU-10 pasos 6 y 7, postcondiciones 1 y 5 · ERP-89 |
+| CA-24 | CU-10 RN_2, RN_3 · ERP-89 |
 
 > Los criterios de Jira de ERP-87 y ERP-89 están alineados con los CU (que mandan). No se consultó Jira en esta redacción: si el revisor encuentra un criterio de Jira sin CA acá, se agrega.
 
@@ -251,21 +276,22 @@ ClientesRepo
 | Abrir la lectura de `asegurado` a todos los productores para chequear el documento | Expone nombre, email y documento de clientes ajenos; viola CU-10 RN_2 y 5c |
 | Chequeo del documento desde el navegador con el SDK de Supabase | Rompe la regla de acceso a datos de `front/` y deja la consulta sondeable sin control del servidor |
 | Función `SECURITY DEFINER` que devuelve la fila o el nombre del otro productor | Expone datos; la función solo debe devolver existe/no existe |
-| Confiar solo en una restricción única en base para detectar el duplicado al guardar | No sirve para avisar antes de cotizar y, sin la restricción actual, el duplicado no se detecta; además persistir es de CU-14 |
+| Confiar solo en la restricción única en base | No avisa antes de cotizar; por eso se combina con el chequeo en pantalla (4.3) |
+| Solo el chequeo en pantalla, sin restricción en base | No cierra la carrera entre dos productores ni protege a futuros caminos de carga; se decide tener ambos |
 | Persistir la cotización en curso (borrador) en base o en el navegador | Es CU-12, diferido; el CU-09 postcondición 4 y el CU-10 piden que no quede nada guardado |
 | Una pantalla única con todo el flujo en un solo componente | Cada pantalla tiene su estado, su "Volver" y su frame; rutas separadas permiten probarlas y enlazarlas |
 | Dos specs, una por US | Comparten el estado de la cotización, el layout y las rutas; separarlas duplicaría decisiones |
 
 ## 9. Supuestos
 
-Todos son propuestas a confirmar, no hechos.
+Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no hechos.
 
-- [ ] SUP-1: Los ramos no habilitados se ven deshabilitados con la etiqueta "Próximamente" (en lugar de ocultarse) → *confirmado por: ___* (CU-09 SUP_3 lo deja abierto)
-- [ ] SUP-2: En esta etapa solo Automotor está habilitado, porque el hub cotiza solo Automotor vía Mercantil. Restringe CU-09 RN_3, que habilita Automotor, Hogar, Consorcio y Comercio → *confirmado por: ___*
+- [x] SUP-1: Los ramos no habilitados se ven grisados y deshabilitados con la etiqueta "Próximamente" (no se ocultan) → *confirmado por: Yaco, 2026-11-26*
+- [x] SUP-2: En esta etapa solo Automotor está habilitado, porque el hub cotiza solo Automotor vía Mercantil. Restringe CU-09 RN_3, que habilita Automotor, Hogar, Consorcio y Comercio → *confirmado por: Yaco, 2026-11-26*
 - [ ] SUP-3: La cotización en curso vive solo en la sesión: estado en memoria del navegador, sin persistir nada hasta CU-14; recargar la pierde (CU-12 diferido) → *confirmado por: ___*
 - [ ] SUP-4: Quién habilita los ramos: fijo en código en la iteración 1; la configuración por broker llega con CU-49 → *confirmado por: ___* (CU-09 SUP_4)
-- [ ] SUP-5: En la iteración 1 el asegurado es el tomador → *confirmado por: negocio, ___* (CU-10 SUP_4)
-- [ ] SUP-6: Sin búsqueda por nombre o documento en "Cliente existente" en el primer corte → *confirmado por: ___* (CU-10 SUP_6)
+- [x] SUP-5: En la iteración 1 el asegurado es el tomador (CU-10 SUP_4) → *confirmado por: Yaco, 2026-11-26*
+- [x] SUP-6: Sin buscador por nombre o documento en "Cliente existente" en este corte (coincide con el Figma; CU-10 SUP_6) → *confirmado por: Yaco, 2026-11-26*
 - [ ] SUP-7: Con documento duplicado en el mismo PAS, los datos tipeados se descartan y no se modifica al cliente existente → *confirmado por: ___* (CU-10 RN_6 y SUP_8)
 - [ ] SUP-8: Al elegir un cliente existente se traen email, teléfono y documento (el envío de la propuesta los necesita, CU-14) → *confirmado por: ___* (CU-10 SUP_2)
 - [ ] SUP-9: El texto del estado vacío de "Elegí el cliente" ("No tenés clientes para elegir.") es propuesta → *confirmado por: ___*
@@ -274,16 +300,20 @@ Todos son propuestas a confirmar, no hechos.
 ## 10. Preguntas abiertas
 
 - [ ] PA-1: ¿Qué tipos de documento ofrece el selector? El CU define validación solo para DNI y CUIT, mientras que el catálogo `tipos_documento` trae más (LE, pasaporte, etc.). Propuesta: solo DNI y CUIT en la iteración 1 → *respuesta / quién decide: ___*
-- [ ] PA-2: ¿Cómo se identifica a un cliente como "mismo PAS" si no existe la columna `activa` en `asegurado` (el CU habla de `activa=false`)? Hoy el esquema no distingue → *respuesta / quién decide: ___*
-- [ ] PA-3: ¿Qué ve el PAS al terminar CU-10 mientras no exista la carga del riesgo (CU-17)? ¿Una pantalla provisoria "Próximamente" o se corta ahí? → *respuesta / quién decide: ___*
-- [ ] PA-4: La lista "Elegí el cliente" pide el ramo y la **localidad** de la póliza: la localidad no existe en el esquema (`poliza` tiene `tipo` pero no localidad). ¿De dónde sale (inmueble, dato de riesgo) o se muestra solo el ramo? → *respuesta / quién decide: ___*
+- [ ] PA-2 (reducida): La columna `activa` se agrega a `asegurado` (decisión 6, resuelto). **Sigue abierto:** el valor para las filas existentes (propuesta `TRUE`) y el default `FALSE` para las nuevas → *respuesta / quién decide: ___*
+- [x] PA-3 (resuelta): al terminar CU-10 sin carga del riesgo se muestra una pantalla provisoria de "próximo paso" con el cliente elegido y el aviso de que la carga del auto viene después → *decidió: Yaco, 2026-11-26.* El diseño queda en PA-9
+- [ ] PA-4 (reducida): la localidad pasa a ser una columna de `asegurado` (decisión 6, resuelto). **Sigue abierto:** quién la carga, porque el formulario de "Nuevo cliente" del CU no pide localidad (hoy quedaría NULL y la lista mostraría solo el ramo), y si es la del cliente o la de su póliza (el CU-10 2.1 dice "localidad de su póliza"; ver PA-10) → *respuesta / quién decide: ___*
 - [ ] PA-5: ¿Se registran (auditoría o log) los chequeos de documento de otro productor para detectar sondeos, siendo que CU-10 RN_7 dice que cargar un cliente no se audita? ¿Y qué límite de tasa se aplica? → *respuesta / quién decide: ___*
-- [ ] PA-6: El esquema actual no tiene columnas de teléfono ni comentarios en `asegurado`. ¿Quién y cuándo las agrega? (hoy no hace falta para esta spec porque no se persiste; sí para SUP-8 con un cliente existente) → *respuesta / quién decide: ___*
-- [ ] PA-7: ¿Dónde y cuándo se agrega la restricción de unicidad del documento en la red (spec de datos aparte, con revisión independiente)? → *respuesta / quién decide: ___*
+- [ ] PA-6 (reducida): teléfono y comentarios se agregan a `asegurado` (decisión 6, resuelto). **Sigue abierto:** tipo y largo de las columnas (propuesta `VARCHAR(32)` y `TEXT`, ambas NULL) y quién completa el teléfono de los clientes existentes → *respuesta / quién decide: ___*
+- [ ] PA-7 (reducida): la unicidad (`tipo_documento_sigla`, `numero_documento`) va en base, más el chequeo en pantalla (decisión 6, resuelto). **Siguen abiertos:** normalización de los números existentes, auditoría de duplicados por entorno, orden y reversibilidad de la migración y la revisión independiente (4.3) → *respuesta / quién decide: ___*
 - [ ] PA-8: ¿Se implementa en este corte el formulario con datos precargados del lead (CU-10 1c) o queda para la US del lead? → *respuesta / quién decide: ___*
+- [ ] PA-9: Falta diseñar en Figma la pantalla provisoria de "próximo paso" (wireframe y alta fidelidad, mobile y escritorio) y confirmar su texto → *respuesta / quién decide: ___*
+- [ ] PA-10: Contradicción con el CU: CU-10 2.1 muestra "el ramo y la localidad de su póliza", pero la localidad se guarda en `asegurado`, no en la póliza. ¿Se actualiza el CU o se cambia el diseño de la columna? → *respuesta / quién decide: ___*
 
 ## 11. Historial de cambios
 
 | Fecha | Cambio | Motivo | PR |
 |---|---|---|---|
 | 2026-11-26 | Versión inicial (borrador). Wireframes y alta fidelidad en Figma (mobile y escritorio) | ERP-87 y ERP-89; arranque del multicotizador | |
+| 2026-11-26 | Decisiones del usuario: solo Automotor habilitado (SUP-2); no habilitados grisados con "Próximamente" (SUP-1); asegurado = tomador (SUP-5); sin buscador en "Cliente existente" (SUP-6); pantalla provisoria de "próximo paso" (CA-23, antes PA-3); migración dentro de ERP-89 con columnas nuevas y unicidad en base más chequeo en pantalla (4.3, CA-24). PA-2, PA-3, PA-4, PA-6 y PA-7 resueltos o reducidos. Se agregan PA-9 y PA-10 | Resolución de supuestos por Yaco | |
+| 2026-11-26 | Corrección: la localidad de la lista pasa de "localidad de su póliza" (CU-10 2.1) a `asegurado.localidad`; se anota como discrepancia con el CU (PA-10). Se retira "no persiste nada" del tipo de spec: la migración sí cambia el esquema, la cotización sigue sin persistir | Decisión 6 | |
