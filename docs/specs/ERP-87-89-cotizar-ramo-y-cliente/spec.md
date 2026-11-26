@@ -27,7 +27,7 @@ Hoy el PAS no tiene forma de empezar una cotización: no existe la pestaña "Cot
 - Coincidencia del documento con un cliente del mismo PAS y aviso de documento asociado a otro productor (sin datos).
 - Cliente preseleccionado (pantalla de confirmación, solo el contrato de entrada; los orígenes son otras US).
 - Estado de la cotización en curso, solo de sesión (SUP-3).
-- Pantalla provisoria de "próximo paso" al terminar CU-10: muestra el cliente elegido y avisa que la carga del auto viene después.
+- Pantalla provisoria de "próximo paso" al terminar CU-10: un mensaje simple con el nombre del cliente elegido y la leyenda de que la carga del auto viene después (sin diseño propio en Figma; excepción decidida, ver 4.2).
 - Migración de base dentro de ERP-89: columnas nuevas en `asegurado`, restricción de unicidad del documento y función de chequeo (4.3). Esta spec solo la diseña; se escribe después de aprobada, con revisión independiente.
 - Diseño en Figma (wireframes y alta fidelidad, mobile y escritorio).
 
@@ -95,7 +95,7 @@ Alternativos:
 | Documento ya cargado (mismo PAS) | aviso informativo + tarjeta del cliente + "Usar este cliente" / "Corregir documento" | Apilado | Botones en una fila |
 | Documento de otro productor | campo con error, aviso de peligro, "Cotizar ahora" deshabilitado, "Volver" activo | Apilado | Botones en una fila |
 | Cliente preseleccionado | datos (nombre y apellido, documento, email, teléfono) + "Confirmar cliente" / "Elegir otro cliente" | Apilado | Botones en una fila |
-| Próximo paso (provisoria) | muestra el cliente elegido (nombre, documento) y el ramo, con el aviso de que la carga del auto viene después y un "Volver" | Columna única | Contenido de ancho fijo |
+| Próximo paso (provisoria) | mensaje simple: aviso mínimo con el nombre del cliente elegido y la leyenda de que la carga del auto viene después, con "Volver" a "Datos del asegurado"; sin diseño propio en Figma | Columna única | Contenido de ancho fijo |
 | Errores de validación | por campo, con borde y texto de error; lo escrito se conserva | Mensaje bajo cada campo | Igual |
 
 - Navegación de entrada: pestaña/ítem "Cotizar" (solo rol PAS). Salida: pantalla provisoria de "próximo paso"; cuando exista CU-17, la carga del riesgo. "Volver" según 4.1; el rol de red que entra por URL a `/cotizar` es redirigido a `/red` (como ERP-17 PA-3).
@@ -115,8 +115,8 @@ Alternativos:
   - **Wireframes escritorio**, sección "PAS · PC · Cotizar (1440×900)" `121:2`: Elegí la cobertura `121:3`; Datos del asegurado `121:69`; Nuevo cliente (DNI) `121:107`; Nuevo cliente (CUIT) `121:174`; Elegí el cliente `121:236`; Elegí el cliente (vacío) `121:279`; Documento ya cargado `121:310`; Documento de otro productor `121:362`; Cliente preseleccionado `121:412`; Errores de validación `121:457`.
   - **Alta fidelidad mobile**, sección "PAS · Cotizar (390×844) · Alta fidelidad" `123:322` (página "Alta fidelidad"): `123:323`, `123:408`, `123:457`, `123:542`, `123:621`, `123:674`, `123:715`, `123:780`, `123:842`, `123:897` (mismo orden que los wireframes).
   - **Alta fidelidad escritorio**, sección "PAS · PC · Cotizar (1440×900) · Alta fidelidad" `123:982`: `123:983`, `123:1070`, `123:1123`, `123:1212`, `123:1295`, `123:1352`, `123:1397`, `123:1466`, `123:1532`, `123:1591` (mismo orden).
-  - **Pantalla provisoria "próximo paso": no tiene frame en Figma todavía** (ni wireframe ni alta fidelidad). Hay que diseñarla antes de implementarla (PA-9).
-  - Diferencias respecto del diseño: el diseño muestra el menú completo (Cotizar, Cartera, Siniestros, Pendientes, Perfil); se implementa solo "Cotizar" además de lo ya existente (misma decisión que la spec de layout). Los frames de lista usan datos de ejemplo ("Rosario", "Córdoba"); la localidad pasa a ser una columna de `asegurado` (4.3, PA-4). Los frames no tienen buscador en "Cliente existente", coherente con SUP-6.
+  - **Excepción explícita a la regla "Figma primero" (decidida por Yaco, 2026-11-26):** la pantalla provisoria de "próximo paso" usa un mensaje simple y **no tiene frame en Figma** (ni wireframe ni alta fidelidad). No se crean frames nuevos. Se rediseña en Figma cuando exista CU-17 (carga del riesgo), que la reemplaza.
+  - Diferencias respecto del diseño: el diseño muestra el menú completo (Cotizar, Cartera, Siniestros, Pendientes, Perfil); se implementa solo "Cotizar" además de lo ya existente (misma decisión que la spec de layout). Los frames de lista usan datos de ejemplo ("Automotor · Rosario"); la localidad es una columna del cliente (`asegurado`, 4.3) y, si el cliente no la tiene cargada, la lista muestra solo el ramo. El formulario de "Nuevo cliente" no cambia: no pide localidad. Los frames no tienen buscador en "Cliente existente", coherente con SUP-6.
 
 ### 4.3 Modelo de datos
 
@@ -140,7 +140,7 @@ Permisos actuales (RLS): `asegurado_select` deja a un productor leer solo sus as
 > | `telefono` | `VARCHAR(32)` | NULL (CU-10 RN_6: a un cliente existente puede faltarle) | queda NULL |
 > | `comentarios` | `TEXT` | NULL | queda NULL |
 > | `activa` | `BOOLEAN` | NOT NULL, default `FALSE` (un cliente nuevo se persiste con `activa=false`, CU-14; pasa a `true` al registrar la póliza, CU-16) | a decidir (PA-2): propuesta `TRUE` para las filas existentes, que ya están en la cartera |
-> | `localidad` | `VARCHAR(255)` | NULL | queda NULL |
+> | `localidad` | `VARCHAR(255)` | NULL; localidad **del cliente**, no de la póliza (decisión 2026-11-26) | queda NULL. Un cliente nuevo queda sin localidad; se completa en otra instancia (por ejemplo al cargar el riesgo con el código postal) |
 >
 > Se agregan con `ALTER TABLE ... ADD COLUMN`, sin reescribir filas salvo por el default de `activa`. Actualizar también `docs/sql/schema/schema.sql`, que duplica el esquema.
 >
@@ -230,7 +230,7 @@ ClientesRepo
 - [ ] CA-8: Falta de un dato obligatorio, email inválido o teléfono de menos de 8 números marcan cada campo inválido, conservan lo escrito y no avanzan. *(CU-10 5a, RN_3)*
 - [ ] CA-9: Con todos los datos válidos y el documento libre en la red, "Cotizar ahora" deja la cotización asociada a los datos del cliente nuevo sin escribir nada en base y sin incorporarlo a Cartera. *(CU-10 paso 6, postcondición 2)*
 - [ ] CA-10: "Volver" desde el formulario descarta lo escrito y lleva a "Datos del asegurado". *(CU-10 alt 4)*
-- [ ] CA-11: "Cliente existente" muestra "Elegí el cliente" con los clientes almacenados del PAS (incluidos los que no están en Cartera ni en Leads), cada uno con su nombre y el ramo de su póliza, o la cantidad de pólizas si tiene más de una, y su localidad si la tiene cargada; nunca muestra clientes de otro PAS. No hay buscador. *(CU-10 2.1, RN_4; SUP-6, PA-4)*
+- [ ] CA-11: "Cliente existente" muestra "Elegí el cliente" con los clientes almacenados del PAS (incluidos los que no están en Cartera ni en Leads), cada uno con su nombre y el ramo de su póliza, o la cantidad de pólizas si tiene más de una, y la localidad del cliente si la tiene cargada (si no, solo el ramo); nunca muestra clientes de otro PAS. No hay buscador. *(CU-10 2.1, que pasa a decir "el ramo de su póliza y la localidad del cliente, o la cantidad de pólizas si tiene más de una"; RN_4; SUP-6)*
 - [ ] CA-12: Si el PAS no tiene clientes almacenados, "Elegí el cliente" muestra el estado vacío con un acceso a "Nuevo cliente" que abre el formulario. *(CU-10 2.1a)*
 - [ ] CA-13: "Cambiar a cliente nuevo" abre el formulario de "Nuevo cliente". *(CU-10 2.1b)*
 - [ ] CA-14: Al elegir un cliente existente la cotización carga su nombre, email, teléfono y documento sin modificar al cliente, aunque le falte el email o el teléfono. *(CU-10 2.3, RN_6; SUP-8 de esta spec)*
@@ -301,14 +301,14 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 
 - [ ] PA-1: ¿Qué tipos de documento ofrece el selector? El CU define validación solo para DNI y CUIT, mientras que el catálogo `tipos_documento` trae más (LE, pasaporte, etc.). Propuesta: solo DNI y CUIT en la iteración 1 → *respuesta / quién decide: ___*
 - [ ] PA-2 (reducida): La columna `activa` se agrega a `asegurado` (decisión 6, resuelto). **Sigue abierto:** el valor para las filas existentes (propuesta `TRUE`) y el default `FALSE` para las nuevas → *respuesta / quién decide: ___*
-- [x] PA-3 (resuelta): al terminar CU-10 sin carga del riesgo se muestra una pantalla provisoria de "próximo paso" con el cliente elegido y el aviso de que la carga del auto viene después → *decidió: Yaco, 2026-11-26.* El diseño queda en PA-9
-- [ ] PA-4 (reducida): la localidad pasa a ser una columna de `asegurado` (decisión 6, resuelto). **Sigue abierto:** quién la carga, porque el formulario de "Nuevo cliente" del CU no pide localidad (hoy quedaría NULL y la lista mostraría solo el ramo), y si es la del cliente o la de su póliza (el CU-10 2.1 dice "localidad de su póliza"; ver PA-10) → *respuesta / quién decide: ___*
+- [x] PA-3 (resuelta): al terminar CU-10 sin carga del riesgo se muestra una pantalla provisoria de "próximo paso" con el cliente elegido y el aviso de que la carga del auto viene después → *decidió: Yaco, 2026-11-26.* Sin diseño propio en Figma (PA-9)
+- [x] PA-4 (resuelta): la localidad es una columna del cliente (`asegurado`); un cliente nuevo queda con localidad vacía y se completa en otra instancia (por ejemplo al cargar el riesgo con el código postal); la lista muestra solo el ramo si no hay localidad; el formulario de "Nuevo cliente" no cambia → *decidió: Yaco, 2026-11-26.* Queda como nota para CU-17: definir cómo y cuándo se completa la localidad
 - [ ] PA-5: ¿Se registran (auditoría o log) los chequeos de documento de otro productor para detectar sondeos, siendo que CU-10 RN_7 dice que cargar un cliente no se audita? ¿Y qué límite de tasa se aplica? → *respuesta / quién decide: ___*
 - [ ] PA-6 (reducida): teléfono y comentarios se agregan a `asegurado` (decisión 6, resuelto). **Sigue abierto:** tipo y largo de las columnas (propuesta `VARCHAR(32)` y `TEXT`, ambas NULL) y quién completa el teléfono de los clientes existentes → *respuesta / quién decide: ___*
 - [ ] PA-7 (reducida): la unicidad (`tipo_documento_sigla`, `numero_documento`) va en base, más el chequeo en pantalla (decisión 6, resuelto). **Siguen abiertos:** normalización de los números existentes, auditoría de duplicados por entorno, orden y reversibilidad de la migración y la revisión independiente (4.3) → *respuesta / quién decide: ___*
 - [ ] PA-8: ¿Se implementa en este corte el formulario con datos precargados del lead (CU-10 1c) o queda para la US del lead? → *respuesta / quién decide: ___*
-- [ ] PA-9: Falta diseñar en Figma la pantalla provisoria de "próximo paso" (wireframe y alta fidelidad, mobile y escritorio) y confirmar su texto → *respuesta / quién decide: ___*
-- [ ] PA-10: Contradicción con el CU: CU-10 2.1 muestra "el ramo y la localidad de su póliza", pero la localidad se guarda en `asegurado`, no en la póliza. ¿Se actualiza el CU o se cambia el diseño de la columna? → *respuesta / quién decide: ___*
+- [x] PA-9 (resuelta): la pantalla provisoria de "próximo paso" es un mensaje simple (nombre del cliente elegido y leyenda de que la carga del auto viene después), sin diseño propio en Figma; excepción explícita a "Figma primero"; se rediseña cuando exista CU-17 → *decidió: Yaco, 2026-11-26*
+- [x] PA-10 (resuelta): la localidad va en el cliente, no en la póliza. CU-10 2.1 pasa a decir "el ramo de su póliza y la localidad del cliente, o la cantidad de pólizas si tiene más de una"; ese ajuste del CU lo hace otra rama, no esta spec → *decidió: Yaco, 2026-11-26*
 
 ## 11. Historial de cambios
 
@@ -317,3 +317,4 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 | 2026-11-26 | Versión inicial (borrador). Wireframes y alta fidelidad en Figma (mobile y escritorio) | ERP-87 y ERP-89; arranque del multicotizador | |
 | 2026-11-26 | Decisiones del usuario: solo Automotor habilitado (SUP-2); no habilitados grisados con "Próximamente" (SUP-1); asegurado = tomador (SUP-5); sin buscador en "Cliente existente" (SUP-6); pantalla provisoria de "próximo paso" (CA-23, antes PA-3); migración dentro de ERP-89 con columnas nuevas y unicidad en base más chequeo en pantalla (4.3, CA-24). PA-2, PA-3, PA-4, PA-6 y PA-7 resueltos o reducidos. Se agregan PA-9 y PA-10 | Resolución de supuestos por Yaco | |
 | 2026-11-26 | Corrección: la localidad de la lista pasa de "localidad de su póliza" (CU-10 2.1) a `asegurado.localidad`; se anota como discrepancia con el CU (PA-10). Se retira "no persiste nada" del tipo de spec: la migración sí cambia el esquema, la cotización sigue sin persistir | Decisión 6 | |
+| 2026-11-26 | Resueltos PA-4, PA-9 y PA-10: localidad del cliente (no de la póliza), vacía en clientes nuevos y sin cambios en el formulario; la lista muestra solo el ramo si no hay localidad; la pantalla provisoria de "próximo paso" es un mensaje simple sin frame en Figma (excepción explícita a "Figma primero", a rediseñar con CU-17). Se corrige 4.2, 4.3, CA-11 y la fila de PA-4 | Decisiones de Yaco; la corrección de CU-10 2.1 se hace en otra rama | |
