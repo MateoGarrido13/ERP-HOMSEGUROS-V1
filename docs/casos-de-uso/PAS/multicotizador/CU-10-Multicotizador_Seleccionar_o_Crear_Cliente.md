@@ -39,7 +39,7 @@ Los bloques 1a, 1b y 1c salen del paso 1. El 1a es una decisión del PAS ante la
 1c.2. **IR A (4)**
 
 `2. El PAS elige un cliente existente`
-2.1. El sistema muestra "Elegí el cliente" con los clientes almacenados del PAS, estén en Cartera, solo en Leads o en ninguna de las dos vistas: nombre y, por cada uno, el ramo y la localidad de su póliza, o la cantidad de pólizas si tiene más de una (*ALT SIN CLIENTES, *ALT CAMBIAR A CLIENTE NUEVO)
+2.1. El sistema muestra "Elegí el cliente" con los clientes almacenados del PAS, estén en Cartera, solo en Leads o en ninguna de las dos vistas: nombre y, por cada uno, el ramo de su póliza y la localidad del cliente (si la tiene cargada), o la cantidad de pólizas si tiene más de una (*ALT SIN CLIENTES, *ALT CAMBIAR A CLIENTE NUEVO)
 2.2. El PAS selecciona un cliente
 2.3. El sistema carga los datos de ese cliente en la cotización
 2.4. **IR A (7)**
