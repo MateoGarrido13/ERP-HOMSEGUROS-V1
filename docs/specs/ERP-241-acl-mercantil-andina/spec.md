@@ -17,29 +17,32 @@
 
 El multicotizador de Automotor (CU-17, CU-18) necesita consultar en paralelo a las compañías y devolver una comparación parcial. Hoy `POST /cotizar` valida el body y responde `501 NOT_IMPLEMENTED` (`supabase/functions/cotizar/handler.ts:167-171`), y el ACL de Mercantil Andina existe pero no es consumible: no está cableado, no compila contra los contratos vigentes y mapea una respuesta que no coincide con el wire real (ver §4, «Brechas verificadas»). La lógica de Mercantil que sí funciona vive en el front (`front/src/lib/mercantil/`), duplicada de forma temporal según ADR-014.
 
-Esta spec fija el diseño para que `POST /cotizar` devuelva cotizaciones reales de Mercantil Andina (ramo Automotor) junto con las de las demás compañías mockeadas, siguiendo ADR-002 (Aggregator + ACL), ADR-014 (Mercantil como ACL) y ADR-015 (múltiples planes por proveedor).
+Esta spec fija el diseño para que `POST /cotizar` devuelva cotizaciones reales de Mercantil Andina (ramo Automotor) (las demás compañías quedan fuera de esta spec, PA-10), siguiendo ADR-002 (Aggregator + ACL), ADR-014 (Mercantil como ACL) y ADR-015 (múltiples planes por proveedor).
 
-**Objetivo:** un `POST /cotizar` válido de ramo Automotor responde `200` con un `CotizacionCanonica[]` plano que incluye un elemento por plan real devuelto por Mercantil (`estimado: false`) más los elementos mock de Sancor, Zurich y Allianz (`estimado: true`), y cualquier falla de un proveedor degrada a un elemento con `error` sin romper la respuesta.
+**Objetivo:** un `POST /cotizar` válido de ramo Automotor responde `200` con un `CotizacionCanonica[]` plano que incluye un elemento por plan real devuelto por Mercantil (`estimado: false`) y cualquier falla de un proveedor degrada a un elemento con `error` sin romper la respuesta.
 
-**Clasificación de riesgo: ALTO** (decidir revisión independiente del PR de implementación). Motivos: (a) maneja credenciales y secretos de un tercero (Mercantil) en variables de entorno y en un token JWT en memoria; (b) cambia contratos que consume el front (`IProveedorACL.cotizar` pasa a devolver array, `CotizacionCanonica.estimado` pasa a obligatorio, el endpoint deja de responder 501); (c) expone un endpoint que dispara llamadas con una credencial compartida de la compañía y recibe PII (DNI, fecha de nacimiento, patente), con la autenticación todavía sin implementar (ADR-006, PA-9); (d) toca variables de entorno de despliegue.
+**Clasificación de riesgo: ALTO** (decidir revisión independiente del PR de implementación). Motivos: (a) maneja credenciales y secretos de un tercero (Mercantil) en variables de entorno y en un token JWT en memoria; (b) cambia contratos que consume el front (`IProveedorACL.cotizar` pasa a devolver array, `CotizacionCanonica.estimado` pasa a obligatorio, el endpoint deja de responder 501); (c) expone un endpoint que dispara llamadas con una credencial compartida de la compañía y recibe PII (DNI, fecha de nacimiento, patente), con la autenticación todavía sin implementar: la validación del JWT del PAS (ADR-006) es prerrequisito para usarlo fuera de desarrollo y va como historia aparte (PA-9, resuelta); hasta entonces el endpoint queda solo para pruebas locales; (d) toca variables de entorno de despliegue.
 
 ## 2. Alcance
 
 **Dentro:**
 - `ProvMercantilAndinaACL` real, solo ramo Automotor (`ramo: "AU"`), con el flujo token → (localidad) → vehículo → cotizar (ERP-241).
-- Conexión de `POST /cotizar`: handler → `ServicioCotizacion` → `Orquestador` → lista de ACLs (Mercantil real + Sancor, Zurich y Allianz mockeadas con `estimado: true`), y eliminación del `501` del flujo normal (ERP-242).
-- Ajustes mínimos a contratos compartidos necesarios para lo anterior: `IProveedorACL.cotizar` devuelve `Promise<CotizacionCanonica[]>`; `CotizacionCanonica.estimado: boolean` obligatorio (ADR-015); aplanado de arrays en el orquestador; correcciones de import/uso de `AppError` en `httpClient.ts` y `handler.ts` (ver «Brechas verificadas»).
+- Conexión de `POST /cotizar`: handler → `ServicioCotizacion` → `Orquestador` → lista de ACLs **con solo Mercantil Andina**, y eliminación del `501` del flujo normal (ERP-242). *Diferencia con Jira ERP-242*, que pide además los ACL mock de Sancor, Zurich y Allianz: quedan fuera por decisión del usuario (PA-10, resuelta); Jira debería ajustarse.
+- CORS: el origen permitido sale de una variable de entorno, sin `*` (ADR-005, ADR-007; PA-9). El nombre de la variable se define en el plan.
+- Ajustes mínimos a contratos compartidos necesarios para lo anterior: `IProveedorACL.cotizar` devuelve `Promise<CotizacionCanonica[]>`; `CotizacionCanonica.estimado: boolean` obligatorio (ADR-015); `SolicitudCotizacion` incorpora campos **opcionales** `codigoPostal`, `uso`, `gnc`, `ceroKm` y `sumaAsegurada` (PA-1, PA-2; aditivo, no rompe al front); aplanado de arrays en el orquestador; el error de `HttpClient` expone el status HTTP (PA-11); correcciones de import/uso de `AppError` en `httpClient.ts` y `handler.ts` (ver «Brechas verificadas»).
 - Tests de contrato Deno del ACL sin red real: éxito, falla y cache de token (ERP-243).
 - Definición de las variables de entorno de Mercantil y cómo se cargan en el despliegue, sin valores en el repo (ERP-244).
 
 **Fuera de alcance:**
 - Ramos Hogar, Consorcio y Comercio (ADR-008, CU-17b); Mercantil solo cotiza Automotor en v1.
-- Integración real de Sancor, Zurich, Allianz (siguen mock, ADR-015) y La Segunda (ADR-016: sin web services).
+- Integración real **y mocks** de Sancor, Zurich y Allianz (decisión del usuario, PA-10: por ahora la lista de ACLs es solo Mercantil; ADR-015 y CU-18 RN_1 asumen las demás compañías y se retomarán en otra historia) y La Segunda (ADR-016: sin web services).
 - Circuit Breaker real (ADR-003 diferido, ADR-009): v1 conserva `isOpen()` siempre `false` con logs estructurados.
 - Persistencia de cotizaciones (`ICotizacionRepository` queda como stub, ADR-011) y trazabilidad técnica de cada consulta (CU-18 SUP_10).
 - Consumo del hub desde `front/` y baja de `front/src/lib/mercantil/` (ADR-014 la deja como duplicado temporal).
 - Reintento por compañía (CU-18 3a.3/3a.4): requiere definir el contrato de reintento; no está en los criterios de Jira.
-- Implementación de la validación JWT de Supabase Auth en el handler (ADR-006): se decide en PA-9 si entra acá o es prerrequisito.
+- Implementación de la validación JWT de Supabase Auth en el handler (ADR-006): historia aparte, prerrequisito para usar el servicio fuera de desarrollo (PA-9). Mientras tanto el endpoint queda solo para pruebas locales y no se despliega a un entorno expuesto.
+- Limpieza y rotación de las credenciales ya versionadas (PA-8): pendiente de seguridad abierto, tarea aparte.
+- Filtrado de planes por cobertura deseada: lo hace el front (PA-5).
 - Endpoints de emisión o cartera de Mercantil.
 
 ## 3. Componentes afectados
@@ -47,16 +50,13 @@ Esta spec fija el diseño para que `POST /cotizar` devuelva cotizaciones reales 
 | Qué | Dónde | Cambio |
 |---|---|---|
 | ACL Mercantil | `supabase/functions/cotizar/acl/mappers/prov_mercantil_andina.ts` | modificado (reescritura del existente) |
-| ACL mock Sancor | `supabase/functions/cotizar/acl/mappers/prov_sancor_seguros.ts` | nuevo (no existe en el repo, ver PA-10) |
-| ACL mock Zurich | `supabase/functions/cotizar/acl/mappers/prov_zurich.ts` | nuevo (no existe en el repo, ver PA-10) |
-| ACL mock Allianz | `supabase/functions/cotizar/acl/mappers/prov_allianz.ts` | nuevo (no existe en el repo, ver PA-10) |
 | Tests del ACL | `supabase/functions/cotizar/acl/mappers/prov_mercantil_andina.test.ts` | nuevo |
 | Contratos canónicos | `supabase/functions/_shared/types.ts` | modificado (`IProveedorACL`, `estimado`) |
 | Cliente HTTP | `supabase/functions/_shared/httpClient.ts` | modificado (import de `AppError` como valor; cabeceras; ver PA-11) |
 | Orquestador | `supabase/functions/cotizar/orquestador.ts` | modificado (aplanado, timeout efectivo, errores seguros) |
 | Servicio | `supabase/functions/cotizar/servicio.ts` | sin cambios previstos (ya cumple ADR-011) |
 | Handler | `supabase/functions/cotizar/handler.ts` | modificado (quitar 501, componer y delegar, import de `AppError`) |
-| Entry point | `supabase/functions/cotizar/index.ts` | sin cambios previstos; CORS se decide en PA-9 |
+| Entry point | `supabase/functions/cotizar/index.ts` | modificado (origen CORS desde variable de entorno, sin `*`) |
 | Variables de entorno | Secrets de Edge Functions del proyecto Supabase y archivo local no versionado | configuración, no código (ERP-244) |
 
 ## 4. Diseño
@@ -69,9 +69,9 @@ Flujo de `POST /cotizar` (ERP-242):
 
 1. `index.ts` enruta `POST /cotizar` al handler (existente).
 2. El handler lee el body con límite de 64 KB y valida la forma según ADR-007/ADR-008. Si falla: `400 SOLICITUD_INVALIDA` sin invocar nada más.
-3. El handler arma la composición: `HttpClient` + `CircuitBreaker` por proveedor (`getOrCreateCB`, registry en memoria del isolate), las cuatro ACLs, el `Orquestador` y el `ServicioCotizacion` con `CotizacionRepositoryStub`. No se crea `SupabaseClient` (ADR-011). Propuesta (SUP-9): la composición se arma **por request** (barata) para poder leer la configuración en runtime; el registry de CB y la caché de token son de módulo y persisten mientras viva el isolate.
+3. El handler arma la composición: `HttpClient` + `CircuitBreaker` por proveedor (`getOrCreateCB`, registry en memoria del isolate), la lista de ACLs (solo `ProvMercantilAndinaACL`, PA-10), el `Orquestador` y el `ServicioCotizacion` con `CotizacionRepositoryStub`. No se crea `SupabaseClient` (ADR-011). Decisión aprobada (SUP-9): la composición se arma **por request** (barata) para poder leer la configuración en runtime; el registry de CB y la caché de token son de módulo y persisten mientras viva el isolate.
 4. `ServicioCotizacion.cotizar(solicitud, orquestador.cotizarEnParalelo)` delega en el orquestador.
-5. El orquestador lanza las cuatro ACL en paralelo con `Promise.allSettled` y un `AbortController` global de 4 s (ADR-009). Cada promesa se compite contra la señal de aborto para que una ACL que ignore la señal no extienda la respuesta más allá de 4 s (ADR-009: «las trata como rechazadas tras el timeout global»).
+5. El orquestador lanza las ACL de la lista (hoy una sola, pero el fan-out queda listo para sumar compañías) en paralelo con `Promise.allSettled` y un `AbortController` global de 4 s (ADR-009). Cada promesa se compite contra la señal de aborto para que una ACL que ignore la señal no extienda la respuesta más allá de 4 s (ADR-009: «las trata como rechazadas tras el timeout global»).
 6. Cada resultado fulfilled aporta su `CotizacionCanonica[]`; cada rechazo o aborto aporta un único elemento `prima: 0`, `estimado: true`, `error` seguro (ADR-015). Se aplana todo en un array (ADR-015, paso 3).
 7. El handler responde `200` con el array JSON. `200` también cuando todos los elementos traen `error` (CU-18 4a: la pantalla decide qué mostrar).
 
@@ -80,7 +80,7 @@ Flujo interno de `ProvMercantilAndinaACL.cotizar(solicitud, signal)` (ERP-241):
 1. Si `solicitud.ramo !== "AU"` o falta `vehiculo`: un elemento de error (SUP-12).
 2. Lee la configuración con `Deno.env.get` **dentro de `cotizar`** (no al importar el módulo); si falta una variable obligatoria: un elemento de error, sin lanzar (ERP-244: «no falla por variable faltante»).
 3. Token: si hay JWT cacheado vigente, lo reutiliza; si no, `POST /credenciales/v2/` (§4.4).
-4. Localidad: obtiene `localidad.id` y `localidad.codigo_postal` (PA-1).
+4. Localidad: con `solicitud.codigoPostal`, `GET /generales/v1/localidades?q=<CP>`; si devuelve varias, toma la primera y deja registro en el log (solo CP y cantidad de resultados, sin PII; SUP-14). Sin `codigoPostal` o sin resultados: elemento de error (PA-1, resuelta).
 5. Vehículo: `GET /vehiculos/v1/?q=<marca modelo>&anio=<anio>&tipo=AUTO` → `infoauto` (SUP-1).
 6. `POST /cotizaciones/v2/auto` con `Authorization: Bearer <token>` y el body wire (§4.4).
 7. Mapea cada `resultado[]` a un `CotizacionCanonica` (§4.4). Cualquier fallo en 1–7 devuelve un único elemento de error y nunca relanza.
@@ -105,7 +105,7 @@ Hallazgos que el diseño corrige; ninguno fue modificado en este borrador.
 | B-12 | `HttpClient.post` con `headersOverride` **reemplaza** las cabeceras por defecto: la llamada a `/cotizaciones/v2/auto` no envía `content-type: application/json`. | `_shared/httpClient.ts:40-42`; `prov_mercantil_andina.ts:312-320` |
 | B-13 | `HttpClient` no emite los logs HTTP de ADR-010 (`proveedorId`, status, latencia, tamaño); solo lo hace el CB con `proveedorId`. | `_shared/httpClient.ts`; `_shared/circuitBreaker.ts:37-59` |
 | B-14 | El orquestador no aplana; ante rechazo usa `constructor.name` como `proveedorId`, `estimado: false` y el `message` de la excepción; y espera `allSettled` sin competir contra el timeout (una ACL que ignora la señal bloquea la respuesta). | `orquestador.ts:48-67` |
-| B-15 | Los mocks Sancor, Zurich y Allianz no existen en `acl/mappers/` (Jira ERP-242 los da por «existentes»; ADR-005 nombra `sancor.ts`/`stub.ts`). | `ls supabase/functions/cotizar/acl/mappers` |
+| B-15 | Los mocks Sancor, Zurich y Allianz no existen en `acl/mappers/` (Jira ERP-242 los da por «existentes»; ADR-005 nombra `sancor.ts`/`stub.ts`). Resuelto por decisión: quedan fuera de alcance y ERP-242 conecta solo Mercantil (PA-10). | `ls supabase/functions/cotizar/acl/mappers` |
 | B-16 | El handler solo mide `Content-Length` (un body chunked evade el límite de 64 KB) y exige `vehiculo` como opcional aun con `ramo: "AU"`; `BODY_INVALIDO` (ADR-005) nunca se emite. | `handler.ts:156-165,103` |
 | B-17 | Para un `AppError` cualquiera el handler responde 400, incluso errores que no son de validación. | `handler.ts:174-179` |
 
@@ -116,34 +116,39 @@ Hallazgos que el diseño corrige; ninguno fue modificado en este borrador.
 ```
 POST /cotizar
 Content-Type: application/json
-Authorization: Bearer <JWT de Supabase Auth>   (según PA-9)
+(sin validación de JWT en esta spec: historia aparte, PA-9; uso solo local hasta entonces)
 
-Request (SolicitudCotizacion, ramo AU; datos sintéticos):
+Request (SolicitudCotizacion, ramo AU; datos sintéticos; los campos
+codigoPostal, uso, gnc, ceroKm y sumaAsegurada son OPCIONALES):
 {
   "ramo": "AU",
   "conductor": { "dni": "00000000-TEST", "fechaNacimiento": "1990-01-01" },
   "coberturaDeseada": "terceros_completo",
-  "vehiculo": { "marca": "MARCA-TEST", "modelo": "MODELO-TEST", "anio": 2020, "patente": "AA000TEST" }
+  "vehiculo": { "marca": "MARCA-TEST", "modelo": "MODELO-TEST", "anio": 2020, "patente": "AA000TEST" },
+  "codigoPostal": "0000",
+  "uso": "particular",
+  "gnc": false,
+  "ceroKm": false,
+  "sumaAsegurada": 1000000
 }
 
-200: CotizacionCanonica[]  (array plano; varios elementos por proveedor)
+200: CotizacionCanonica[]  (array plano; todos los planes de Mercantil; la cobertura deseada se filtra en el front)
 [
   { "proveedorId": "prov_mercantil_andina", "prima": 1000, "moneda": "ARS",
-    "cobertura": "PLAN-TEST", "vigenciaDesde": "2026-01-01T00:00:00.000Z",
+    "cobertura": "PLAN-TEST-A", "vigenciaDesde": "2026-01-01T00:00:00.000Z",
     "vigenciaHasta": "2026-02-01T00:00:00.000Z", "estimado": false },
-  { "proveedorId": "prov_sancor_seguros", "prima": 0, "moneda": "ARS",
-    "cobertura": "No disponible", "vigenciaDesde": "", "vigenciaHasta": "",
-    "error": "No disponible", "estimado": true }
+  { "proveedorId": "prov_mercantil_andina", "prima": 1500, "moneda": "ARS",
+    "cobertura": "PLAN-TEST-B", "vigenciaDesde": "2026-01-01T00:00:00.000Z",
+    "vigenciaHasta": "2026-02-01T00:00:00.000Z", "estimado": false }
 ]
 Errores:
   400 { "error": { "code": "SOLICITUD_INVALIDA" | "BODY_INVALIDO" } }
-  401 { "error": { "code": ... } }   (solo si PA-9 lo incluye)
   404 RUTA_NO_ENCONTRADA · 405 METODO_NO_PERMITIDO (header Allow: POST)
   500 { "error": { "code": "ERROR_INTERNO" } }
   501 NOT_IMPLEMENTED: eliminado del flujo normal
 ```
 
-Reglas del handler (ADR-007): body máximo 64 KB medido sobre los bytes realmente leídos (no solo `Content-Length`); propiedades extra rechazadas; `ramo ∈ {AU,HO,CO,CC}`; `conductor.dni` y `fechaNacimiento` strings no vacíos; `coberturaDeseada ∈ {terceros, terceros_completo, todo_riesgo}` (case-sensitive); si `ramo === "AU"`, `vehiculo` obligatorio con `marca`, `modelo`, `patente` y `anio` entero (ADR-008: validación condicional por ramo). Rangos y formatos de CU-17 (año 1980 a año siguiente, RN_5; patente argentina, RN_2) **no** están en ADR-007: PA-2. Los errores de validación se distinguen de los internos (B-17).
+Reglas del handler (ADR-007): body máximo 64 KB medido sobre los bytes realmente leídos (no solo `Content-Length`); propiedades extra rechazadas; `ramo ∈ {AU,HO,CO,CC}`; `conductor.dni` y `fechaNacimiento` strings no vacíos; `coberturaDeseada ∈ {terceros, terceros_completo, todo_riesgo}` (case-sensitive); si `ramo === "AU"`, `vehiculo` obligatorio con `marca`, `modelo`, `patente` y `anio` entero (ADR-008: validación condicional por ramo). Los campos opcionales, si vienen, se validan por tipo estricto: `codigoPostal` string de 4 dígitos (CU-17 RN_6), `uso ∈ {particular, comercial}`, `gnc` y `ceroKm` booleanos, `sumaAsegurada` número finito. Agregarlos a la lista de ADR-007/ADR-008 requiere actualizar esos ADR. Rangos y formatos restantes de CU-17 (año 1980 a año siguiente, RN_5; patente argentina, RN_2; suma mínima, RN_7) **no** están en ADR-007 y no se agregan en esta spec (se validan en el front, CU-17 6a). Los errores de validación se distinguen de los internos (B-17).
 
 #### Modelo canónico (ajustes)
 
@@ -158,7 +163,19 @@ interface CotizacionCanonica {  // sin otros cambios
 }
 ```
 
-`SolicitudCotizacion` hoy **no** trae código postal, uso, GNC, 0 km ni suma asegurada, que CU-17 captura (pasos 4–5, RN_6, RN_7). Ampliarlo cambia el contrato de entrada: PA-1 y PA-2.
+`SolicitudCotizacion` incorpora, como campos **opcionales** (aditivos, no rompen al front que ya consume el contrato; PA-1, PA-2 resueltas), lo que CU-17 captura (pasos 4–5, RN_6, RN_7):
+
+```ts
+interface SolicitudCotizacion {  // además de los campos actuales
+  codigoPostal?: string;              // 4 dígitos
+  uso?: "particular" | "comercial";
+  gnc?: boolean;
+  ceroKm?: boolean;
+  sumaAsegurada?: number;
+}
+```
+
+Los nombres `ceroKm` y `sumaAsegurada` son propuesta de esta spec (no figuran en ADR ni en código). Ausencia de un opcional: `uso` → `1` (Jira), `gnc` → `false` (código actual); sin `codigoPostal` Mercantil no puede cotizar (ver tabla de errores). `ceroKm` y `sumaAsegurada` se aceptan en el canónico pero no tienen campo documentado en el request de Mercantil: SUP-16.
 
 #### Mapeo solicitud → wire (`POST /cotizaciones/v2/auto`)
 
@@ -166,16 +183,18 @@ Forma del request según `front/src/lib/mercantil/types.ts:40-61` y `README.md:4
 
 | Campo wire | Origen | Estado |
 |---|---|---|
-| `localidad.codigo_postal`, `localidad.id` | Canónico no los trae. Si hubiera CP, `GET /generales/v1/localidades?q=<q>` devuelve `{ id (inder), nombre, codigo_postal? }` (`front/src/lib/mercantil/types.ts:10-14`, `actions.ts:34-47`) | PA-1 |
+| `localidad.codigo_postal`, `localidad.id` | `solicitud.codigoPostal` → `GET /generales/v1/localidades?q=<CP>`, que devuelve `{ id (inder), nombre, codigo_postal? }` (`front/src/lib/mercantil/types.ts:10-14`, `actions.ts:34-47`); `id` del primer resultado y `codigo_postal` de la solicitud | PA-1 resuelta; SUP-14 |
 | `vehiculo.infoauto` | `GET /vehiculos/v1/?q=<marca> <modelo>&anio=<anio>&tipo=AUTO` → primer elemento | SUP-1 |
 | `vehiculo.anio` | `solicitud.vehiculo.anio` | directo |
-| `vehiculo.uso` | Jira: fijo `1` (particular) hasta definirlo | PA-2 |
-| `vehiculo.gnc`, `vehiculo.rastreo` | Código actual: `false` y `0` | PA-2 / SUP-3 |
+| `vehiculo.uso` | `solicitud.uso`: `particular` → `1`, `comercial` → `2` (prompt 06); si falta, `1` (Jira) | PA-2 resuelta; SUP-15 |
+| `vehiculo.gnc` | `solicitud.gnc`; si falta, `false` | PA-2 resuelta |
+| `vehiculo.rastreo` | `0` fijo (código actual) | SUP-3 |
+| 0 km, suma asegurada | `solicitud.ceroKm`, `solicitud.sumaAsegurada`: no se envían (sin campo documentado) | SUP-16 |
 | `comision`, `bonificacion` | Variables `MERCANTIL_COMISION`, `MERCANTIL_BONIFICACION`, default 10 (Jira ERP-244) | SUP-4 |
 | `periodo`, `cuotas`, `pago.tipo_pago` | `1`, `1`, `"C"`. `APIS/MercantilAndina/SUBSCRIPCIONES.md:37` indica que en cotizar se usa `periodo 1`, `cuotas 1`, `"C"` y que 12 cuotas devuelve el error `MCA204` | SUP-3 |
 | `ajuste_suma`, `iva`, `desglose` | `0`, `5`, `true` (README del front y fixture `cotizar-palio.json:21-23`) | SUP-3 |
 | `productor.id` | Variable `MERCANTIL_PRODUCTOR_ID`, obligatoria, sin default | ERP-244 |
-| `conductor.*`, `coberturaDeseada` | No viajan en este request | SUP-8, PA-5 |
+| `conductor.*`, `coberturaDeseada` | No viajan en este request; el backend devuelve todos los planes y el front filtra por cobertura | SUP-8, PA-5 resuelta |
 
 #### Mapeo wire → canónico (`resultado[]`)
 
@@ -184,9 +203,9 @@ Un `CotizacionCanonica` por elemento de `resultado[]` (ADR-015; Jira ERP-241). `
 | Campo canónico | Origen en el wire | Estado |
 |---|---|---|
 | `proveedorId` | `"prov_mercantil_andina"` | ADR-014 |
-| `prima` | Candidatos: `desglose.total.premio` (= `costo`, 32800.87 en el fixture) o `desglose.total.prima` (neta, 18682.11). El prompt `docs/PLAN_ESTILO_ARQUITECTONICO/06_acl_proveedor.md` cita `desglose.total.prema`, campo que **no existe** en el fixture. CU-18 RN_6 pide precio «mensual» con prima, recargos e impuestos | PA-3 |
-| `moneda` | `"ARS"` fijo: el wire no trae moneda | SUP-2 |
-| `cobertura` | `texto` (o `producto`) según el prompt 06; fixture trae `producto`, `titulo`, `texto`, `descripcion`. El nombre común de CU-18 RN_12 no está definido | PA-5 |
+| `prima` | `desglose.total.premio` (con impuestos; igual a `costo`, 32800.87 en el fixture). Decidido por el usuario; el prompt `docs/PLAN_ESTILO_ARQUITECTONICO/06_acl_proveedor.md` cita `desglose.total.prema`, campo que **no existe** en el fixture. La periodicidad (CU-18 RN_6 pide precio «mensual») sigue abierta | PA-3 (parcial) |
+| `moneda` | `"ARS"` fijo: el wire no trae moneda | SUP-2 (aprobado) |
+| `cobertura` | `texto` (o `producto`) según el prompt 06; fixture trae `producto`, `titulo`, `texto`, `descripcion`. Se devuelven **todos** los planes; el nombre común de CU-18 RN_12 y el filtro por `coberturaDeseada` se resuelven en el front | PA-5 resuelta |
 | `vigenciaDesde` | `fecha_cotizacion` del response (prompt 06; fixture línea 476) | PA-4 |
 | `vigenciaHasta` | «calcular según `periodo` y `cuotas`» (Jira nota abierta); la unidad de `periodo` no está documentada | PA-4 |
 | `urlDetalle` | sin valor | — |
@@ -197,19 +216,20 @@ Campos del wire que no se mapean: `franquicia`, `codigo_producto`, `adicional`, 
 
 #### Tabla de errores y degradación (ADR-015, ADR-010)
 
-Cualquier falla de una etapa produce **un solo** elemento: `proveedorId: "prov_mercantil_andina"`, `prima: 0`, `moneda: "ARS"`, `estimado: true`, `error` con texto de un catálogo fijo, y **nunca** relanza. El texto no se arma con `err.message`, URLs, cuerpos del proveedor, token, claves ni PII (ADR-010). Los textos son una propuesta (SUP-6).
+Cualquier falla de una etapa produce **un solo** elemento: `proveedorId: "prov_mercantil_andina"`, `prima: 0`, `moneda: "ARS"`, `estimado: true`, `error` con texto de un catálogo fijo, y **nunca** relanza. El texto no se arma con `err.message`, URLs, cuerpos del proveedor, token, claves ni PII (ADR-010). Los textos son una propuesta (SUP-6, abierto).
 
 | Situación | Texto de `error` (propuesta) | Detección |
 |---|---|---|
-| Ramo distinto de AU o falta `vehiculo` | «ramo no soportado por el proveedor» | validación local (SUP-12) |
+| Ramo distinto de AU o falta `vehiculo` | «ramo no soportado por el proveedor» | validación local (SUP-12, aprobado) |
+| Falta `codigoPostal` | «falta el código postal» | validación local (PA-1) |
 | Variable de entorno faltante o inválida | «proveedor no disponible» | lectura de config |
 | Fallo de token (red, status no OK, sin `access_token`) | «proveedor no disponible» | etapa token |
-| Localidad no encontrada o ambigua | «localidad no encontrada» | etapa localidad (PA-1) |
+| Localidad sin resultados (si hay varias se toma la primera, SUP-14) | «localidad no encontrada» | etapa localidad |
 | Vehículo no encontrado | «vehículo no encontrado» | etapa vehículo |
 | Timeout global o aborto | «sin respuesta del proveedor» | `ABORTED` / señal |
 | `4xx/5xx` del proveedor en cotizar, JSON inválido, `resultado` vacío | «proveedor no disponible» | `HTTP_PROVEEDOR` |
 | `resultado[i].error` no vacío | pendiente | PA-6 |
-| `401` con token cacheado | pendiente | PA-11 |
+| `401` con token cacheado | se invalida el caché y se reintenta **una vez** con token nuevo; si vuelve a fallar, «proveedor no disponible» | status expuesto por `HttpClient` (PA-11, aprobado) |
 
 El front no puede distinguir «No disponible», «Sin respuesta» y «No cotiza» (CU-18 RN_4, 3a/3b/3c) con solo `error?: string`: PA-6.
 
@@ -217,8 +237,8 @@ El front no puede distinguir «No disponible», «Sin respuesta» y «No cotiza�
 
 - Variable de módulo `{ token, expiraEn }` en el isolate. `expiraEn` guarda el vencimiento real (`ahora + expires_in*1000`); se reutiliza mientras queden más de 60 s; si quedan 60 s o menos, o no hay token, se pide uno nuevo (Jira: «renueva a 60 s del vencimiento»). Corrige B-10.
 - `expires_in` por defecto 3600 s si la respuesta no lo trae (comportamiento del código actual; SUP-5). Respuesta de `/credenciales/v2/`: `{ access_token, expires_in, refresh_expires_in, refresh_token }` (`front/src/lib/mercantil/types.ts:33-38`). No se usa `refresh_token`.
-- Propuesta (SUP-5): pedidos concurrentes en el mismo isolate comparten una única promesa de renovación (evita ráfagas de `/credenciales/v2/`); un fallo no se cachea.
-- **Límite:** el caché es oportunista. Cada cold start o isolate nuevo pide su propio token, y no hay garantía de reutilización entre invocaciones (ADR-009: el estado en memoria «no sobrevive entre invocaciones»). Un token que muere a mitad del presupuesto de 4 s no se reintenta (PA-11, PA-14).
+- Aprobado (SUP-5): pedidos concurrentes en el mismo isolate comparten una única promesa de renovación (evita ráfagas de `/credenciales/v2/`); un fallo no se cachea.
+- **Límite:** el caché es oportunista. Cada cold start o isolate nuevo pide su propio token, y no hay garantía de reutilización entre invocaciones (ADR-009: el estado en memoria «no sobrevive entre invocaciones»). Ante un `401` el ACL reintenta una sola vez con token nuevo (PA-11); el presupuesto global de 4 s se acepta y se mide antes de ajustarlo (PA-14).
 - El token nunca se loguea ni se devuelve.
 
 #### Configuración y secretos (ERP-244)
@@ -232,20 +252,20 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 | `MERCANTIL_USERNAME` | sí | — | **sí** | `/credenciales/v2/` |
 | `MERCANTIL_PASSWORD` | sí | — | **sí** | `/credenciales/v2/` |
 | `MERCANTIL_PRODUCTOR_ID` | sí | — | no | `productor.id` |
-| `MERCANTIL_COMISION` | no | 10 | no | `comision` |
-| `MERCANTIL_BONIFICACION` | no | 10 | no | `bonificacion` |
+| `MERCANTIL_COMISION` | no | 10 | no | `comision` (configurable; el 10 sigue como supuesto de negocio, SUP-4) |
+| `MERCANTIL_BONIFICACION` | no | 10 | no | `bonificacion` (ídem) |
 | `MERCANTIL_CLIENT_ID` | sí (el form de credenciales lo exige; Jira ERP-241 lo menciona, ERP-244 no lo lista) | — | no | `client_id` |
 | `MERCANTIL_GRANT_TYPE` | no | `password` | no | `grant_type` |
 
 - Carga: secrets de Edge Functions del proyecto Supabase (CLI `supabase secrets set` o panel), y para desarrollo local un archivo de entorno **no versionado** (el `.gitignore` raíz ya ignora `.env`; `supabase/.gitignore` ignora `.env.local`). Verificación sin exponer valores: listar los **nombres** configurados.
 - Los valores numéricos (`PRODUCTOR_ID`, `COMISION`, `BONIFICACION`) se validan como números finitos; si no, se trata como configuración inválida (elemento de error, sin lanzar).
 - Entornos y titularidad de la credencial: PA-12.
-- Hallazgo (no es parte del diseño): el repo ya contiene credenciales y tokens del entorno de pruebas de Mercantil en texto plano en `front/src/lib/mercantil/README.md:23-28`, `APIS/MercantilAndina/SUBSCRIPCIONES.md:18` (un JWT completo) y en comentarios de `prov_mercantil_andina.ts:19-20`. Contradice el criterio de ERP-244 «ninguna credencial hardcodeada en el repositorio» y la regla 8 de la guía: PA-8.
+- Hallazgo (pendiente de seguridad abierto, ya comentado en Jira ERP-244; **no se tocan ni se sacan por ahora**: primero copiarlas a un lugar seguro, definir la rotación con el titular y recién después retirarlas, como tarea aparte con Mateo): el repo ya contiene credenciales y tokens del entorno de pruebas de Mercantil en texto plano en `front/src/lib/mercantil/README.md:23-28`, `APIS/MercantilAndina/SUBSCRIPCIONES.md:18` (un JWT completo) y en comentarios de `prov_mercantil_andina.ts:19-20`. Contradice el criterio de ERP-244 «ninguna credencial hardcodeada en el repositorio» y la regla 8 de la guía: PA-8.
 
 #### Seguridad
 
-- **Quién invoca `POST /cotizar`:** ADR-006 decide que el handler valide el JWT de Supabase Auth (`Authorization: Bearer`) y responda `401`, pero el código lo deja sin implementar y comentado (`handler.ts:139-153`) y ADR-006 advierte que el skeleton «no debe desplegarse a producción sin ella». Con este cambio el endpoint pasa a disparar llamadas reales con la credencial compartida de la compañía (CU-17 «Riesgo registrado»). Qué rol puede invocarlo (PAS; directivo/administrativo no tienen cotizador en CU-17/18) y cómo se autentica el PAS desde el front (token de sesión detrás de `front/src/lib/`, ADR-004) no está definido en el código ni en Jira: PA-9.
-- **CORS:** `index.ts:25` responde `access-control-allow-origin: *` con un TODO; ADR-005/ADR-007 piden origen desde variable de entorno y sin `*` en producción: PA-9.
+- **Quién invoca `POST /cotizar`:** ADR-006 decide que el handler valide el JWT de Supabase Auth (`Authorization: Bearer`) y responda `401`, pero el código lo deja sin implementar y comentado (`handler.ts:139-153`) y ADR-006 advierte que el skeleton «no debe desplegarse a producción sin ella». Con este cambio el endpoint pasa a disparar llamadas reales con la credencial compartida de la compañía (CU-17 «Riesgo registrado»). **Decisión (PA-9, resuelta):** la validación del JWT del PAS es prerrequisito para usar el servicio fuera de desarrollo y va como historia aparte, no dentro de ERP-242; mientras tanto el endpoint queda solo para pruebas locales (no se despliega expuesto). Qué rol puede invocarlo (PAS) y cómo obtiene el front el token (sesión detrás de `front/src/lib/`, ADR-004) se define en esa historia.
+- **CORS:** `index.ts:25` responde `access-control-allow-origin: *` con un TODO. Decisión (PA-9): el origen permitido sale de una variable de entorno y se elimina el `*` (ADR-005/ADR-007); entra en ERP-242.
 - **PII (ADR-010):** DNI, fecha de nacimiento y patente no se envían a Mercantil en este request (SUP-8), no se loguean y no aparecen en `error`. Los logs de ACL/HttpClient registran solo `proveedorId`, status, latencia y tamaño (hoy no implementado: B-13). Nunca se loguean cuerpos de request/response, token, clave de suscripción ni credenciales.
 - **Errores:** el catálogo fijo de la tabla de degradación evita fugas por `err.message` (B-11). `AppError.code` no expone rutas ni stack.
 - **Credencial compartida:** todos los PAS salen con una única credencial (CU-17 «Riesgo registrado»); el ACL no discrimina por PAS. Los flujos 6.a/6.b de CU-17 (póliza vigente de otro PAS) no tienen señal conocida en el wire: PA-13.
@@ -263,10 +283,11 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 
 | # | Regla | Origen |
 |---|---|---|
-| RN-1 | Mercantil Andina se integra como ACL por proveedor; las demás compañías de Automotor siguen mock hasta integrarlas. | ADR-014, ADR-015 |
+| RN-1 | Mercantil Andina se integra como ACL por proveedor. Las demás compañías de Automotor quedan fuera de esta spec (sin mocks por ahora, decisión PA-10); ADR-015 y CU-18 RN_1 las prevén para una historia posterior. | ADR-014, ADR-015 |
 | RN-2 | Cotización de aseguradora real: `estimado: false`. Stub, mock o degradación: `estimado: true`. | ADR-012, ADR-015 |
 | RN-3 | Un proveedor puede devolver varios planes; el hub devuelve un array plano y el front agrupa por `proveedorId`. | ADR-015, CU-18 SUP_4 |
-| RN-4 | La consulta es en paralelo, el timeout es global (4 s) y una comparación parcial es válida; una compañía lenta no congela al PAS. | ADR-004, ADR-009, CU-18 RN_2, RN_3 |
+| RN-4 | La consulta es en paralelo, el timeout es global (4 s, aceptado y a medir antes de ajustar: PA-14) y una comparación parcial es válida; una compañía lenta no congela al PAS. | ADR-004, ADR-009, CU-18 RN_2, RN_3 |
+| RN-11 | El backend devuelve todos los planes de Mercantil; el filtrado por cobertura deseada se hace en el front. | ADR-015, decisión PA-5 |
 | RN-5 | DNI, fecha de nacimiento y patente nunca se loguean ni aparecen en `error`; los fixtures son sintéticos. | ADR-010 |
 | RN-6 | Una respuesta con moneda distinta de ARS degrada con `error`, sin conversión. | ADR-010 |
 | RN-7 | Cero código compartido entre ACLs; `toProveedorRequest` y `toCanonical` privados. | ADR-014, Jira ERP-241 |
@@ -280,11 +301,13 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 |---|---|
 | Datos vacíos | Body vacío o JSON inválido → `400`; `resultado` vacío o ausente → un elemento de error (SUP-7). |
 | Datos inválidos | Forma inválida → `400 SOLICITUD_INVALIDA` sin consultar a ningún proveedor (CU-17 6a.2). Ramo ≠ AU o sin `vehiculo` → elemento de error de Mercantil. |
-| Usuario sin permiso | Según PA-9 (`401` sin token válido). Hoy no hay control. |
+| Usuario sin permiso | Sin control en esta spec: la validación JWT es historia aparte (PA-9); el endpoint es solo para pruebas locales hasta entonces. |
+| Solicitud AU sin `codigoPostal` | `codigoPostal` es opcional en el canónico pero Mercantil lo necesita (CU-17 RN_6 lo hace obligatorio en el formulario): el ACL devuelve un elemento de error «falta el código postal», sin llamar al proveedor. |
 | Falla de servicio externo | Un elemento `prima: 0`, `estimado: true`, `error` seguro por proveedor; el resto de la respuesta se conserva (ADR-002, ADR-004). |
 | Timeout global | Los proveedores que no respondieron en 4 s aportan un elemento «sin respuesta del proveedor»; los que ya respondieron se conservan. |
-| Token vencido o `401` | Renovación por vencimiento (≤60 s); ante `401` inesperado, PA-11. |
-| Variable de entorno faltante | Mercantil degrada a «proveedor no disponible»; los mocks y el resto de la respuesta siguen funcionando; el arranque no falla. |
+| Token vencido o `401` | Renovación por vencimiento (≤60 s); ante `401` inesperado se invalida el caché y se reintenta una vez (PA-11). |
+| Varias localidades para el CP | Se toma la primera y se registra en el log (SUP-14). |
+| Variable de entorno faltante | Mercantil degrada a «proveedor no disponible»; el arranque de la función no falla y el resto de la respuesta se conserva. |
 | Vehículo o localidad inexistente en Mercantil | Elemento de error específico, sin relanzar. |
 | Moneda distinta de ARS | Elemento de error (RN-6); hoy el wire no trae moneda (SUP-2). |
 | Doble envío / acción repetida | Cada `POST /cotizar` es independiente y sin efectos persistentes en v1; repetirlo vuelve a consultar y reutiliza el token cacheado. |
@@ -303,18 +326,21 @@ ERP-241 (ACL):
 - [ ] CA-8: si falla cualquier etapa (token, localidad, vehículo, cotizar, mapeo), `cotizar` devuelve un único elemento con `prima: 0`, `estimado: true` y `error` definido, y no relanza.
 - [ ] CA-9: `error` nunca contiene la URL base, un path del proveedor, el token, la clave de suscripción, usuario/contraseña ni DNI/patente/fecha de nacimiento (ADR-010).
 - [ ] CA-10: `toProveedorRequest` y `toCanonical` no están exportados y el archivo no importa ningún otro archivo de `acl/mappers/`.
-- [ ] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo (sujeto a PA-1, PA-2) y se envía con `Authorization: Bearer` y `content-type: application/json`.
-- [ ] CA-12: `prima`, `cobertura`, `vigenciaDesde` y `vigenciaHasta` se mapean según lo resuelto en PA-3, PA-4 y PA-5 (criterio a completar al resolver las preguntas).
+- [ ] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<CP>`), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
+- [ ] CA-12: `prima` = `desglose.total.premio` y `cobertura` desde `texto` (o `producto`) de cada plan; se devuelven todos los planes. `vigenciaDesde`/`vigenciaHasta` se completan al resolver PA-4 y la periodicidad de `prima` al cerrar PA-3 (criterio parcial).
+- [ ] CA-26: sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
+- [ ] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
 
 ERP-242 (handler y cableado):
 - [ ] CA-13: `POST /cotizar` con body válido devuelve `200` y un array JSON de `CotizacionCanonica[]` plano.
 - [ ] CA-14: el `501 NOT_IMPLEMENTED` no existe en el flujo normal (el código `NOT_IMPLEMENTED` desaparece de `handler.ts`).
-- [ ] CA-15: el orquestador recibe el ACL real de Mercantil y los ACL mock de Sancor, Zurich y Allianz; la respuesta incluye elementos de `prov_sancor_seguros`, `prov_zurich` y `prov_allianz` con `estimado: true`.
-- [ ] CA-16: si un proveedor rechaza, la respuesta conserva los elementos de los demás y agrega un único elemento de error con el `proveedorId` correcto, `estimado: true` y mensaje seguro (`Promise.allSettled`, nunca `Promise.all`).
+- [ ] CA-15: el orquestador recibe como lista de ACLs solo `ProvMercantilAndinaACL` (PA-10); la respuesta contiene únicamente elementos con `proveedorId: "prov_mercantil_andina"`. *Corregido respecto del borrador y de Jira ERP-242 («Mercantil y los ACLs mockeados»).*
+- [ ] CA-16: con ACLs falsas en el test del orquestador, si un proveedor rechaza la respuesta conserva los elementos de los demás y agrega un único elemento de error con el `proveedorId` correcto, `estimado: true` y mensaje seguro (`Promise.allSettled`, nunca `Promise.all`); con solo Mercantil en producción, su rechazo produce un único elemento de error.
 - [ ] CA-17: una ACL que ignora la `AbortSignal` no hace que la respuesta supere ~4 s (`AbortController` global); los que respondieron antes se conservan.
 - [ ] CA-18: body inválido responde `400` con `{ "error": { "code": "SOLICITUD_INVALIDA" } }` sin invocar al servicio ni al orquestador.
 - [ ] CA-19: ni `handler.ts` ni `servicio.ts` importan ni instancian `SupabaseClient`; `ServicioCotizacion` se construye solo con un repository (stub).
 - [ ] CA-20: `deno check supabase/functions/cotizar/handler.ts` compila sin errores (subtarea ERP-254).
+- [ ] CA-28: el origen CORS sale de una variable de entorno y `index.ts` no responde `access-control-allow-origin: *` (PA-9; ADR-005/ADR-007).
 
 ERP-243 (tests):
 - [ ] CA-21: existe `prov_mercantil_andina.test.ts` bajo `supabase/functions/cotizar/acl/mappers/` con los casos de éxito, falla y cache de token.
@@ -323,7 +349,7 @@ ERP-243 (tests):
 ERP-244 (variables):
 - [ ] CA-23: las variables obligatorias de §4.4 figuran configuradas por nombre en el despliegue de Edge Functions (verificación por nombres, sin exponer valores).
 - [ ] CA-24: con las variables configuradas, el ACL las lee en runtime y no devuelve el error de configuración.
-- [ ] CA-25: ningún archivo versionado contiene credenciales, claves de suscripción ni tokens reales (depende de PA-8).
+- [ ] CA-25: ningún archivo **nuevo o modificado por esta implementación** contiene credenciales, claves de suscripción ni tokens reales. Las ya versionadas (PA-8) no se tocan por ahora; el criterio de Jira ERP-244 para el repo completo queda sin cumplir hasta la tarea aparte de rotación y limpieza. *Corregido respecto del borrador.*
 
 ### Trazabilidad
 
@@ -341,7 +367,7 @@ ERP-244 (variables):
 | CA-11, CA-12 | ERP-241: notas abiertas (CP, `uso`, `vigenciaHasta`) | CU-17 RN_5-RN_7; CU-18 RN_6, RN_12 |
 | CA-13 | ERP-242: «`POST /cotizar` con body canónico válido devuelve `200`…» | ADR-005 |
 | CA-14 | ERP-242: «El `501` queda eliminado del flujo normal» | ADR-005 |
-| CA-15 | ERP-242: «El `Orquestador` recibe al menos un ACL real… y los ACLs mockeados» | ADR-015 |
+| CA-15 | ERP-242: «El `Orquestador` recibe al menos un ACL real… y los ACLs mockeados». **Discrepancia:** la spec cubre solo el ACL real (mocks fuera de alcance, PA-10) | ADR-015 (la tabla de mocks queda para otra historia) |
 | CA-16 | ERP-242: «Respuesta parcial… `Promise.allSettled`» | ADR-002, ADR-004, ADR-015 |
 | CA-17 | ERP-242: «Timeout global de 4 s (`AbortController`)» | ADR-009 |
 | CA-18 | ERP-242: «valida la entrada según ADR-007… 400 `SOLICITUD_INVALIDA`» | ADR-007 |
@@ -349,7 +375,10 @@ ERP-244 (variables):
 | CA-20 | ERP-242, subtarea ERP-254 | — |
 | CA-21, CA-22 | ERP-243: archivo de tests, los tres casos, «Pasa `deno test`» | — |
 | CA-23, CA-24 | ERP-244: «Están configuradas en el despliegue…»; «El ACL lee los valores en runtime» | — |
-| CA-25 | ERP-244: «Ninguna credencial está hardcodeada en el repositorio» | guía spec-driven, regla 8 |
+| CA-25 | ERP-244: «Ninguna credencial está hardcodeada en el repositorio» (parcial: lo ya versionado queda pendiente, PA-8) | guía spec-driven, regla 8 |
+| CA-26 | (derivado de PA-1; no está en Jira) | CU-17 RN_6 |
+| CA-27 | (derivado de PA-11; no está en Jira) | — |
+| CA-28 | (derivado de PA-9; no está en Jira) | ADR-005, ADR-007 |
 
 ## 8. Decisiones descartadas
 
@@ -362,43 +391,50 @@ ERP-244 (variables):
 | Inyectar `SupabaseClient` en el servicio | Rompe ADR-001/ADR-011. |
 | Persistir el token en base de datos o KV | No está en ADR/Jira; ADR-009 deja el estado en memoria del isolate. |
 | Convertir USD a ARS automáticamente | Sin fuente de tipo de cambio autorizada (ADR-010). |
-| Leer la configuración al importar el módulo (código actual) | Un faltante tira toda la función, incluidos los mocks (B-6). |
+| Leer la configuración al importar el módulo (código actual) | Un faltante tira toda la función entera (B-6). |
 
 ## 9. Supuestos
 
+Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
+
 - [ ] SUP-1: Si `GET /vehiculos/v1/` devuelve varios resultados, se usa el primero (comportamiento del código actual, `prov_mercantil_andina.ts:148`); `q` se arma como «marca modelo». → *confirmado por: ___*
-- [ ] SUP-2: El wire de Mercantil no informa moneda y se asume ARS (no hay campo en `cotizar-palio.json`). → *confirmado por: ___*
-- [ ] SUP-3: Las constantes `periodo 1`, `cuotas 1`, `pago.tipo_pago "C"`, `ajuste_suma 0`, `iva 5`, `desglose true`, `rastreo 0`, `gnc false` salen del README del front, del fixture y de `SUBSCRIPCIONES.md:37`; el significado de `iva: 5` no está documentado en el repo. → *confirmado por: ___*
-- [ ] SUP-4: Los defaults de comisión y bonificación (10) de Jira ERP-244 son los valores de negocio vigentes. Es una regla de comisión de seguros: validar con quien conoce el dominio (CU-19, CU-20). → *confirmado por: ___*
-- [ ] SUP-5: `expires_in` por defecto 3600 s si falta; renovación con una única promesa compartida por isolate y sin cachear fallos (propuesta de diseño, no está en Jira). → *confirmado por: ___*
+- [x] SUP-2: El wire de Mercantil no informa moneda y se asume ARS (no hay campo en `cotizar-palio.json`). → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [ ] SUP-3: Las constantes `periodo 1`, `cuotas 1`, `pago.tipo_pago "C"`, `ajuste_suma 0`, `iva 5`, `desglose true`, `rastreo 0` salen del README del front, del fixture y de `SUBSCRIPCIONES.md:37`; el significado de `iva: 5` no está documentado en el repo. → *confirmado por: ___*
+- [ ] SUP-4: Los defaults de comisión y bonificación (10) de Jira ERP-244 son los valores de negocio vigentes. Se mantiene 10 configurable por variable de entorno (decidido), pero sigue como supuesto a confirmar con negocio (CU-19, CU-20). → *confirmado por: ___ (negocio)*
+- [x] SUP-5: `expires_in` por defecto 3600 s si falta; renovación con una única promesa compartida por isolate y sin cachear fallos. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
 - [ ] SUP-6: El catálogo de textos de `error` de §4.4 es adecuado para mostrar al PAS (UX copy; CU-18 SUP_5 sobre cuánto del motivo se muestra). → *confirmado por: ___*
-- [ ] SUP-7: `resultado` ausente o vacío se trata como falla del proveedor (un elemento de error). → *confirmado por: ___*
-- [ ] SUP-8: Los datos del conductor no se envían a Mercantil en `POST /cotizaciones/v2/auto` porque el request documentado no tiene campos para ellos (CU-17 RN_1 habla de propagar el documento a las consultas; no hay campo en el wire visto). → *confirmado por: ___*
-- [ ] SUP-9: Composición por request en el handler, con registry de CB y caché de token a nivel de módulo; el orquestador recibe pares `{ proveedorId, acl }` (o el ACL expone `proveedorId`) para poder identificar al proveedor que rechazó, en vez de `constructor.name`. Esto agrega un dato a la interfaz o al constructor del orquestador, que ADR-015 no menciona. → *confirmado por: ___*
-- [ ] SUP-10: Los tests adicionales de orquestador y handler (con dependencias inyectables) y el nombre `.test.ts` son parte del alcance aunque Jira solo exige los tests del ACL. → *confirmado por: ___*
-- [ ] SUP-11: El campo `advertencia` y los demás campos no mapeados del wire se ignoran en v1. → *confirmado por: ___*
-- [ ] SUP-12: Un request de ramo distinto de AU o sin `vehiculo` genera un elemento de error de Mercantil con `estimado: true` (hoy el código usa `estimado: false`; ADR-015 pide `true` en degradación). → *confirmado por: ___*
-- [ ] SUP-13: Con el CB en esqueleto (`isOpen()` siempre `false`, ADR-003/ADR-009) «Circuit Breaker por proveedor» en v1 significa solo registry por proveedor y logs estructurados, sin corte de tráfico. → *confirmado por: ___*
+- [x] SUP-7: `resultado` ausente o vacío se trata como falla del proveedor (un elemento de error). → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [x] SUP-8: Los datos del conductor no se envían a Mercantil en `POST /cotizaciones/v2/auto` porque el request documentado no tiene campos para ellos. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [x] SUP-9: Composición por request en el handler, con registry de CB y caché de token a nivel de módulo; el orquestador recibe pares `{ proveedorId, acl }` (o el ACL expone `proveedorId`) para identificar al proveedor que rechazó, en vez de `constructor.name`. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [x] SUP-10: Los tests adicionales de orquestador y handler (con dependencias inyectables) y el nombre `.test.ts` son parte del alcance. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [x] SUP-11: El campo `advertencia` y los demás campos no mapeados del wire se ignoran en v1. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [x] SUP-12: Un request de ramo distinto de AU o sin `vehiculo` genera un elemento de error de Mercantil con `estimado: true`. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [x] SUP-13: Con el CB en esqueleto (`isOpen()` siempre `false`, ADR-003/ADR-009) «Circuit Breaker por proveedor» en v1 significa solo registry por proveedor y logs estructurados. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
+- [ ] SUP-14: Si el CP devuelve varias localidades se toma la primera y se registra en el log; a confirmar con Mercantil que el primer resultado es el correcto (el ranking de `GET /generales/v1/localidades` no está documentado). → *confirmado por: ___ (Mercantil)*
+- [ ] SUP-15: El mapeo `uso`: `particular` → `1`, `comercial` → `2` sale del prompt 06 y no está verificado contra la guía de Mercantil (`APIS/MercantilAndina/Guía para la Conexión a las APIs de Mercantil Andina.pdf`). → *confirmado por: ___*
+- [ ] SUP-16: `ceroKm` y `sumaAsegurada` se aceptan en el canónico pero no se envían a Mercantil porque el request documentado no tiene campo para ellos; confirmar si el wire los admite o si se descartan. → *confirmado por: ___*
 
 ## 10. Preguntas abiertas
 
-- [ ] PA-1: **Localidad.** `SolicitudCotizacion` no trae código postal y Mercantil exige `localidad.codigo_postal` e `id`. CU-17 captura el CP (RN_6, 4 dígitos). ¿Se agrega `codigoPostal` al canónico y el ACL resuelve `id` con `GET /generales/v1/localidades?q=<CP>`? ¿Qué hacer si el CP devuelve varias localidades? ¿Cómo se valida? (Hoy el código usa una localidad por defecto desde variables, que Jira no contempla.) → *respuesta / quién decide: ___*
-- [ ] PA-2: **Datos del riesgo.** CU-17 captura uso, GNC, 0 km y suma asegurada; el canónico no los trae y Jira deja `uso` fijo en 1. ¿Se amplía `SolicitudCotizacion` (contrato que consume el front, ADR-007/008) y con qué mapeo (`particular`→1, `comercial`→2 según prompt 06)? ¿Qué rangos y formatos de CU-17 (RN_2, RN_5, RN_7) valida el handler? → *respuesta / quién decide: ___*
-- [ ] PA-3: **Qué es `prima` y su periodicidad.** `desglose.total.premio` (con impuestos, igual a `costo`) o `desglose.total.prima` (neta); el prompt 06 cita `prema`, inexistente. CU-18 RN_6 pide precio «por mes» con prima, recargos e impuestos; con `cuotas: 1` y `periodo: 1` no se sabe qué período cubre el premio. → *respuesta / quién decide: ___*
+- [x] PA-1: **Localidad.** Se agrega `codigoPostal` opcional a `SolicitudCotizacion`; el ACL resuelve la localidad con `GET /generales/v1/localidades?q=<CP>` y, si hay varias, toma la primera y lo registra en el log (verificación con Mercantil: SUP-14). → *respuesta / quién decide: Yaco, 2026-11-26*
+- [x] PA-2: **Datos del riesgo.** Se amplía el canónico con campos opcionales (`uso`, `gnc`, `ceroKm`, `sumaAsegurada`) para no romper el contrato del front; el mapeo `particular`→1 / `comercial`→2 se verifica en SUP-15 y el envío de 0 km y suma asegurada en SUP-16. → *respuesta / quién decide: Yaco, 2026-11-26*
+- [ ] PA-3: **Qué es `prima` y su periodicidad.** Resuelto: `prima` = `desglose.total.premio` (con impuestos). **Sigue abierto:** la periodicidad. CU-18 RN_6 pide precio «por mes»; con `cuotas: 1` y `periodo: 1` no se sabe qué período cubre el premio. → *respuesta / quién decide: ___ (prima resuelta por Yaco, 2026-11-26)*
 - [ ] PA-4: **Vigencias.** ¿`vigenciaDesde/Hasta` representan la vigencia de la póliza o de la oferta (caducidad, CU-18 SUP_6)? ¿Cuál es la unidad de `periodo` para calcular `vigenciaHasta`? ¿`fecha_cotizacion` es la fuente de `vigenciaDesde`? → *respuesta / quién decide: ___*
-- [ ] PA-5: **Cobertura.** El wire no recibe `coberturaDeseada` y devuelve todos los planes (A, B, B0, B1, B3, M BASICA, M PLUS en el fixture). ¿Se filtran por `coberturaDeseada` o se devuelven todos (ADR-015)? ¿Cómo se normaliza el nombre común de CU-18 RN_12 (qué `cobertura` va en el canónico)? → *respuesta / quién decide: ___*
+- [x] PA-5: **Cobertura.** El backend devuelve todos los planes; el filtrado por cobertura deseada y el nombre común (CU-18 RN_12) se resuelven en el front (ADR-015). → *respuesta / quién decide: Yaco, 2026-11-26*
 - [ ] PA-6: **Estados de tarjeta y errores del proveedor.** CU-18 distingue «No disponible», «Sin respuesta» y «No cotiza» (con motivo); `CotizacionCanonica` solo tiene `error?: string`. ¿Se agrega un código de estado al canónico (cambia un contrato estable, ADR-008)? ¿Cómo se trata `resultado[i].error` no vacío (¿`estimado`?, ¿se muestra su texto, CU-18 SUP_5?)? → *respuesta / quién decide: ___*
 - [ ] PA-7: **Nombres de variables.** Jira ERP-244 usa `MERCANTIL_SUBSCRIPTION_KEY` y no lista `client_id` ni `grant_type`; ADR-014 y el código usan `MERCANTIL_API_KEY` y `MERCANTIL_CLIENT_ID` (más `MERCANTIL_GRANT_TYPE`). ¿Se adopta el nombre de Jira y se agregan `MERCANTIL_CLIENT_ID`/`MERCANTIL_GRANT_TYPE` a ERP-244, y se actualiza ADR-014? → *respuesta / quién decide: ___*
-- [ ] PA-8: **Credenciales ya versionadas.** El repo contiene credenciales, clave de suscripción y JWT del entorno de pruebas (ver §4.4). ¿Se rotan, se purgan los archivos y quién lo hace antes de mergear? ¿Entra en ERP-244 o es tarea aparte? → *respuesta / quién decide: ___*
-- [ ] PA-9: **Autenticación y CORS.** ¿La validación JWT de ADR-006 entra en ERP-242 o es prerrequisito para desplegar? ¿Solo rol PAS? ¿Cómo obtiene y envía el token el front? ¿Desde dónde se permite el origen (variable de entorno, ADR-005)? Sin esto, el endpoint no debería exponerse fuera de desarrollo. → *respuesta / quién decide: ___*
-- [ ] PA-10: **Mocks de las demás compañías.** No existen en el repo (Jira dice «existentes»; ADR-005 nombra `sancor.ts`/`stub.ts`, el prompt 06 `prov_*.ts`). ¿Los crea ERP-242 (con los nombres `prov_sancor_seguros`, `prov_zurich`, `prov_allianz`) o hay otra rama en curso? ¿Se incluye La Segunda en la lista (CU-18 RN_1 la nombra; ERP-242 no)? → *respuesta / quién decide: ___*
-- [ ] PA-11: **Token rechazado a mitad de camino.** El cliente del front invalida el caché y reintenta una vez ante `401` (`client.ts:217-241`); `HttpClient` del hub no expone el status del error. ¿Se reintenta una vez en el ACL (y se agrega `status` al error de `HttpClient`)? → *respuesta / quién decide: ___*
+- [ ] PA-8: **Credenciales ya versionadas.** Se dejan tal cual por ahora y no se tocan: pendiente de seguridad abierto, ya comentado en Jira ERP-244. Falta ejecutar: copiarlas primero a un lugar seguro, definir la rotación con el titular y recién después sacarlas, como tarea aparte con Mateo. → *respuesta / quién decide: Yaco, 2026-11-26 (diferido; no resuelto)*
+- [x] PA-9: **Autenticación y CORS.** La validación del JWT del PAS (ADR-006) es prerrequisito para usar el servicio fuera de desarrollo y va como historia aparte, no en ERP-242; mientras tanto el endpoint queda solo para pruebas locales. El origen CORS sale de una variable de entorno (entra en ERP-242). → *respuesta / quién decide: Yaco, 2026-11-26*
+- [x] PA-10: **Mocks de las demás compañías.** Quedan fuera de alcance por ahora; la lista de ACLs de ERP-242 es solo Mercantil (difiere del texto de Jira ERP-242). La inclusión de La Segunda queda para esa historia posterior. → *respuesta / quién decide: Yaco, 2026-11-26*
+- [x] PA-11: **Token rechazado a mitad de camino.** El ACL reintenta una sola vez ante `401` invalidando el caché; `HttpClient` expone el status en el error. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
 - [ ] PA-12: **Entornos y titularidad.** ¿Qué entorno de Mercantil usa cada ambiente (local, staging, producción)? ¿A nombre de quién está la credencial y quién la rota? CU-17 registra que es una credencial única asociada a un PAS o administrativo. → *respuesta / quién decide: ___*
 - [ ] PA-13: **Póliza vigente (CU-17 6.a/6.b).** ¿Cómo informa Mercantil que no cotiza porque el vehículo tiene póliza vigente de otro PAS (código de error en `resultado[].error`, status HTTP)? Hace falta para el mensaje «El vehículo posee pólizas vigentes». → *respuesta / quién decide: ___*
-- [ ] PA-14: **Presupuesto de 4 s.** Token, vehículo (y localidad) y cotizar son llamadas secuenciales dentro del timeout global; en un cold start el token suma una llamada más. ADR-004 dice «4 s por aseguradora» y ADR-009 «global al fan-out»: ¿se acepta el global y se mide antes de ajustar? → *respuesta / quién decide: ___*
+- [x] PA-14: **Presupuesto de 4 s.** Se acepta el timeout global (ADR-009) y se mide antes de ajustar. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
 
 ## 11. Historial de cambios
 
 | Fecha | Cambio | Motivo | PR |
 |---|---|---|---|
 | 2026-11-26 | Versión inicial (borrador) | Diseño para ERP-241, 242, 243 y 244 | |
+| 2026-11-26 | Se aplican decisiones del usuario: PA-1, PA-2, PA-5, PA-9, PA-10, PA-11, PA-14 y SUP-2, 5, 7, 8, 9, 10, 11, 12, 13 resueltos; PA-3 resuelto en parte (`prima` = `premio`; periodicidad abierta); PA-8 diferido; SUP-4 se mantiene como supuesto con valor configurable. Nuevos SUP-14, SUP-15 y SUP-16. | Revisión del usuario | |
+| 2026-11-26 | Correcciones por contradicción: §2/§3/§4.1 y RN-1 (ERP-242 conecta solo Mercantil; se quitan los mocks), CA-15 y CA-16 reescritos, CA-25 acotado a lo nuevo, CA-26 a CA-28 nuevos, RN-11 nueva, fila «Solicitud AU sin `codigoPostal`» en §6; el límite de «no reintentar token» se reemplaza por reintento único. Discrepancia con Jira ERP-242 anotada en §2 y en la trazabilidad (CA-15); ADR-007/ADR-008 deben actualizarse para los campos opcionales nuevos. | Coherencia con las decisiones | |
