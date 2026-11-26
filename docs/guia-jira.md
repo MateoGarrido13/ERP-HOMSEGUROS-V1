@@ -85,26 +85,35 @@ Se crean bajo la historia, con el prefijo del área entre corchetes:
 | Prefijo | Para qué | Ejemplos |
 |---|---|---|
 | `[Diseño]` | Análisis y diseño previo al desarrollo | `[Diseño] Definir caso de uso`, `[Diseño] Wireframe`, `[Diseño] Vista en Figma`, `[Diseño] Spec`, `[Diseño] Revisión de diseño y spec` |
-| `[Dev]` | Construcción (por ahora no se crean) | `[Dev] Maquetar vista`, `[Dev] Integrar API`, `[Dev] Backend` |
-| `[QA]` | Verificación (por ahora no se crean) | `[QA] Casos de prueba`, `[QA] Validar criterios de aceptación` |
+| `[Dev]` | Construcción | `[Dev] Implementar` |
+| `[QA]` | Verificación | `[QA] Validar criterios de aceptación` |
 
 El prefijo cumple el rol de etiqueta en las subtareas: indica el tipo de trabajo y permite filtrar (`summary ~ "[Dev]"`). Se escribe siempre igual: corchetes, primera letra en mayúscula (`[Diseño]`, `[Dev]`, `[QA]`).
 
-### Subtareas estándar de diseño (por historia)
+### Subtareas estándar (por historia)
 
-1. `[Diseño] Definir caso de uso`
-2. `[Diseño] Wireframe`
-3. `[Diseño] Vista en Figma`
-4. `[Diseño] Spec`
-5. `[Diseño] Revisión de diseño y spec`
+Cada historia lleva ocho subtareas, en este orden:
 
-Orden de trabajo: CU → Wireframe → Figma → Spec → Revisión. Cada una puede bloquear a la siguiente (enlace "bloquea a").
+| # | Subtarea | Qué es | Se cierra cuando |
+|---|---|---|---|
+| 1 | `[Diseño] Definir caso de uso` | Confirmar que el CU de `docs/casos-de-uso/` está completo y sin dudas abiertas. | El CU queda cerrado. |
+| 2 | `[Diseño] Wireframe` | Boceto de baja fidelidad de las pantallas, en Figma. | Los wireframes están hechos en Figma. |
+| 3 | `[Diseño] Vista en Figma` | Diseño de alta fidelidad de las mismas pantallas, en Figma. | La vista de alta fidelidad está hecha en Figma. |
+| 4 | `[Diseño] Spec` | Redactar `spec.md` (el cómo: componentes, datos, errores). | `spec.md` está mergeada con estado `Aprobada`. |
+| 5 | `[Diseño] Revisión de diseño y spec` | Que otra persona revise el diseño de Figma y la spec. No puede ser quien las generó. | La otra persona aprueba el PR de la spec y da el visto bueno al Figma. |
+| 6 | `[Diseño] Plan` | Redactar `plan.md` desde la spec aprobada: tareas chicas, con archivos y cómo se verifica cada una. | `plan.md` está aprobado. |
+| 7 | `[Dev] Implementar` | Construir lo que dice el plan. | Todas las tareas de `plan.md` están hechas. |
+| 8 | `[QA] Validar criterios de aceptación` | Recorrer los criterios de aceptación de la spec uno por uno, con prueba manual cuando hay pantallas. | Cada criterio quedó cumplido o con una nota de por qué no. |
+
+Orden de trabajo: CU → Wireframe → Figma → Spec → Revisión → Plan → Dev → QA. Cada una puede bloquear a la siguiente (enlace "bloquea a").
+
+El avance fino de `[Dev] Implementar` está en las tareas de `plan.md`, no en Jira. La subtarea enlaza al plan en un comentario.
+
+No todas las historias necesitan las ocho. Cuando la guía spec-driven no exige spec ni plan (cambio acotado o trivial), se omiten las que no apliquen.
 
 Tipo de issue en Jira: **Subtask** (así figura en el proyecto).
 
-Ejemplo: las subtareas de ERP-5 son ERP-10 a ERP-14.
-
-> Las subtareas `[Dev]` y `[QA]` se agregan cuando arranque el desarrollo.
+Ejemplo: las subtareas de ERP-5 son ERP-10 a ERP-14 (diseño) y ERP-259 a ERP-261 (plan, dev y QA).
 
 ## Estados
 
