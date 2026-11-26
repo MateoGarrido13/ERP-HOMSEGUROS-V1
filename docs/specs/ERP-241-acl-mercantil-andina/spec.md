@@ -302,7 +302,7 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 | Datos vacíos | Body vacío o JSON inválido → `400`; `resultado` vacío o ausente → un elemento de error (SUP-7). |
 | Datos inválidos | Forma inválida → `400 SOLICITUD_INVALIDA` sin consultar a ningún proveedor (CU-17 6a.2). Ramo ≠ AU o sin `vehiculo` → elemento de error de Mercantil. |
 | Usuario sin permiso | Sin control en esta spec: la validación JWT es historia aparte (PA-9); el endpoint es solo para pruebas locales hasta entonces. |
-| Solicitud AU sin `codigoPostal` | `codigoPostal` es opcional en el canónico pero Mercantil lo necesita (CU-17 RN_6 lo hace obligatorio en el formulario): el ACL devuelve un elemento de error «falta el código postal», sin llamar al proveedor. |
+| Solicitud AU sin `codigoPostal` | `codigoPostal` es opcional en el canónico pero Mercantil lo necesita (CU-17 RN_6 lo hace obligatorio en el formulario): el ACL devuelve un elemento de error «falta el código postal», sin llamar al proveedor (confirmado por: Yaco, 2026-11-26). El campo sigue opcional en el canónico para otros ramos. |
 | Falla de servicio externo | Un elemento `prima: 0`, `estimado: true`, `error` seguro por proveedor; el resto de la respuesta se conserva (ADR-002, ADR-004). |
 | Timeout global | Los proveedores que no respondieron en 4 s aportan un elemento «sin respuesta del proveedor»; los que ya respondieron se conservan. |
 | Token vencido o `401` | Renovación por vencimiento (≤60 s); ante `401` inesperado se invalida el caché y se reintenta una vez (PA-11). |
@@ -328,7 +328,7 @@ ERP-241 (ACL):
 - [ ] CA-10: `toProveedorRequest` y `toCanonical` no están exportados y el archivo no importa ningún otro archivo de `acl/mappers/`.
 - [ ] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<CP>`), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
 - [ ] CA-12: `prima` = `desglose.total.premio` y `cobertura` desde `texto` (o `producto`) de cada plan; se devuelven todos los planes. `vigenciaDesde`/`vigenciaHasta` se completan al resolver PA-4 y la periodicidad de `prima` al cerrar PA-3 (criterio parcial).
-- [ ] CA-26: sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
+- [ ] CA-26 (decisión confirmada por: Yaco, 2026-11-26): sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
 - [ ] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
 
 ERP-242 (handler y cableado):
@@ -391,6 +391,7 @@ ERP-244 (variables):
 | Inyectar `SupabaseClient` en el servicio | Rompe ADR-001/ADR-011. |
 | Persistir el token en base de datos o KV | No está en ADR/Jira; ADR-009 deja el estado en memoria del isolate. |
 | Convertir USD a ARS automáticamente | Sin fuente de tipo de cambio autorizada (ADR-010). |
+| Hacer `codigoPostal` obligatorio en el handler para ramo AU | Descartado por el usuario (2026-11-26): el campo debe seguir opcional en el canónico para otros ramos, y la falta se degrada en el ACL de Mercantil con un elemento de error sin llamar al proveedor. |
 | Leer la configuración al importar el módulo (código actual) | Un faltante tira toda la función entera (B-6). |
 
 ## 9. Supuestos
@@ -438,3 +439,4 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 | 2026-11-26 | Versión inicial (borrador) | Diseño para ERP-241, 242, 243 y 244 | |
 | 2026-11-26 | Se aplican decisiones del usuario: PA-1, PA-2, PA-5, PA-9, PA-10, PA-11, PA-14 y SUP-2, 5, 7, 8, 9, 10, 11, 12, 13 resueltos; PA-3 resuelto en parte (`prima` = `premio`; periodicidad abierta); PA-8 diferido; SUP-4 se mantiene como supuesto con valor configurable. Nuevos SUP-14, SUP-15 y SUP-16. | Revisión del usuario | |
 | 2026-11-26 | Correcciones por contradicción: §2/§3/§4.1 y RN-1 (ERP-242 conecta solo Mercantil; se quitan los mocks), CA-15 y CA-16 reescritos, CA-25 acotado a lo nuevo, CA-26 a CA-28 nuevos, RN-11 nueva, fila «Solicitud AU sin `codigoPostal`» en §6; el límite de «no reintentar token» se reemplaza por reintento único. Discrepancia con Jira ERP-242 anotada en §2 y en la trazabilidad (CA-15); ADR-007/ADR-008 deben actualizarse para los campos opcionales nuevos. | Coherencia con las decisiones | |
+| 2026-11-26 | Se confirma que una solicitud AU sin `codigoPostal` devuelve un elemento de error «falta el código postal» sin llamar al proveedor (CA-26, §6); se descarta en §8 hacerlo obligatorio en el handler. | Confirmación del usuario | |
