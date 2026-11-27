@@ -9,7 +9,7 @@
 | **Estado** | Borrador |
 | **Autor** | Carril FRONT con IA |
 | **Revisor** | Pendiente (revisión independiente obligatoria: la migración y la función de la sección 4.3 son riesgo alto, datos y permisos) |
-| **Fecha** | 2026-11-26 |
+| **Fecha** | 2026-11-27 (creada 2026-11-26) |
 
 ## 1. Contexto y objetivo
 
@@ -91,7 +91,7 @@ Alternativos:
 | Datos del asegurado | por defecto | "‹ Volver", título, chip "Ramo: Automotor", pregunta y dos opciones de ancho completo | Misma pantalla en el contenido, opciones de ancho fijo |
 | Nuevo cliente (DNI) | vacío; con foco; con error; enviando | Tipo y número de documento en una fila; nombre y apellido en una fila; email, teléfono y comentarios apilados; "Cotizar ahora" y "Volver" apilados | Mismo formulario con ancho fijo; botones en una fila |
 | Nuevo cliente (CUIT) | igual; "Razón social" en lugar de nombre y apellido | igual | igual |
-| Elegí el cliente | con lista (nombre y ramo/localidad o "N pólizas"); vacío ("No tenés clientes para elegir." con botón "Nuevo cliente"); cargando; error de carga | Tarjetas de ancho completo y enlace "Cambiar a cliente nuevo" | Tarjetas de ancho fijo |
+| Elegí el cliente | con lista (nombre y ramo/localidad o "N pólizas"); vacío ("No tenés clientes para elegir." con botón "Nuevo cliente"); cargando ("Cargando clientes…"); error de carga ("No pudimos cargar tus clientes." con "Reintentar"), textos en 4.2 | Tarjetas de ancho completo y enlace "Cambiar a cliente nuevo" | Tarjetas de ancho fijo |
 | Documento ya cargado (mismo PAS) | aviso informativo + tarjeta del cliente + "Usar este cliente" / "Corregir documento" | Apilado | Botones en una fila |
 | Documento de otro productor | campo con error, aviso de peligro, "Cotizar ahora" deshabilitado, "Volver" activo | Apilado | Botones en una fila |
 | Cliente preseleccionado | datos (nombre y apellido, documento, email, teléfono) + "Confirmar cliente" / "Elegir otro cliente" | Apilado | Botones en una fila |
@@ -99,8 +99,8 @@ Alternativos:
 | Errores de validación | por campo, con borde y texto de error; lo escrito se conserva | Mensaje bajo cada campo | Igual |
 
 - Navegación de entrada: pestaña/ítem "Cotizar" (solo rol PAS). Salida: pantalla provisoria de "próximo paso"; cuando exista CU-17, la carga del riesgo. "Volver" según 4.1; el rol de red que entra por URL a `/cotizar` es redirigido a `/red` (como ERP-17 PA-3).
-- Validaciones de formulario (campo → regla → mensaje; los mensajes son propuesta de UX, SUP-10):
-  - Tipo de documento → obligatorio; opciones a definir (PA-1) → "Elegí el tipo de documento".
+- Validaciones de formulario (campo → regla → mensaje; mensajes **finales**, confirmados por Yaco 2026-11-27, SUP-10):
+  - Tipo de documento → obligatorio; opciones DNI y CUIT (PA-1, confirmado por Yaco 2026-11-27) → "Elegí el tipo de documento".
   - DNI → 7 u 8 números → "El DNI debe tener 7 u 8 números".
   - CUIT → 11 números → "El CUIT debe tener 11 números".
   - Nombre y apellido (documento distinto de CUIT) → obligatorios → "Campo obligatorio".
@@ -109,6 +109,33 @@ Alternativos:
   - Teléfono → obligatorio, al menos 8 números → "Mínimo 8 números".
   - Comentarios → opcional.
   - Documento de otro productor → "Documento no disponible para cotizar" en el campo y el aviso "Este asegurado ya está asociado a otro productor" con "No se puede cotizar. Corregí el documento o volvé para abandonar." (mismo mensaje para cualquier documento ajeno).
+  - **Discrepancia abierta con Figma:** en los frames (mobile y escritorio, `123:715`... y `123:1397`) el texto bajo el campo es "No disponible para cotizar", sin el "Documento" inicial. Se deja la redacción de arriba hasta que Yaco decida cuál vale; el resto de los textos coincide con Figma.
+- Textos finales de pantalla (SUP-9 y SUP-10, confirmados por Yaco 2026-11-27). La columna "Origen" indica si el texto está en Figma o lo redactó esta spec porque el diseño no lo tiene:
+
+| Pantalla / situación | Texto | Origen |
+|---|---|---|
+| Elegí la cobertura | Título "Elegí la cobertura"; ramo no habilitado: etiqueta "Próximamente" | Figma |
+| Datos del asegurado | "‹ Volver", título "Datos del asegurado", "Ramo" + chip "Automotor", "¿A quién querés asegurar?", opciones "Nuevo cliente" y "Cliente existente" | Figma |
+| Nuevo cliente: campos | Título "Nuevo cliente"; etiquetas "Tipo de documento", "Número de documento", "Nombre", "Apellido", "Razón social" (con CUIT), "Email", "Teléfono", "Comentarios"; botones "Cotizar ahora" y "Volver" | Figma |
+| Nuevo cliente: placeholders | Número "7 u 8 números" (DNI) o "11 números" (CUIT); "Razón social"; email "nombre@correo.com"; teléfono "Mínimo 8 números"; comentarios "Opcional" | Figma |
+| Error de DNI | "El DNI debe tener 7 u 8 números" | Figma |
+| Error de CUIT | "El CUIT debe tener 11 números" | Spec (Figma solo muestra el de DNI) |
+| Nombre o apellido vacío | "Campo obligatorio" bajo el campo vacío | Figma |
+| Razón social | "Campo obligatorio" (vacía) / "Mínimo 2 caracteres" | Spec |
+| Email inválido o vacío | "Ingresá un email válido" | Figma |
+| Teléfono corto o vacío | "Mínimo 8 números" | Figma |
+| Tipo de documento sin elegir | "Elegí el tipo de documento" | Spec |
+| Documento ya cargado (mismo PAS) | Aviso "Ya tenés un cliente con este documento" / "Podés usar ese cliente para esta cotización."; tarjeta con nombre y "DNI 30123456 · Automotor · Rosario" (documento, ramo y localidad si hay); botones "Usar este cliente" y "Corregir documento" | Figma |
+| Documento de otro productor | Aviso "Este asegurado ya está asociado a otro productor" / "No se puede cotizar. Corregí el documento o volvé para abandonar."; "Cotizar ahora" deshabilitado; texto del campo: ver discrepancia arriba | Figma |
+| Elegí el cliente | "‹ Datos del asegurado", título "Elegí el cliente"; cada fila "Nombre" + "Ramo · Localidad" (o solo "Ramo") o "N pólizas"; enlace "Cambiar a cliente nuevo" | Figma |
+| Elegí el cliente: vacío | "No tenés clientes para elegir." con botón "Nuevo cliente" | Figma |
+| Elegí el cliente: cargando | "Cargando clientes…" | Spec |
+| Elegí el cliente: error de carga | "No pudimos cargar tus clientes. Probá de nuevo." con botón "Reintentar" | Spec |
+| Cliente preseleccionado / datos del cliente elegido | Título "Datos del asegurado"; etiquetas "Nombre y apellido", "Documento", "Email", "Teléfono"; si falta email o teléfono, "No cargado"; botones "Confirmar cliente" y "Elegir otro cliente" | Figma ("No cargado": spec) |
+| Enviando "Cotizar ahora" | Botón deshabilitado con "Verificando…" | Spec |
+| Falla la verificación del documento | "No pudimos verificar el documento. Probá de nuevo." con botón "Reintentar"; no se avanza | Spec |
+| Sin conexión | "Sin conexión. Revisá tu internet y probá de nuevo." con botón "Reintentar" | Spec |
+| Próximo paso (provisoria) | Título "Cliente elegido"; "{nombre del cliente}"; leyenda "La carga de los datos del auto viene en el próximo paso, que todavía no está disponible."; botón "Volver" | Spec (sin frame, PA-9) |
 - Accesibilidad: cada campo con su `label` y el error asociado (`aria-describedby`); el ramo no habilitado se marca `aria-disabled` y no es operable; ítem activo del menú con `aria-current="page"` (comportamiento de `AppNav`).
 - Referencia de diseño (Figma, archivo `dqM3vmFc3i8F3FyKIqiXvD`; base `https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/`, se agrega `?node-id=<id con guion>`). Primero los wireframes y después la alta fidelidad sobre ellos:
   - **Wireframes mobile**, sección "PAS · Cotizar (390×844)" `120:2` (página "Wireframes · PAS"): Elegí la cobertura `120:3`; Datos del asegurado `120:58`; Nuevo cliente (DNI) `120:83`; Nuevo cliente (CUIT = razón social) `120:137`; Elegí el cliente `120:186`; Elegí el cliente (vacío) `120:216`; Documento ya cargado (mismo PAS) `120:234`; Documento de otro productor `120:273`; Cliente preseleccionado `120:310`; Errores de validación `120:342`.
@@ -133,20 +160,20 @@ Permisos actuales (RLS): `asegurado_select` deja a un productor leer solo sus as
 
 > **MIGRACIÓN Y FUNCIÓN: DISEÑO A REVISAR. Riesgo alto (datos y permisos: cambio de esquema sobre una tabla con datos, nueva restricción única y una función `SECURITY DEFINER`). Requiere revisión independiente obligatoria antes de aprobar esta spec y antes de mergear la migración. Esta spec no escribe la migración.**
 >
-> **a) Columnas nuevas en `asegurado`** (tipos y defaults son propuesta para la revisión):
+> **a) Columnas nuevas en `asegurado`** (tipos y defaults confirmados por Yaco 2026-11-27 salvo lo que siga abierto en PA-5, PA-7 y PA-8; la revisión independiente los valida):
 >
 > | Columna | Tipo | Nulabilidad / default | Backfill de filas existentes |
 > |---|---|---|---|
-> | `telefono` | `VARCHAR(32)` | NULL (CU-10 RN_6: a un cliente existente puede faltarle) | queda NULL |
-> | `comentarios` | `TEXT` | NULL | queda NULL |
-> | `activa` | `BOOLEAN` | NOT NULL, default `FALSE` (un cliente nuevo se persiste con `activa=false`, CU-14; pasa a `true` al registrar la póliza, CU-16) | a decidir (PA-2): propuesta `TRUE` para las filas existentes, que ya están en la cartera |
+> | `telefono` | `VARCHAR(32)` | NULL, opcional (CU-10 RN_6: a un cliente existente puede faltarle; PA-6, confirmado por Yaco 2026-11-27) | queda NULL: los clientes viejos quedan sin teléfono |
+> | `comentarios` | `TEXT` | NULL, opcional (PA-6, confirmado por Yaco 2026-11-27) | queda NULL |
+> | `activa` | `BOOLEAN` | NOT NULL, default `FALSE` (un cliente nuevo se persiste con `activa=false`, CU-14; pasa a `true` al registrar la póliza, CU-16) | `TRUE` para las filas existentes, que ya están en la cartera (PA-2, confirmado por Yaco 2026-11-27) |
 > | `localidad` | `VARCHAR(255)` | NULL; localidad **del cliente**, no de la póliza (decisión 2026-11-26) | queda NULL. Un cliente nuevo queda sin localidad; se completa en otra instancia (por ejemplo al cargar el riesgo con el código postal) |
 >
 > Se agregan con `ALTER TABLE ... ADD COLUMN`, sin reescribir filas salvo por el default de `activa`. Actualizar también `docs/sql/schema/schema.sql`, que duplica el esquema.
 >
 > **b) Unicidad del documento en la red.** `UNIQUE (tipo_documento_sigla, numero_documento)` en base, **más** el chequeo en pantalla (la restricción sola no avisa antes de cotizar). Puntos a revisar:
 > 1. **Datos existentes que podrían violarla.** Antes de crear la restricción, correr en cada entorno una auditoría de duplicados (`GROUP BY tipo_documento_sigla, numero_documento HAVING count(*) > 1`). Si hay duplicados, la migración aborta y se resuelven a mano; nunca se borran ni se fusionan automáticamente. Revisar `supabase/seed.sql` y cualquier dato de ejemplo o de prueba (a la fecha `seed.sql` no inserta asegurados, pero otros entornos o fixtures pueden tenerlos).
-> 2. **Normalización.** El número se guarda y compara solo con dígitos (sin puntos, guiones ni espacios) para que el formato no evada la restricción. El backfill normaliza las filas existentes antes de crear el índice y puede generar duplicados nuevos, por eso la auditoría va después de normalizar. Opcional: `CHECK` de longitud para DNI (7 u 8) y CUIT (11), sin tocar otros tipos (PA-1).
+> 2. **Normalización.** El número se guarda y compara solo con dígitos (sin puntos, guiones ni espacios) para que el formato no evada la restricción. El backfill normaliza las filas existentes antes de crear el índice y puede generar duplicados nuevos, por eso la auditoría va después de normalizar. Opcional: `CHECK` de longitud para DNI (7 u 8) y CUIT (11); el selector ofrece solo esos dos tipos (PA-1).
 > 3. **Orden:** columnas nuevas, normalización, auditoría de duplicados (aborta si hay), restricción única, función. Una sola transacción; reversible con `DROP CONSTRAINT` y `DROP COLUMN`; probar sobre una copia con datos antes de aplicar.
 > 4. **Otras tablas:** `aviso`, `lead` y `poliza` referencian `asegurado(id)`; la migración no cambia ids.
 >
@@ -288,23 +315,23 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 
 - [x] SUP-1: Los ramos no habilitados se ven grisados y deshabilitados con la etiqueta "Próximamente" (no se ocultan) → *confirmado por: Yaco, 2026-11-26*
 - [x] SUP-2: En esta etapa solo Automotor está habilitado, porque el hub cotiza solo Automotor vía Mercantil. Restringe CU-09 RN_3, que habilita Automotor, Hogar, Consorcio y Comercio → *confirmado por: Yaco, 2026-11-26*
-- [ ] SUP-3: La cotización en curso vive solo en la sesión: estado en memoria del navegador, sin persistir nada hasta CU-14; recargar la pierde (CU-12 diferido) → *confirmado por: ___*
-- [ ] SUP-4: Quién habilita los ramos: fijo en código en la iteración 1; la configuración por broker llega con CU-49 → *confirmado por: ___* (CU-09 SUP_4)
+- [x] SUP-3: La cotización en curso vive solo en la sesión: estado en memoria del navegador, sin persistir nada hasta CU-14; recargar la pierde (CU-12 diferido) → *confirmado por: Yaco, 2026-11-27*
+- [x] SUP-4: Quién habilita los ramos: fijo en código en la iteración 1; la configuración por broker llega con CU-49 → *confirmado por: Yaco, 2026-11-27* (CU-09 SUP_4)
 - [x] SUP-5: En la iteración 1 el asegurado es el tomador (CU-10 SUP_4) → *confirmado por: Yaco, 2026-11-26*
 - [x] SUP-6: Sin buscador por nombre o documento en "Cliente existente" en este corte (coincide con el Figma; CU-10 SUP_6) → *confirmado por: Yaco, 2026-11-26*
-- [ ] SUP-7: Con documento duplicado en el mismo PAS, los datos tipeados se descartan y no se modifica al cliente existente → *confirmado por: ___* (CU-10 RN_6 y SUP_8)
-- [ ] SUP-8: Al elegir un cliente existente se traen email, teléfono y documento (el envío de la propuesta los necesita, CU-14) → *confirmado por: ___* (CU-10 SUP_2)
-- [ ] SUP-9: El texto del estado vacío de "Elegí el cliente" ("No tenés clientes para elegir.") es propuesta → *confirmado por: ___*
-- [ ] SUP-10: Los mensajes de error de validación de la sección 4.2 son propuesta de UX → *confirmado por: ___*
+- [x] SUP-7: Con documento duplicado en el mismo PAS, los datos tipeados se descartan y no se modifica al cliente existente → *confirmado por: Yaco, 2026-11-27* (CU-10 RN_6 y SUP_8)
+- [x] SUP-8: Al elegir un cliente existente se traen email, teléfono y documento (el envío de la propuesta los necesita, CU-14); si falta alguno igual se puede seguir → *confirmado por: Yaco, 2026-11-27* (CU-10 SUP_2)
+- [x] SUP-9: El texto del estado vacío de "Elegí el cliente" ("No tenés clientes para elegir.") y los demás textos de pantalla de 4.2 (documento duplicado, cargando, errores de carga y de red, próximo paso) son finales → *confirmado por: Yaco, 2026-11-27, textos finales*
+- [x] SUP-10: Los mensajes de error de validación de la sección 4.2 son finales (con una discrepancia de redacción con Figma pendiente de decidir, ver 4.2) → *confirmado por: Yaco, 2026-11-27, textos finales*
 
 ## 10. Preguntas abiertas
 
-- [ ] PA-1: ¿Qué tipos de documento ofrece el selector? El CU define validación solo para DNI y CUIT, mientras que el catálogo `tipos_documento` trae más (LE, pasaporte, etc.). Propuesta: solo DNI y CUIT en la iteración 1 → *respuesta / quién decide: ___*
-- [ ] PA-2 (reducida): La columna `activa` se agrega a `asegurado` (decisión 6, resuelto). **Sigue abierto:** el valor para las filas existentes (propuesta `TRUE`) y el default `FALSE` para las nuevas → *respuesta / quién decide: ___*
+- [x] PA-1 (resuelta): el selector ofrece solo DNI y CUIT en la iteración 1 (el catálogo `tipos_documento` trae más, pero el CU define validación solo para esos dos) → *decidió: Yaco, 2026-11-27 (confirmado por Yaco 2026-11-27)*
+- [x] PA-2 (resuelta): las filas existentes de `asegurado` quedan `activa=TRUE`; las nuevas nacen `FALSE` → *decidió: Yaco, 2026-11-27 (confirmado por Yaco 2026-11-27)*
 - [x] PA-3 (resuelta): al terminar CU-10 sin carga del riesgo se muestra una pantalla provisoria de "próximo paso" con el cliente elegido y el aviso de que la carga del auto viene después → *decidió: Yaco, 2026-11-26.* Sin diseño propio en Figma (PA-9)
 - [x] PA-4 (resuelta): la localidad es una columna del cliente (`asegurado`); un cliente nuevo queda con localidad vacía y se completa en otra instancia (por ejemplo al cargar el riesgo con el código postal); la lista muestra solo el ramo si no hay localidad; el formulario de "Nuevo cliente" no cambia → *decidió: Yaco, 2026-11-26.* Queda como nota para CU-17: definir cómo y cuándo se completa la localidad
 - [ ] PA-5: ¿Se registran (auditoría o log) los chequeos de documento de otro productor para detectar sondeos, siendo que CU-10 RN_7 dice que cargar un cliente no se audita? ¿Y qué límite de tasa se aplica? → *respuesta / quién decide: ___*
-- [ ] PA-6 (reducida): teléfono y comentarios se agregan a `asegurado` (decisión 6, resuelto). **Sigue abierto:** tipo y largo de las columnas (propuesta `VARCHAR(32)` y `TEXT`, ambas NULL) y quién completa el teléfono de los clientes existentes → *respuesta / quién decide: ___*
+- [x] PA-6 (resuelta): `telefono VARCHAR(32) NULL` y `comentarios TEXT NULL`, opcionales; los clientes viejos quedan sin teléfono → *decidió: Yaco, 2026-11-27 (confirmado por Yaco 2026-11-27)*
 - [ ] PA-7 (reducida): la unicidad (`tipo_documento_sigla`, `numero_documento`) va en base, más el chequeo en pantalla (decisión 6, resuelto). **Siguen abiertos:** normalización de los números existentes, auditoría de duplicados por entorno, orden y reversibilidad de la migración y la revisión independiente (4.3) → *respuesta / quién decide: ___*
 - [ ] PA-8: ¿Se implementa en este corte el formulario con datos precargados del lead (CU-10 1c) o queda para la US del lead? → *respuesta / quién decide: ___*
 - [x] PA-9 (resuelta): la pantalla provisoria de "próximo paso" es un mensaje simple (nombre del cliente elegido y leyenda de que la carga del auto viene después), sin diseño propio en Figma; excepción explícita a "Figma primero"; se rediseña cuando exista CU-17 → *decidió: Yaco, 2026-11-26*
@@ -317,4 +344,5 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 | 2026-11-26 | Versión inicial (borrador). Wireframes y alta fidelidad en Figma (mobile y escritorio) | ERP-87 y ERP-89; arranque del multicotizador | |
 | 2026-11-26 | Decisiones del usuario: solo Automotor habilitado (SUP-2); no habilitados grisados con "Próximamente" (SUP-1); asegurado = tomador (SUP-5); sin buscador en "Cliente existente" (SUP-6); pantalla provisoria de "próximo paso" (CA-23, antes PA-3); migración dentro de ERP-89 con columnas nuevas y unicidad en base más chequeo en pantalla (4.3, CA-24). PA-2, PA-3, PA-4, PA-6 y PA-7 resueltos o reducidos. Se agregan PA-9 y PA-10 | Resolución de supuestos por Yaco | |
 | 2026-11-26 | Corrección: la localidad de la lista pasa de "localidad de su póliza" (CU-10 2.1) a `asegurado.localidad`; se anota como discrepancia con el CU (PA-10). Se retira "no persiste nada" del tipo de spec: la migración sí cambia el esquema, la cotización sigue sin persistir | Decisión 6 | |
+| 2026-11-27 | Decisiones confirmadas por Yaco: PA-1 (solo DNI y CUIT), PA-2 (`activa` TRUE en filas existentes, FALSE en nuevas), PA-6 (`telefono` VARCHAR(32) NULL y `comentarios` TEXT NULL), SUP-3, SUP-4, SUP-7 y SUP-8. SUP-9 y SUP-10: textos finales completados contra Figma (tabla de textos en 4.2, con errores de carga, red, cargando, documento duplicado y próximo paso). Siguen abiertos PA-5, PA-7 y PA-8 como propuesta para el revisor, y la redacción del error del campo de documento ajeno (Figma dice "No disponible para cotizar") | Resolución de supuestos por Yaco y revisión de textos contra Figma | |
 | 2026-11-26 | Resueltos PA-4, PA-9 y PA-10: localidad del cliente (no de la póliza), vacía en clientes nuevos y sin cambios en el formulario; la lista muestra solo el ramo si no hay localidad; la pantalla provisoria de "próximo paso" es un mensaje simple sin frame en Figma (excepción explícita a "Figma primero", a rediseñar con CU-17). Se corrige 4.2, 4.3, CA-11 y la fila de PA-4 | Decisiones de Yaco; la corrección de CU-10 2.1 se hace en otra rama | |
