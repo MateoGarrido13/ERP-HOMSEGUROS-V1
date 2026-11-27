@@ -109,7 +109,7 @@ Alternativos:
   - Teléfono → obligatorio, al menos 8 números → "Mínimo 8 números".
   - Comentarios → opcional.
   - Documento de otro productor → "Documento no disponible para cotizar" en el campo y el aviso "Este asegurado ya está asociado a otro productor" con "No se puede cotizar. Corregí el documento o volvé para abandonar." (mismo mensaje para cualquier documento ajeno).
-  - **Discrepancia abierta con Figma:** en los frames (mobile y escritorio, `123:715`... y `123:1397`) el texto bajo el campo es "No disponible para cotizar", sin el "Documento" inicial. Se deja la redacción de arriba hasta que Yaco decida cuál vale; el resto de los textos coincide con Figma.
+  - Discrepancia con Figma resuelta (Yaco, 2026-11-27): vale la redacción de la spec, "Documento no disponible para cotizar"; se actualizó la alta fidelidad (mobile y escritorio) para que coincida.
 - Textos finales de pantalla (SUP-9 y SUP-10, confirmados por Yaco 2026-11-27). La columna "Origen" indica si el texto está en Figma o lo redactó esta spec porque el diseño no lo tiene:
 
 | Pantalla / situación | Texto | Origen |
@@ -126,7 +126,7 @@ Alternativos:
 | Teléfono corto o vacío | "Mínimo 8 números" | Figma |
 | Tipo de documento sin elegir | "Elegí el tipo de documento" | Spec |
 | Documento ya cargado (mismo PAS) | Aviso "Ya tenés un cliente con este documento" / "Podés usar ese cliente para esta cotización."; tarjeta con nombre y "DNI 30123456 · Automotor · Rosario" (documento, ramo y localidad si hay); botones "Usar este cliente" y "Corregir documento" | Figma |
-| Documento de otro productor | Aviso "Este asegurado ya está asociado a otro productor" / "No se puede cotizar. Corregí el documento o volvé para abandonar."; "Cotizar ahora" deshabilitado; texto del campo: ver discrepancia arriba | Figma |
+| Documento de otro productor | Aviso "Este asegurado ya está asociado a otro productor" / "No se puede cotizar. Corregí el documento o volvé para abandonar."; "Cotizar ahora" deshabilitado; texto del campo: "Documento no disponible para cotizar" | Figma |
 | Elegí el cliente | "‹ Datos del asegurado", título "Elegí el cliente"; cada fila "Nombre" + "Ramo · Localidad" (o solo "Ramo") o "N pólizas"; enlace "Cambiar a cliente nuevo" | Figma |
 | Elegí el cliente: vacío | "No tenés clientes para elegir." con botón "Nuevo cliente" | Figma |
 | Elegí el cliente: cargando | "Cargando clientes…" | Spec |
@@ -322,7 +322,7 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 - [x] SUP-7: Con documento duplicado en el mismo PAS, los datos tipeados se descartan y no se modifica al cliente existente → *confirmado por: Yaco, 2026-11-27* (CU-10 RN_6 y SUP_8)
 - [x] SUP-8: Al elegir un cliente existente se traen email, teléfono y documento (el envío de la propuesta los necesita, CU-14); si falta alguno igual se puede seguir → *confirmado por: Yaco, 2026-11-27* (CU-10 SUP_2)
 - [x] SUP-9: El texto del estado vacío de "Elegí el cliente" ("No tenés clientes para elegir.") y los demás textos de pantalla de 4.2 (documento duplicado, cargando, errores de carga y de red, próximo paso) son finales → *confirmado por: Yaco, 2026-11-27, textos finales*
-- [x] SUP-10: Los mensajes de error de validación de la sección 4.2 son finales (con una discrepancia de redacción con Figma pendiente de decidir, ver 4.2) → *confirmado por: Yaco, 2026-11-27, textos finales*
+- [x] SUP-10: Los mensajes de error de validación de la sección 4.2 son finales → *confirmado por: Yaco, 2026-11-27, textos finales*
 
 ## 10. Preguntas abiertas
 
@@ -345,4 +345,4 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 | 2026-11-26 | Decisiones del usuario: solo Automotor habilitado (SUP-2); no habilitados grisados con "Próximamente" (SUP-1); asegurado = tomador (SUP-5); sin buscador en "Cliente existente" (SUP-6); pantalla provisoria de "próximo paso" (CA-23, antes PA-3); migración dentro de ERP-89 con columnas nuevas y unicidad en base más chequeo en pantalla (4.3, CA-24). PA-2, PA-3, PA-4, PA-6 y PA-7 resueltos o reducidos. Se agregan PA-9 y PA-10 | Resolución de supuestos por Yaco | |
 | 2026-11-26 | Corrección: la localidad de la lista pasa de "localidad de su póliza" (CU-10 2.1) a `asegurado.localidad`; se anota como discrepancia con el CU (PA-10). Se retira "no persiste nada" del tipo de spec: la migración sí cambia el esquema, la cotización sigue sin persistir | Decisión 6 | |
 | 2026-11-26 | Resueltos PA-4, PA-9 y PA-10: localidad del cliente (no de la póliza), vacía en clientes nuevos y sin cambios en el formulario; la lista muestra solo el ramo si no hay localidad; la pantalla provisoria de "próximo paso" es un mensaje simple sin frame en Figma (excepción explícita a "Figma primero", a rediseñar con CU-17). Se corrige 4.2, 4.3, CA-11 y la fila de PA-4 | Decisiones de Yaco; la corrección de CU-10 2.1 se hace en otra rama | |
-| 2026-11-27 | Decisiones confirmadas por Yaco: PA-1 (solo DNI y CUIT), PA-2 (`activa` TRUE en filas existentes, FALSE en nuevas), PA-6 (`telefono` VARCHAR(32) NULL y `comentarios` TEXT NULL), SUP-3, SUP-4, SUP-7 y SUP-8. SUP-9 y SUP-10: textos finales completados contra Figma (tabla de textos en 4.2, con errores de carga, red, cargando, documento duplicado y próximo paso). Siguen abiertos PA-5, PA-7 y PA-8 como propuesta para el revisor, y la redacción del error del campo de documento ajeno (Figma dice "No disponible para cotizar") | Resolución de supuestos por Yaco y revisión de textos contra Figma | |
+| 2026-11-27 | Decisiones confirmadas por Yaco: PA-1 (solo DNI y CUIT), PA-2 (`activa` TRUE en filas existentes, FALSE en nuevas), PA-6 (`telefono` VARCHAR(32) NULL y `comentarios` TEXT NULL), SUP-3, SUP-4, SUP-7 y SUP-8. SUP-9 y SUP-10: textos finales completados contra Figma (tabla de textos en 4.2, con errores de carga, red, cargando, documento duplicado y próximo paso). Siguen abiertos PA-5, PA-7 y PA-8 como propuesta para el revisor,. La redacción del error del campo de documento ajeno queda como la de la spec ("Documento no disponible para cotizar") y se ajusta la alta fidelidad de Figma | Resolución de supuestos por Yaco y revisión de textos contra Figma | |
