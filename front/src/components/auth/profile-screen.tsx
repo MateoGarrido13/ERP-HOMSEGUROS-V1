@@ -175,7 +175,7 @@ export function ProfileScreen({
             </BrandButton>
             <BrandButton
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={pendiente}
               onClick={cancelar}
               className="lg:w-auto lg:px-6"
@@ -201,7 +201,7 @@ export function ProfileScreen({
             {hrefCambiarContrasena ? (
               <Link
                 href={hrefCambiarContrasena}
-                className="text-center text-sm text-link underline underline-offset-2 lg:inline-flex lg:h-10 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-field-line lg:px-6 lg:font-medium lg:text-title lg:no-underline lg:hover:bg-stage"
+                className="text-center text-sm text-link underline underline-offset-2 lg:inline-flex lg:h-12 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-field lg:px-6 lg:font-medium lg:text-title lg:no-underline lg:hover:bg-stage"
               >
                 Cambiar contraseña
               </Link>

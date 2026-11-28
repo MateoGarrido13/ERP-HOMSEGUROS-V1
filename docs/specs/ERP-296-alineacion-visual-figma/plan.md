@@ -51,7 +51,7 @@ Se construye de lo común a lo particular, para que cada tarea cambie pocas cosa
   - **Cubre:** CA-7, CA-13 (parcial; PA-7)
   - **Verificación:** `grep -r "figma.com/api" front/src` no devuelve nada; cada ícono se renderiza a 20 y 24 px con el color del texto; `tsc` y `lint` pasan.
 
-- [ ] **T-3 – Botón: 48 px y variantes secundario y fantasma**
+- [x] **T-3 – Botón: 48 px y variantes secundario y fantasma**
   - **Qué:** `BrandButton` pasa a `h-12 text-sm font-medium`; la variante `outline` se renombra `secondary` (texto `text-primary`, borde `border-strong`); se agrega `ghost` (sin fondo, texto `primary-deep`); `danger` conserva su color. Se actualizan los usos de `variant="outline"` y los que dependen del alto de 40 px.
   - **Archivos:** `front/src/components/ui/brand-button.tsx`, `front/src/components/pendientes/pager.tsx`, `front/src/components/auth/logout-button.tsx`, `front/src/components/auth/profile-screen.tsx`
   - **Depende de:** T-1
@@ -252,3 +252,4 @@ Se construye de lo común a lo particular, para que cada tarea cambie pocas cosa
 | 2026-11-27 | Spec y plan | En `main` ya existe la versión anterior de la spec en `docs/specs/ERP-sin-clave-alineacion-visual-figma/`; la carpeta renombrada `ERP-296-alineacion-visual-figma` (con spec corregida y este plan) está sin commitear en el checkout principal. Va en un PR de docs aparte (regla 7 de la guía) |
 | 2026-11-28 | Spec y plan | La spec se mergeó `Aprobada` (PR #20). Este plan va en su propio PR de docs para revisión; la rama de implementación se rebasa sobre `main` antes de seguir con T-3 |
 | 2026-11-28 | Plan | Estado a Aprobado. Lo revisó y mergeó Yaco10 (PR #21) como excepción puntual, igual que la spec: el segundo integrante revisa después del merge. La implementación sigue desde T-3 |
+| 2026-11-28 | T-3 | `BrandButton` a `h-12`, `outline` renombrado `secondary` y variante `ghost` nueva; usos actualizados en paginador, cerrar sesión y perfil (incluido el enlace de «Cambiar contraseña» en escritorio, que imitaba el botón de 40 px y pasa a `lg:h-12`). Diferencia plan/spec: el plan decía texto `text-primary` para el secundario y la spec (4.2) dice `#0b0f14`; se siguió la spec (`text-title`) y borde `#9aa3af` (`border-field`). El texto deshabilitado pasa a `text-disabled-fg` (`#9aa3af`). Verificado: `grep variant="outline"` vacío, `tsc`, lint, 104 tests y build. **Pendiente:** medir 48 px en el navegador a 390 y 1440 px |

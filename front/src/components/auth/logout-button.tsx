@@ -75,7 +75,7 @@ export function LogoutButton() {
               ¿Querés cerrar la sesión?
             </p>
             <BrandButton
-              variant="outline"
+              variant="secondary"
               className="mt-3"
               disabled={pendiente}
               onClick={() => setAbierto(false)}
