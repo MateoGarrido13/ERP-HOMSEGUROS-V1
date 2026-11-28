@@ -14,13 +14,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   ref,
 ) {
   return (
+    // `className` va en la etiqueta que envuelve todo (caja y texto), no en el input.
     <label className={cn("flex cursor-pointer items-center gap-2 text-sm text-title", className)}>
       <span className="relative inline-flex size-4 shrink-0">
         <input
           ref={ref}
-          type="checkbox"
           className="peer size-4 cursor-pointer appearance-none rounded border border-field bg-white checked:border-primary checked:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:border-field disabled:bg-disabled"
           {...props}
+          type="checkbox"
         />
         <svg
           aria-hidden="true"
