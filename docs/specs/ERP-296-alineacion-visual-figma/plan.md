@@ -4,9 +4,9 @@
 |---|---|
 | **Spec** | [`spec.md`](spec.md) (`Aprobada` y mergeada en `main` con el PR #20, 2026-11-28) |
 | **US** | ERP-296 (Tarea) |
-| **Estado** | En revisión |
+| **Estado** | Aprobado |
 | **Autor** | Yaco10 con IA |
-| **Revisor** | Pendiente |
+| **Revisor** | Yaco10 (excepción: la revisión del segundo integrante se hace después del merge) |
 
 ## TL;DR
 
@@ -251,3 +251,4 @@ Se construye de lo común a lo particular, para que cada tarea cambie pocas cosa
 | 2026-11-27 | T-2 | 6 íconos en `front/src/components/ui/icons/` (Pendientes, Perfil, Red, chevron, volver, alerta) más `icon-base.tsx` e `index.ts`. Los SVG se descargaron de Figma (nodos `46:165`, `46:170`, `48:169`, `47:152`, `24:67`); solo se cambió el color a `currentColor` y se quitó el tamaño fijo. El de Red no existe en Figma: se dibujó con el mismo trazo (PA-7). En Figma la pestaña activa usa trazo de 2.25 y la inactiva 1.75: los íconos aceptan `strokeWidth` para eso en T-10. El de alerta (18 px en Figma) usa `size-5` (20 px, paso de la escala). Verificado: prueba temporal de render (aria-hidden, currentColor, sin width/height ni colores fijos, tamaño reemplazable; borrada después), sin URLs de Figma en `front/src`, 104 tests, `tsc` y lint limpios |
 | 2026-11-27 | Spec y plan | En `main` ya existe la versión anterior de la spec en `docs/specs/ERP-sin-clave-alineacion-visual-figma/`; la carpeta renombrada `ERP-296-alineacion-visual-figma` (con spec corregida y este plan) está sin commitear en el checkout principal. Va en un PR de docs aparte (regla 7 de la guía) |
 | 2026-11-28 | Spec y plan | La spec se mergeó `Aprobada` (PR #20). Este plan va en su propio PR de docs para revisión; la rama de implementación se rebasa sobre `main` antes de seguir con T-3 |
+| 2026-11-28 | Plan | Estado a Aprobado. Lo revisó y mergeó Yaco10 (PR #21) como excepción puntual, igual que la spec: el segundo integrante revisa después del merge. La implementación sigue desde T-3 |
