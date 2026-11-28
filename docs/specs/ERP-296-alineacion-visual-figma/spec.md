@@ -6,9 +6,9 @@
 | **Épica** | Acceso (con alcance sobre Pendientes) |
 | **CU origen** | Ninguno: no cambia flujos ni reglas. Los CU de las pantallas son CU-01 a CU-04 (`docs/casos-de-uso/login-logout/`) y CU-05 (`docs/casos-de-uso/PAS/pendientes/CU-05-Pendientes_Ver_Pendientes.md`) |
 | **Tipo** | Pantalla/UI |
-| **Estado** | En revisión |
+| **Estado** | Aprobada |
 | **Autor** | Yaco10 con IA |
-| **Revisor** | Pendiente |
+| **Revisor** | Yaco10 (excepción: la revisión del segundo integrante se hace después del merge) |
 | **Fecha** | 2026-11-26 |
 
 ## 1. Contexto y objetivo
@@ -249,3 +249,4 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-27 | Corrección: el login con error de credenciales muestra solo el banner, sin borde rojo ni mensaje bajo la contraseña (4.2, CA-8 y 4.4) | Error del borrador: ERP-5 RN-1 y CU-01 RN_3 prohíben indicar cuál campo falló; el Figma está desactualizado en ese punto | |
 | 2026-11-27 | Se crea ERP-296 en Jira y la carpeta pasa de `ERP-sin-clave-alineacion-visual-figma` a `ERP-296-alineacion-visual-figma` | Convención `ERP-<n>-<slug>` de la guía | |
 | 2026-11-26 | Resueltos PA-1 a PA-9 y SUP-1 a SUP-4 con las recomendaciones; se agrega la escala estándar (4.0) y CA-2; los anchos, tamaños de texto, sombra y logo pasan a pasos de la escala de Tailwind; estado a En revisión | Decisión de Yaco10: aceptar las recomendaciones, con estándares de la industria y sin medidas forzadas | |
+| 2026-11-28 | Estado a Aprobada | Revisada y aprobada por Yaco10 en el PR #20, como excepción puntual: el segundo integrante no está disponible y revisa después del merge | #20 |
