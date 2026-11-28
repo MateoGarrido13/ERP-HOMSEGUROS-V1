@@ -11,7 +11,7 @@ import {
   type TelefonoPartes,
 } from "../../lib/auth/validation";
 import type { Usuario } from "../../lib/auth/types";
-import { BrandButton } from "../ui/brand-button";
+import { BrandButton, linkAsSecondaryButtonClass } from "../ui/brand-button";
 import { ScreenTitle } from "../ui/screen-title";
 import { SurfaceCard } from "../ui/surface-card";
 import { TextField } from "../ui/text-field";
@@ -201,7 +201,7 @@ export function ProfileScreen({
             {hrefCambiarContrasena ? (
               <Link
                 href={hrefCambiarContrasena}
-                className="text-center text-sm text-link underline underline-offset-2 lg:inline-flex lg:h-12 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-field lg:px-6 lg:font-medium lg:text-title lg:no-underline lg:hover:bg-stage"
+                className={linkAsSecondaryButtonClass}
               >
                 Cambiar contraseña
               </Link>
