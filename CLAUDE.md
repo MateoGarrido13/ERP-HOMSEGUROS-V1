@@ -37,3 +37,19 @@ Trabajamos con spec y plan antes de implementar. Antes de redactar o ejecutar un
 - No implementar sin spec aprobada cuando la guía la exige.
 - No inventar reglas de negocio: lo no documentado va como supuesto o pregunta abierta.
 - Si durante la implementación la spec resulta incompleta o incorrecta, frenar y avisar; no decidir solo.
+
+## Flujo de trabajo
+
+Detalle en `docs/guia-spec-driven.md` y `docs/politica-de-merges.md`; acá, las reglas para el agente.
+
+- **Orden:** spec → plan → implementación. No se escribe código sin spec y plan aprobados (cuando la guía los exige); los tickets triviales los marca el usuario.
+- **Spec y plan** empiezan con un TL;DR de máximo 10 líneas (decisiones, supuestos, riesgos, preguntas abiertas). Antes de especificar UI, mirar Figma y enlazarlo desde la spec.
+- **Aprobación:** spec y plan van en PR de solo documentos y se espera la aprobación del usuario antes de mergear. La spec y el plan van en PR separados cuando la spec toca arquitectura, datos o integraciones.
+- **Decisiones:** presentar una opción recomendada con su justificación y las alternativas descartadas en una línea cada una. Se decide solo lo menor (nombres, estructura interna, estilo); se consulta arquitectura, comportamiento visible al usuario, dependencias nuevas y todo lo irreversible.
+- **Rebanadas:** el plan divide el trabajo en PR de máximo ~400 líneas de diff, mergeables por sí solos, con su verificación, orden y dependencias.
+- **Una rama y un worktree por rebanada**, `erp-<n>-<slug>`, desde `origin/main`.
+- **Solo lo que pide la rebanada:** sin cambios en archivos no relacionados ni refactores no pedidos; lo que surja se anota como Tarea de Jira (con confirmación).
+- **Antes del PR:** tests, lint, typecheck y build (ver la política de merges). No modificar tests para que pasen sin avisar.
+- **Desvíos:** si la implementación se desvía de la spec, se actualiza la spec en el mismo PR y se avisa; si se desvía del plan, se anota en la bitácora del plan.
+- **El PR** usa la plantilla de `.github/pull_request_template.md`: enlaza ticket, spec y plan, y explica qué se verificó.
+- **Limpieza:** tras el merge, avisar para eliminar el worktree y la rama; no borrarlos sin confirmación.
