@@ -1,8 +1,8 @@
-# Spec: Alineación visual de las pantallas del PAS con el Figma (sin clave Jira)
+# Spec: Alineación visual de las pantallas del PAS con el Figma (ERP-296)
 
 | | |
 |---|---|
-| **US** | Sin clave Jira todavía. Cubre el aspecto visual de las pantallas de ERP-5, ERP-6, ERP-7, ERP-8 y ERP-17 |
+| **US** | ERP-296 (Tarea) · https://garridomateosys.atlassian.net/browse/ERP-296. Cubre el aspecto visual de las pantallas de ERP-5, ERP-6, ERP-7, ERP-8, ERP-17 y ERP-256 |
 | **Épica** | Acceso (con alcance sobre Pendientes) |
 | **CU origen** | Ninguno: no cambia flujos ni reglas. Los CU de las pantallas son CU-01 a CU-04 (`docs/casos-de-uso/login-logout/`) y CU-05 (`docs/casos-de-uso/PAS/pendientes/CU-05-Pendientes_Ver_Pendientes.md`) |
 | **Tipo** | Pantalla/UI |
@@ -123,7 +123,7 @@ No cambia ninguno. La barra superior con "Volver" y los enlaces de vuelta solo d
 | Pantalla | Mobile (390 px) | Escritorio (1440 px) |
 |---|---|---|
 | Contenedor | Barra superior `h-14` con el logo en las pantallas con menú; barra inferior `h-16` con ícono de 24 px y texto `text-xs`, activo en teal medium, inactivo `text-muted`, borde superior `border-subtle` | Menú lateral `w-60`: ítems con ícono de 24 px; activo con fondo suave y texto teal; arriba del contenido, un texto `text-sm` muted con el nombre de la sección ("Mi perfil", "Pendientes") o "‹ Perfil" / "‹ Pendientes" donde hay vuelta |
-| Login y login con error | Logo `h-16`; título y subtítulo como hoy; campos separados `gap-4`, bloques `gap-6`; checkbox y enlace en una fila; botón `h-12`; error: banner con ícono, el campo de la contraseña con borde rojo y el mensaje del campo debajo; pie "Portal PAS · HOM Seguros". El centrado vertical se mantiene (CA-14 de la spec de escritorio) | Dos paneles; formulario `max-w-sm` centrado; el resto como mobile |
+| Login y login con error | Logo `h-16`; título y subtítulo como hoy; campos separados `gap-4`, bloques `gap-6`; checkbox y enlace en una fila; botón `h-12`; error de credenciales: solo el banner con ícono y el texto "Email o contraseña incorrectos.", sin borde rojo ni texto bajo el campo de la contraseña (ERP-5 RN-1); los errores de campo vacío o inválido siguen mostrando borde rojo y su mensaje; pie "Portal PAS · HOM Seguros". El centrado vertical se mantiene (CA-14 de la spec de escritorio) | Dos paneles; formulario `max-w-sm` centrado; el resto como mobile |
 | Recuperar 1 a 3 | Barra superior con "‹ Volver"; "Volver a iniciar sesión" y "Cancelar" como botón fantasma | Igual que hoy, con los estilos compartidos |
 | Perfil · ver | Barra superior con logo; título "Perfil"; avatar `size-18` centrado (fondo `#e8f8f6`, iniciales `text-lg` semibold `#0c6570`); `DataCard` (Nombre, Rol, Matrícula si hay, Organización, Teléfono); botones apilados `h-12`: Editar, Cambiar contraseña (secundario) y Cerrar sesión (fantasma) | `DataCard` de `max-w-xl`; botones Editar y Cambiar contraseña por contenido y Cerrar sesión fantasma, en una fila |
 | Perfil · editar y editar con error | Barra superior con "‹ Perfil"; título "Editar perfil"; Nombre y Teléfono editables y Rol, Matrícula (si hay) y Organización como campos deshabilitados; texto de ayuda "Rol, matrícula y organización los asigna tu organización."; botones `h-12`: Guardar y Cancelar (secundario) | Dos columnas dentro de `max-w-xl`: Nombre y Teléfono; Rol y Matrícula; Organización; mismo texto de ayuda; Guardar y Cancelar por contenido |
@@ -155,6 +155,7 @@ Los íconos del menú (Pendientes, Perfil), el chevron, el ícono de volver y el
 | Centrado vertical del login mobile | Contenido arriba y pie abajo | Bloque centrado (40/60) | Spec de escritorio CA-14 |
 | Enlace del login, textos de recuperar, diálogo de cerrar sesión | "¿Olvidaste tu contraseña?", "Crear nueva contraseña", "Confirmar contraseña", "¿Cerrar sesión?" con descripción, etc. | Redacción de las specs | ERP-5 SUP-2, ERP-6, ERP-8 (PA-4) |
 | Datos de las tarjetas de Pendientes | "María González", sin número de póliza | Apellido y nombre, número de póliza y datos de ERP-17 | ERP-17 (PA-8) |
+| Login con error de credenciales | Banner, campo de la contraseña con borde rojo y "Contraseña incorrecta" debajo | Solo el banner "Email o contraseña incorrectos." (sin indicar cuál campo falló) | ERP-5 RN-1 y CU-01 RN_3 (evita enumerar cuentas) |
 | Texto del rol | "PAS" | "Productor asesor de seguros" | PA-2 |
 | Alto del campo | 36 px en los frames | 40 px (`h-10`) | PA-1 |
 | Escala | Valores fuera de escala (13, 17, 26 px; anchos de 352, 720, 220 y 420 px; sombra a medida) | Pasos de la escala estándar (4.0) | Decisión de prolijidad, 2026-11-26 |
@@ -194,7 +195,7 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 - [ ] CA-5: El perfil (ver) y el detalle expandido de Pendientes usan la tarjeta de datos con filas `px-4 py-3`, divisores `#eef0f3`, etiquetas de `text-xs` en minúsculas y valores de `text-sm` regular.
 - [ ] CA-6: Los avisos y leads muestran un badge con punto, borde y el color del estado definido en 4.2.
 - [ ] CA-7: En mobile, las pantallas con menú muestran la barra superior de 56 px con el logo; la barra inferior muestra ícono y texto de 12 px, con el ítem activo resaltado en teal.
-- [ ] CA-8: Login con error muestra el banner con ícono, el campo de la contraseña con borde rojo y el mensaje del campo debajo, sin cambiar los mensajes actuales.
+- [ ] CA-8: Login con credenciales incorrectas muestra solo el banner con ícono y "Email o contraseña incorrectos.", sin borde rojo ni mensaje bajo el campo de la contraseña; los errores de campo vacío o inválido muestran borde rojo y su mensaje; ningún mensaje actual cambia.
 - [ ] CA-9: En mobile, las pantallas de recuperar muestran "‹ Volver" en la barra superior, y "Volver a iniciar sesión" y "Cancelar" se ven como botón fantasma.
 - [ ] CA-10: Perfil (ver) en mobile muestra el título "Perfil", el avatar con iniciales, la tarjeta de datos con la fila Nombre y los tres botones apilados (Editar, Cambiar contraseña y Cerrar sesión).
 - [ ] CA-11: Perfil (editar y editar con error) muestra Rol, Matrícula (si hay) y Organización como campos deshabilitados, el texto de ayuda y los botones Guardar y Cancelar; los campos deshabilitados no se envían.
@@ -245,4 +246,6 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | Fecha | Cambio | Motivo | PR |
 |---|---|---|---|
 | 2026-11-26 | Versión inicial (borrador) | Comparación de los frames de alta fidelidad con lo implementado: las diferencias de estilo no están cubiertas por ninguna spec | |
+| 2026-11-27 | Corrección: el login con error de credenciales muestra solo el banner, sin borde rojo ni mensaje bajo la contraseña (4.2, CA-8 y 4.4) | Error del borrador: ERP-5 RN-1 y CU-01 RN_3 prohíben indicar cuál campo falló; el Figma está desactualizado en ese punto | |
+| 2026-11-27 | Se crea ERP-296 en Jira y la carpeta pasa de `ERP-sin-clave-alineacion-visual-figma` a `ERP-296-alineacion-visual-figma` | Convención `ERP-<n>-<slug>` de la guía | |
 | 2026-11-26 | Resueltos PA-1 a PA-9 y SUP-1 a SUP-4 con las recomendaciones; se agrega la escala estándar (4.0) y CA-2; los anchos, tamaños de texto, sombra y logo pasan a pasos de la escala de Tailwind; estado a En revisión | Decisión de Yaco10: aceptar las recomendaciones, con estándares de la industria y sin medidas forzadas | |
