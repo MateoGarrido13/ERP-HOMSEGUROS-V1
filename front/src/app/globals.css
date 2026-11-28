@@ -9,6 +9,7 @@
   --foreground: #0b0f14;
   --hom-color-primary: #0f7f86;
   --hom-color-primary-deep: #0c6570;
+  --hom-color-primary-pressed: #0a4e58;
   --hom-color-focus: #1fc1c1;
   --hom-color-title: #0b0f14;
   --hom-color-slate: #3c4858;
@@ -51,6 +52,7 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--hom-color-primary);
   --color-primary-deep: var(--hom-color-primary-deep);
+  --color-primary-pressed: var(--hom-color-primary-pressed);
   --color-focus: var(--hom-color-focus);
   --color-title: var(--hom-color-title);
   --color-slate: var(--hom-color-slate);

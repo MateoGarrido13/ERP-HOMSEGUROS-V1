@@ -8,7 +8,7 @@ describe("linkAsSecondaryButtonClass", () => {
   const secondary = brandButtonClass({ variant: "secondary" }).split(/\s+/);
   const enlace = linkAsSecondaryButtonClass.split(/\s+/);
 
-  it.each(["h-12", "rounded-full", "border", "border-field", "text-title", "font-medium", "hover:bg-stage"])(
+  it.each(["h-12", "rounded-full", "border", "border-field", "text-title", "font-medium", "hover:bg-line-subtle", "active:bg-line"])(
     "desde lg repite `%s` del botón secundario",
     (clase) => {
       expect(secondary).toContain(clase);

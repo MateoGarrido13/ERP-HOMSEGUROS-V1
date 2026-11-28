@@ -8,12 +8,14 @@ export const brandButtonClass = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-white hover:bg-primary-deep focus-visible:outline-primary",
+        primary:
+          "bg-primary text-white hover:bg-primary-deep active:bg-primary-pressed focus-visible:outline-primary",
         secondary:
-          "border border-field bg-white text-title hover:bg-stage focus-visible:outline-primary disabled:border-transparent",
+          "border border-field bg-white text-title hover:bg-line-subtle active:bg-line focus-visible:outline-primary disabled:border-transparent",
         ghost:
-          "bg-transparent text-primary-deep hover:bg-brand-subtle focus-visible:outline-primary disabled:bg-transparent",
-        danger: "bg-danger-strong text-white hover:bg-danger focus-visible:outline-danger",
+          "border border-transparent bg-transparent text-primary-deep hover:bg-brand-subtle active:border-focus active:bg-brand-subtle focus-visible:outline-primary disabled:bg-transparent",
+        danger:
+          "bg-danger-strong text-white hover:bg-danger active:bg-danger focus-visible:outline-danger",
       },
     },
     defaultVariants: {
@@ -27,7 +29,7 @@ export const brandButtonClass = cva(
 // escritas completas, por eso van con el prefijo `lg:` a mano; el test de
 // brand-button las compara con la variante `secondary` para que no se desalineen.
 export const linkAsSecondaryButtonClass =
-  "text-center text-sm text-link underline underline-offset-2 lg:inline-flex lg:h-12 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-field lg:px-6 lg:font-medium lg:text-title lg:no-underline lg:hover:bg-stage";
+  "text-center text-sm text-link underline underline-offset-2 lg:inline-flex lg:h-12 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-field lg:px-6 lg:font-medium lg:text-title lg:no-underline lg:hover:bg-line-subtle lg:active:bg-line";
 
 interface BrandButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
