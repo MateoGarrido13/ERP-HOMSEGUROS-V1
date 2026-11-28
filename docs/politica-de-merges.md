@@ -29,6 +29,16 @@ El repo no tiene integración continua: los chequeos se corren a mano en la rama
 - [ ] El PR no tiene choques con `main` (GitHub lo muestra como mergeable).
 - [ ] Si el cambio es crítico (ver la sección siguiente), además de la revisión independiente (por ejemplo la de Gentle AI) tiene la aprobación de otro integrante, y los hallazgos críticos están corregidos.
 
+## Specs y planes: aprobación previa
+
+Los PR de **spec** y de **plan** (solo documentos) no se mergean sin la aprobación previa de otra persona, aunque no toquen ninguno de los ítems críticos. Un error de diseño que se descubre después del merge cuesta mucho más que uno de código. La regla de «revisión después del merge» queda para los PR de código no críticos.
+
+## Tamaño de los PR
+
+- Un PR de código tiene **máximo ~400 líneas de diff** (sin lockfiles ni archivos generados) y se puede mergear por sí solo. El plan define las rebanadas.
+- Si una rebanada no entra en ~400 líneas, se parte; si no se puede partir con sentido, se explica en el PR por qué.
+- El PR lleva la descripción de la plantilla (`.github/pull_request_template.md`): ticket, spec, plan, qué se verificó y, si aplica, el ítem crítico.
+
 ## Cambios críticos: revisión previa obligatoria
 
 Un PR es **crítico** si toca alguno de estos ítems (los mismos de alto riesgo de la política de Jira):
@@ -56,6 +66,10 @@ Para estos PR:
 - **La spec manda sobre el código:** si divergen, se actualiza una de las dos en el mismo PR.
 - En el encabezado de la spec o el plan se anota quién los aprobó, sin afirmar que lo revisó otra persona si no fue así.
 
+## Limpieza tras el merge
+
+Una vez mergeado el PR se avisa para eliminar su worktree y su rama (local y remota). Se borran solo con confirmación.
+
 ## Cuándo usar una rama de integración
 
 - **Specs implementadas en paralelo:** cada una en su rama, más una rama extra de integración donde se juntan, se resuelven los choques y se prueba. Cuando está bien, un solo PR de la integración a `main`. Esa rama es descartable.
@@ -76,3 +90,4 @@ Esta política se revisa cuando se hable con el resto del equipo. Alternativas q
 |---|---|---|
 | 2026-11-26 | Versión inicial, provisoria | Avanzar sin esperar revisión previa hasta hablarlo con el equipo |
 | 2026-11-26 | Revisión previa obligatoria para cambios críticos | La versión inicial permitía mergear sin que nadie viera cambios de datos, permisos o autenticación |
+| 2026-11-28 | Aprobación previa para specs y planes; tamaño máximo de PR; limpieza tras el merge; plantilla de PR | Hacer los PR más revisables y no dejar ramas ni worktrees viejos |
