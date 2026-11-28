@@ -97,6 +97,7 @@ No cambia ninguno. La barra superior con "Volver" y los enlaces de vuelta solo d
 | `text-muted` | `#566170` | `--hom-color-hint` |
 | `text-brand` | `#0c6570` | `--hom-color-primary-deep` |
 | `text-disabled` | `#9aa3af` | falta |
+| `action-primary-pressed` | `#0a4e58` | `--hom-color-primary-pressed` (nuevo, ERP-299) |
 | `border-default` / `strong` | `#e1e5ea` / `#9aa3af` | `--hom-color-line` / `--hom-color-field` |
 | `border-subtle` | `#eef0f3` | falta |
 | `bg-brand-subtle` | `#e8f8f6` | falta (hoy `nav-active` `#e5f2f2`) |
@@ -110,13 +111,13 @@ No cambia ninguno. La barra superior con "Volver" y los enlaces de vuelta solo d
 
 | Componente | Figma | Hoy | Cambio |
 |---|---|---|---|
-| Botón | 48 px de alto; primary `#0f7f86`; secondary blanco con borde `#9aa3af`; ghost sin fondo con texto `#0c6570`; danger `#c62828` | 40 px; variantes primary, outline y danger | `h-12`, `text-sm font-medium`; `outline` pasa a `secondary` con el texto `#0b0f14`; se agrega `ghost` |
-| Campo de texto | label con texto primario; campo con borde `#9aa3af`, placeholder `#566170`; ayuda y error de 12 px | label slate, radio 8, placeholder `#98a0a8` | `h-10 rounded-md`; label `text-sm font-medium` en `text-primary`; placeholder `text-muted`; el deshabilitado lleva fondo `#eef0f3`, borde `#9aa3af` y texto `#9aa3af` |
+| Botón | 48 px de alto; primary `#0f7f86`; secondary blanco con borde `#9aa3af`; ghost sin fondo con texto `#0c6570`; danger `#c62828`. Estados: hover primary `#0c6570`, secondary `#eef0f3`, ghost `#e8f8f6`, danger `#9e1f1f`; presionado primary `#0a4e58`, secondary `#e1e5ea`, ghost fondo `#e8f8f6` con borde `#1fc1c1`, danger `#9e1f1f` | 40 px; variantes primary, outline y danger | `h-12`, `text-sm font-medium`; `outline` pasa a `secondary` con el texto `#0b0f14`; se agrega `ghost`; hover y `active:` con los colores del Figma (ERP-299). El enlace «Cambiar contraseña» toma su estilo `lg:` de `brand-button.tsx` (ERP-298) |
+| Campo de texto | label con texto primario; campo con borde `#9aa3af`, placeholder `#566170`; ayuda y error de 12 px | label slate, radio 8, placeholder `#98a0a8` | `h-10 rounded-md`; label `text-sm font-medium` en `text-primary`; placeholder `text-muted`; el deshabilitado lleva fondo `#eef0f3`, borde `#9aa3af` y texto `#9aa3af`; hover con borde `#566170`; foco con borde `#1fc1c1` y halo de 4 px al 35 % (rojo si hay error) (ERP-299) |
 | Teléfono | prefijo y área angostos, número flexible; mismo estilo de campo | prefijo 104 px, área 72 px | prefijo `w-24` y área `w-20`; se mantiene la bandera del prefijo (ERP-7) |
 | Tarjeta de datos | borde `#e1e5ea`, filas con padding; etiqueta de 12 px muted en minúsculas y valor de 14 px regular; divisores `#eef0f3` | radio 12, p-4, sin divisores; etiqueta en mayúsculas y valor `font-light` | `DataCard` nuevo: `rounded-lg border`, filas `px-4 py-3` con divisores `divide-y`; etiqueta `text-xs`, valor `text-sm` |
 | Badge | pill con borde, punto y 12 px medium; estados danger, warning, info y neutral | pill plano sin punto ni borde | `StatusBadge`: `rounded-full border px-2 py-0.5 text-xs font-medium`, con punto `size-1.5` |
 | Banner | ícono de alerta a la izquierda, texto de 14 px (error) | párrafo con `rounded-xl`, sin ícono | `NoticeBanner` con variantes error y aviso, `rounded-lg` |
-| Checkbox | caja de 16 px, radio 4, borde `#9aa3af`, texto de 14 px `#0b0f14` | nativo con `accent-primary` | `Checkbox` con `size-4 rounded` y el mismo comportamiento y foco visible |
+| Checkbox | caja de 16 px, radio 4, borde `#9aa3af`, texto de 14 px `#0b0f14` | nativo con `accent-primary` | `Checkbox` con `size-4 rounded` y el mismo comportamiento y foco visible; marcado `#0f7f86` con tilde blanca; estado indeterminado (guion, prop `indeterminate`) y deshabilitado marcado o indeterminado con fondo `#eef0f3` y tilde o guion `#9aa3af` (ERP-299); sigue siendo un `<input type="checkbox">` real y su contrato lo fija un test (ERP-297) |
 
 **Pantallas:**
 
@@ -160,6 +161,7 @@ Los íconos del menú (Pendientes, Perfil), el chevron, el ícono de volver y el
 | Alto del campo | 36 px en los frames | 40 px (`h-10`) | PA-1 |
 | Escala | Valores fuera de escala (13, 17, 26 px; anchos de 352, 720, 220 y 420 px; sombra a medida) | Pasos de la escala estándar (4.0) | Decisión de prolijidad, 2026-11-26 |
 | Ícono de "Red" | No existe | Ícono de personas con el mismo trazo | PA-7 |
+| Foco de los campos | Borde de 2 px y halo de 3 px | Borde de 1 px y halo de 4 px (`ring-4`, paso de la escala) | ERP-299, escala 4.0 |
 
 Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol, alto del campo, escala e ícono de Red) las actualiza el agente conectado a Figma, con aval de Yaco10.
 
@@ -250,3 +252,4 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-27 | Se crea ERP-296 en Jira y la carpeta pasa de `ERP-sin-clave-alineacion-visual-figma` a `ERP-296-alineacion-visual-figma` | Convención `ERP-<n>-<slug>` de la guía | |
 | 2026-11-26 | Resueltos PA-1 a PA-9 y SUP-1 a SUP-4 con las recomendaciones; se agrega la escala estándar (4.0) y CA-2; los anchos, tamaños de texto, sombra y logo pasan a pasos de la escala de Tailwind; estado a En revisión | Decisión de Yaco10: aceptar las recomendaciones, con estándares de la industria y sin medidas forzadas | |
 | 2026-11-28 | Estado a Aprobada | Revisada y aprobada por Yaco10 en el PR #20, como excepción puntual: el segundo integrante no está disponible y revisa después del merge | #20 |
+| 2026-11-28 | Se agregan a 4.2 los estados de los componentes (hover y presionado del botón, hover y foco del campo, checkbox indeterminado y deshabilitado marcado), el token `primary-pressed` y la diferencia de foco en 4.4. **Corrección:** el hover del botón secundario en Figma es `#eef0f3` y el código tenía `#f5f5f5` | Tareas derivadas de la revisión de T-3 y T-4: ERP-297 (test del Checkbox), ERP-298 (estilo del enlace «Cambiar contraseña») y ERP-299 (estados de Figma), hechas en la misma rama. No cambian los criterios CA-1 a CA-17 | |
