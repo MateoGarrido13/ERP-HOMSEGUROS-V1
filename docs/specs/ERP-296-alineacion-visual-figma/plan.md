@@ -184,8 +184,8 @@ Se construye de lo común a lo particular, para que cada tarea cambie pocas cosa
   - **Qué:** recorrer cada frame de 4.2 contra la pantalla implementada a 390 y 1440 px (capturas del frame por `get_screenshot` y de la app), anotar las diferencias que queden y confirmar que están en 4.4. Actualizar la spec si el diseño cambió durante la implementación.
   - **Archivos:** `docs/specs/ERP-296-alineacion-visual-figma/spec.md` (historial), este plan (bitácora)
   - **Depende de:** T-19
-  - **Cubre:** CA-16, CA-17
-  - **Verificación:** `npm run test`, `npx tsc --noEmit`, `npm run lint` y `npm run build` pasan sin tests modificados; la lista de frames de 4.2 está recorrida y cada diferencia remanente figura en 4.4.
+  - **Cubre:** CA-16, CA-17, CA-18
+  - **Verificación:** `npm run test`, `npx tsc --noEmit`, `npm run lint` y `npm run build` pasan sin tests modificados; la lista de frames de 4.2 está recorrida, los estados de CA-18 (hover, presionado, foco, indeterminado) se miran de nuevo contra los componentes de Figma, y cada diferencia remanente figura en 4.4.
 
 - [ ] **T-21 – Actualizar el Figma con las diferencias de 4.4**
   - **Qué:** dejar en el Figma lo decidido (alto de campo de 40 px, textos de las specs, texto del rol, datos de las tarjetas de Pendientes, escala estándar, ícono de Red), como acordó PA-2 de la spec de escritorio. Se pide confirmación explícita antes de escribir en el archivo de diseño, porque es un archivo compartido.
@@ -196,11 +196,11 @@ Se construye de lo común a lo particular, para que cada tarea cambie pocas cosa
 
 ### Tareas derivadas
 
-Salieron de la revisión de T-3 y T-4 y de la comparación con Figma; no cambian los criterios de la spec (sí sus tablas de 4.2, actualizadas en el historial del 2026-11-28). Se hicieron en esta misma rama, cada una en su commit.
+Salieron de la revisión de T-3 y T-4 y de la comparación con Figma; suman el criterio CA-18 a la spec y actualizan sus tablas de 4.2 (historial del 2026-11-28). Se hicieron en esta misma rama, cada una en su commit.
 
 - [x] **ERP-297 – Test del `Checkbox`** (`9de8b78`): `front/src/components/ui/checkbox.test.tsx`. Cubre CA-4 y el contrato de «Recordarme».
 - [x] **ERP-298 – Estilo del enlace «Cambiar contraseña» desde `brand-button.tsx`** (`39aaea4`): `linkAsSecondaryButtonClass` y `brand-button.test.ts`. Cubre CA-3.
-- [x] **ERP-299 – Estados de Figma** (`d9f7fb3`): botón presionado y hover del secundario, hover y halo de foco de los campos, checkbox indeterminado y deshabilitado marcado, token `primary-pressed`. Cubre CA-3 y CA-4.
+- [x] **ERP-299 – Estados de Figma** (`d9f7fb3`): botón presionado y hover del secundario, hover y halo de foco de los campos, checkbox indeterminado y deshabilitado marcado, token `primary-pressed`. Cubre CA-3, CA-4 y CA-18.
 
 ## 4. Trazabilidad con la spec
 
@@ -223,6 +223,7 @@ Salieron de la revisión de T-3 y T-4 y de la comparación con Figma; no cambian
 | CA-15 | T-19 |
 | CA-16 | T-20 |
 | CA-17 | T-20 |
+| CA-18 | ERP-299, T-20 |
 
 ## 5. Riesgos y puntos de atención
 

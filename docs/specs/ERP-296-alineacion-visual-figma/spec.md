@@ -207,8 +207,9 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 - [ ] CA-15: Ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px de ancho.
 - [ ] CA-16: Los tests existentes siguen pasando, `tsc` y `lint` están limpios, y ningún mensaje, ruta ni acción del servidor cambió.
 - [ ] CA-17: Revisión visual lado a lado de cada frame de 4.2 contra la pantalla implementada, a 390 y 1440 px; las diferencias que queden están en 4.4.
+- [ ] CA-18: Los botones, los campos de texto y de teléfono, y el checkbox muestran los estados del Figma. Botón: hover y presionado de las cuatro variantes. Campo: hover (borde `#566170`) y foco (borde `#1fc1c1` con halo; halo rojo si hay error). Checkbox: marcado, indeterminado, y deshabilitado sin marcar, marcado e indeterminado. Los estados normal y deshabilitado de CA-3 y CA-4 no cambian; las diferencias que queden están en 4.4.
 
-> CA-1 a CA-5 y CA-15 a CA-16 se validan con código, tests y herramientas de desarrollo; CA-6 a CA-14 y CA-17 con revisión visual en el navegador contra los frames, con la lista de prueba manual de la épica.
+> CA-1 a CA-5 y CA-15 a CA-16 se validan con código, tests y herramientas de desarrollo; CA-6 a CA-14, CA-17 y CA-18 con revisión visual en el navegador contra los frames, con la lista de prueba manual de la épica.
 
 ## 8. Decisiones descartadas
 
@@ -252,4 +253,4 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-27 | Se crea ERP-296 en Jira y la carpeta pasa de `ERP-sin-clave-alineacion-visual-figma` a `ERP-296-alineacion-visual-figma` | Convención `ERP-<n>-<slug>` de la guía | |
 | 2026-11-26 | Resueltos PA-1 a PA-9 y SUP-1 a SUP-4 con las recomendaciones; se agrega la escala estándar (4.0) y CA-2; los anchos, tamaños de texto, sombra y logo pasan a pasos de la escala de Tailwind; estado a En revisión | Decisión de Yaco10: aceptar las recomendaciones, con estándares de la industria y sin medidas forzadas | |
 | 2026-11-28 | Estado a Aprobada | Revisada y aprobada por Yaco10 en el PR #20, como excepción puntual: el segundo integrante no está disponible y revisa después del merge | #20 |
-| 2026-11-28 | Se agregan a 4.2 los estados de los componentes (hover y presionado del botón, hover y foco del campo, checkbox indeterminado y deshabilitado marcado), el token `primary-pressed` y la diferencia de foco en 4.4. **Corrección:** el hover del botón secundario en Figma es `#eef0f3` y el código tenía `#f5f5f5` | Tareas derivadas de la revisión de T-3 y T-4: ERP-297 (test del Checkbox), ERP-298 (estilo del enlace «Cambiar contraseña») y ERP-299 (estados de Figma), hechas en la misma rama. No cambian los criterios CA-1 a CA-17 | |
+| 2026-11-28 | Se agregan a 4.2 los estados de los componentes (hover y presionado del botón, hover y foco del campo, checkbox indeterminado y deshabilitado marcado), el token `primary-pressed` y la diferencia de foco en 4.4. **Corrección:** el hover del botón secundario en Figma es `#eef0f3` y el código tenía `#f5f5f5` | Tareas derivadas de la revisión de T-3 y T-4: ERP-297 (test del Checkbox), ERP-298 (estilo del enlace «Cambiar contraseña») y ERP-299 (estados de Figma), hechas en la misma rama. Se agrega el criterio CA-18 (estados interactivos de botón, campo y checkbox); CA-1 a CA-17 no cambian | |
