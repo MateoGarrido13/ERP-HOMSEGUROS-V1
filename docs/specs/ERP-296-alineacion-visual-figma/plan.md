@@ -8,6 +8,16 @@
 | **Autor** | Yaco10 con IA |
 | **Revisor** | Pendiente |
 
+## TL;DR
+
+- **Qué:** llevar Acceso, Perfil y Pendientes al Figma de alta fidelidad, solo estilos y estructura visual. Sin tocar lógica, rutas, mensajes ni acciones del servidor.
+- **Cómo:** 21 tareas en 6 fases, cada una en su commit y un PR por fase (1 y 2; 3 y 4; 5 y 6). Primero tokens y componentes compartidos, después navegación y al final cada pantalla.
+- **Decisiones (spec, PA-1 a PA-9):** campos de 40 px y botones de 48 px, escala estándar de Tailwind sin medidas arbitrarias, y se conservan las excepciones de negocio de 4.4 (se corrige el Figma, no el código).
+- **Supuestos:** ninguno abierto. Lo que no tiene frame (cambiar contraseña, Red) se revisa y, si algo se ve mal, se pregunta antes de decidir (SUP-3).
+- **Riesgos principales:** el botón compartido cambia en todas las pantallas (T-3); la barra fija mobile puede tapar contenido con el teclado abierto (T-9, T-10); el login con error muestra solo el banner por ERP-5 RN-1.
+- **Preguntas abiertas:** ninguna. Pendiente solo la revisión de la spec por el segundo integrante, después del merge.
+- **Avance:** T-1 (tokens) y T-2 (íconos) hechas; siguiente, T-3.
+
 ## 1. Resumen del enfoque
 
 Se construye de lo común a lo particular, para que cada tarea cambie pocas cosas y se pueda revisar por separado: primero los tokens, los íconos y los componentes compartidos (botón, campo, tarjeta de datos, badge, banner, checkbox), que son el origen de la mayoría de las diferencias; después el contenedor y la navegación (barra superior e inferior, menú lateral); y por último cada pantalla, de a una (acceso, perfil, pendientes). Cada tarea cambia solo estilos y estructura visual: ninguna toca lógica, rutas, acciones del servidor ni mensajes. Todo usa la escala estándar de Tailwind de la sección 4.0 de la spec, sin valores arbitrarios.
