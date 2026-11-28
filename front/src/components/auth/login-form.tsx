@@ -6,6 +6,7 @@ import { Suspense, useActionState, useEffect, useRef, useState } from "react";
 
 import { iniciarSesion, type EstadoIniciarSesion } from "../../app/(publico)/actions";
 import { BrandButton } from "../ui/brand-button";
+import { Checkbox } from "../ui/checkbox";
 import { TextField } from "../ui/text-field";
 
 const ESTADO_INICIAL: EstadoIniciarSesion = {};
@@ -84,14 +85,7 @@ export function LoginForm() {
         error={estado.passwordError}
       />
       <div className="flex items-center justify-between gap-3 text-sm">
-        <label className="flex items-center gap-2 text-slate">
-          <input
-            type="checkbox"
-            name="recordar"
-            className="size-4 rounded border-field accent-primary"
-          />
-          Recordarme
-        </label>
+        <Checkbox name="recordar" label="Recordarme" />
         <Link href="/recuperar" className="text-link underline underline-offset-2">
           Olvidé mi contraseña
         </Link>

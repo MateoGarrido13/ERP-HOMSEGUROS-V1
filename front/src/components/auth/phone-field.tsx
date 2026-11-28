@@ -4,7 +4,7 @@ import { PREFIJOS_TELEFONICOS, type TelefonoPartes } from "../../lib/auth/valida
 import { cn } from "../../lib/cn";
 
 const controlClass =
-  "h-10 rounded-lg border border-field bg-white px-3 text-sm text-title outline-none placeholder:text-placeholder focus:border-focus";
+  "h-10 rounded-md border border-field bg-white px-3 text-sm text-title outline-none placeholder:text-hint focus:border-focus";
 
 // Bandera a partir del código ISO (indicadores regionales Unicode).
 function bandera(iso: string) {
@@ -30,7 +30,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
 
   return (
     <fieldset className="flex w-full flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1.5 text-[13px] font-medium text-slate">Teléfono</legend>
+      <legend className="mb-1.5 text-sm font-medium text-title">Teléfono</legend>
       <div className="flex gap-2">
         <select
           ref={ref}
@@ -39,7 +39,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
           aria-invalid={invalido}
           value={value.prefijo}
           onChange={(e) => onChange({ ...value, prefijo: e.target.value })}
-          className={cn(estilo, "w-[104px] shrink-0")}
+          className={cn(estilo, "w-24 shrink-0")}
         >
           {PREFIJOS_TELEFONICOS.map((p) => (
             <option key={p.codigo} value={p.codigo}>
@@ -56,7 +56,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
           placeholder="11"
           value={value.area}
           onChange={(e) => onChange({ ...value, area: e.target.value })}
-          className={cn(estilo, "w-[72px] shrink-0")}
+          className={cn(estilo, "w-20 shrink-0")}
         />
         <input
           name="telefonoNumero"
