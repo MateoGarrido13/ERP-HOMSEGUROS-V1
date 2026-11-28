@@ -1,0 +1,243 @@
+# Plan: Alineación visual de las pantallas del PAS con el Figma (ERP-296)
+
+| | |
+|---|---|
+| **Spec** | [`spec.md`](spec.md) (`Aprobada` y mergeada en `main` con el PR #20, 2026-11-28) |
+| **US** | ERP-296 (Tarea) |
+| **Estado** | En revisión |
+| **Autor** | Yaco10 con IA |
+| **Revisor** | Pendiente |
+
+## 1. Resumen del enfoque
+
+Se construye de lo común a lo particular, para que cada tarea cambie pocas cosas y se pueda revisar por separado: primero los tokens, los íconos y los componentes compartidos (botón, campo, tarjeta de datos, badge, banner, checkbox), que son el origen de la mayoría de las diferencias; después el contenedor y la navegación (barra superior e inferior, menú lateral); y por último cada pantalla, de a una (acceso, perfil, pendientes). Cada tarea cambia solo estilos y estructura visual: ninguna toca lógica, rutas, acciones del servidor ni mensajes. Todo usa la escala estándar de Tailwind de la sección 4.0 de la spec, sin valores arbitrarios.
+
+## 2. Antes de empezar
+
+- [x] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas (mergeada en `main` con el PR #20; la aprobó Yaco10 como excepción y el segundo integrante la revisa después del merge).
+- [x] Rama creada: `erp-296-alineacion-visual-figma`, a partir de `main`. Una rama por fase si se prefiere un PR por fase (ver 6); las ramas sucesivas van directo a `main`.
+- [x] ERP-296 en **En curso** en Jira al arrancar (pedir confirmación; ver `docs/politica-jira.md`).
+- [ ] Leer las guías de Next y de Tailwind v4 en `front/node_modules/next/dist/docs/` antes de tocar layouts y componentes de cliente.
+- [ ] Figma accesible por MCP (archivo `dqM3vmFc3i8F3FyKIqiXvD`) con sesión creada, para leer cada frame con `get_design_context` antes de su tarea.
+- [ ] Línea base: `npm run test`, `npx tsc --noEmit` y `npm run lint` en `front/` pasan antes del primer cambio (si algo ya falla, se anota en la bitácora y no se atribuye a este trabajo).
+
+## 3. Tareas
+
+> Orden = orden de ejecución. Marcar `[x]` al terminar cada una. Cada tarea termina en un commit propio. Viewports de verificación visual: 390, 768, 1024 y 1440 px. En cada tarea, antes de escribir, se lee el frame de Figma que la spec cita para esa pantalla y se anota en la bitácora cualquier diferencia con la spec.
+
+### Fase 1 – Base común
+
+- [x] **T-1 – Agregar los tokens de diseño**
+  - **Qué:** definir en `globals.css`, y exponer en `@theme`, los tokens que faltan según la tabla de 4.2: `text-disabled`, `border-subtle`, `bg-brand-subtle` y los colores de los estados warning, info y neutral (fondo, borde y texto). Los que ya existen se reutilizan sin renombrar.
+  - **Archivos:** `front/src/app/globals.css`
+  - **Depende de:** —
+  - **Cubre:** CA-1
+  - **Verificación:** `npm run build` pasa; cada color nuevo coincide con la tabla de 4.2 (comparar contra los valores de Figma); ningún token existente cambia de valor.
+
+- [x] **T-2 – Exportar los íconos de Figma**
+  - **Qué:** crear los íconos como componentes SVG (`aria-hidden`, `currentColor`): Pendientes, Perfil, Red (personas, mismo trazo), chevron, volver y alerta. Se leen con `get_design_context` desde el menú inferior (`46:174`) y los frames que los usan; no quedan URLs temporales de Figma en el código.
+  - **Archivos:** `front/src/components/ui/icons/` (nuevo; un archivo por ícono y un `index.ts`)
+  - **Depende de:** —
+  - **Cubre:** CA-7, CA-13 (parcial; PA-7)
+  - **Verificación:** `grep -r "figma.com/api" front/src` no devuelve nada; cada ícono se renderiza a 20 y 24 px con el color del texto; `tsc` y `lint` pasan.
+
+- [ ] **T-3 – Botón: 48 px y variantes secundario y fantasma**
+  - **Qué:** `BrandButton` pasa a `h-12 text-sm font-medium`; la variante `outline` se renombra `secondary` (texto `text-primary`, borde `border-strong`); se agrega `ghost` (sin fondo, texto `primary-deep`); `danger` conserva su color. Se actualizan los usos de `variant="outline"` y los que dependen del alto de 40 px.
+  - **Archivos:** `front/src/components/ui/brand-button.tsx`, `front/src/components/pendientes/pager.tsx`, `front/src/components/auth/logout-button.tsx`, `front/src/components/auth/profile-screen.tsx`
+  - **Depende de:** T-1
+  - **Cubre:** CA-3
+  - **Verificación:** `grep -rn 'variant="outline"' front/src` no devuelve nada; en el navegador, los botones de login, perfil, diálogo y paginador miden 48 px; los estados deshabilitado y cargando se siguen viendo; `tsc` y `lint` pasan.
+
+- [ ] **T-4 – Campo de texto, teléfono y checkbox**
+  - **Qué:** `TextField` pasa a `h-10 rounded-md`, label `text-sm font-medium text-title`, placeholder `text-hint`, ayuda y error de `text-xs`, y estado deshabilitado (fondo `disabled`, borde `field`, texto `text-disabled`). `PhoneField` usa el mismo estilo con prefijo `w-24` y área `w-20`, conservando la bandera. Se crea `Checkbox` (`size-4 rounded`, borde `field`, foco visible, mismo `name`/`checked` que el nativo) y se usa en el login.
+  - **Archivos:** `front/src/components/ui/text-field.tsx`, `front/src/components/auth/phone-field.tsx`, `front/src/components/ui/checkbox.tsx` (nuevo), `front/src/components/auth/login-form.tsx`
+  - **Depende de:** T-1
+  - **Cubre:** CA-4
+  - **Verificación:** inspeccionar los campos: 40 px de alto, radio de 6 px, placeholder `#566170`; el deshabilitado se ve como en Figma; el foco al primer campo con error sigue funcionando; "Recordarme" se envía igual que antes (`name="recordar"`); `tsc` y `lint` pasan.
+
+- [ ] **T-5 – Tarjeta de datos**
+  - **Qué:** crear `DataCard` (`rounded-lg border`, filas `px-4 py-3` con `divide-y` en `border-subtle`; etiqueta `text-xs text-hint`, valor `text-sm` regular) y exponerlo para el perfil y el detalle expandido de las tarjetas de Pendientes. `SurfaceCard` queda para las tarjetas de lista, con `rounded-lg`.
+  - **Archivos:** `front/src/components/ui/data-card.tsx` (nuevo), `front/src/components/ui/surface-card.tsx`
+  - **Depende de:** T-1
+  - **Cubre:** CA-5 (el uso en las pantallas va en T-14 y T-17)
+  - **Verificación:** montar el componente con cinco filas: divisores `#eef0f3`, etiquetas en minúsculas de 12 px, valores de 14 px regular; `tsc` y `lint` pasan.
+
+- [ ] **T-6 – Badge de estado**
+  - **Qué:** crear `StatusBadge` con los estados danger, warning, info y neutral (`rounded-full border px-2 py-0.5 text-xs font-medium`, punto `size-1.5`) y la tabla de color por tipo de aviso y origen de lead de 4.2.
+  - **Archivos:** `front/src/components/ui/status-badge.tsx` (nuevo)
+  - **Depende de:** T-1
+  - **Cubre:** CA-6 (el uso en las pantallas va en T-17)
+  - **Verificación:** los cuatro estados coinciden en fondo, borde, texto y punto con el componente `6:82` de Figma; un tipo sin estado definido se muestra neutral; `tsc` y `lint` pasan.
+
+- [ ] **T-7 – Banner de aviso y de error**
+  - **Qué:** crear `NoticeBanner` (variantes error y aviso, `rounded-lg`, ícono de alerta en error, `role` y `tabIndex` configurables para conservar el foco) y reemplazar los párrafos con estilo repetido de login, recuperar, restablecer, cambiar contraseña, perfil y Pendientes.
+  - **Archivos:** `front/src/components/ui/notice-banner.tsx` (nuevo), `front/src/components/auth/login-form.tsx`, `recover-form.tsx`, `reset-password-form.tsx`, `change-password-form.tsx`, `profile-screen.tsx`, `front/src/app/(app)/pendientes/page.tsx`
+  - **Depende de:** T-1, T-2
+  - **Cubre:** CA-8 (parcial)
+  - **Verificación:** forzar un error en cada pantalla: el banner se ve con ícono, el foco sigue yendo al aviso (`role="alert"`) y los mensajes son los mismos de antes; `grep -rn "rounded-xl border border-danger-border" front/src` no devuelve nada; `tsc` y `lint` pasan.
+
+- [ ] **T-8 – Título de pantalla y valores arbitrarios**
+  - **Qué:** `ScreenTitle` pasa a `text-2xl font-semibold tracking-tight` y se reemplazan los valores arbitrarios que quedan en los componentes que se tocan (`text-[26px]`, `text-[13px]`, `text-[11px]`, etc.) por la escala de 4.0. Los de pantallas que se tocan más adelante se resuelven en sus tareas.
+  - **Archivos:** `front/src/components/ui/screen-title.tsx`, `front/src/app/(app)/pendientes/page.tsx`
+  - **Depende de:** T-3 a T-7
+  - **Cubre:** CA-2 (parcial)
+  - **Verificación:** los títulos de las pantallas se ven en 24 px; `tsc` y `lint` pasan.
+
+### Fase 2 – Contenedor y navegación
+
+- [ ] **T-9 – Barra superior**
+  - **Qué:** crear `TopBar` (`h-14`, logo `h-9` o "‹ Volver" / "‹ Perfil" con ícono, según la pantalla) y montarla en mobile en `AppShell` para las pantallas con menú; en escritorio no se muestra (lo cubre el texto superior de T-10).
+  - **Archivos:** `front/src/components/layout/top-bar.tsx` (nuevo), `front/src/components/layout/app-shell.tsx`
+  - **Depende de:** T-2
+  - **Cubre:** CA-7
+  - **Verificación:** a 390 px, las pantallas con sesión muestran la barra superior con el logo y el contenido no queda tapado; a 1024 px y más no aparece; `tsc` y `lint` pasan.
+
+- [ ] **T-10 – Barra inferior con íconos y menú lateral con íconos**
+  - **Qué:** `AppNav` muestra, en la barra inferior, ícono de 24 px y texto `text-xs` (activo en `primary` medium, inactivo `text-hint`, borde superior `border-subtle`) y, en el menú lateral, el ícono de cada ítem con el estilo de Figma. En escritorio se agrega el texto superior de sección de 14 px muted ("Mi perfil", "Pendientes"). Los ítems siguen siendo solo los que tienen pantalla (RN-3).
+  - **Archivos:** `front/src/components/layout/app-nav.tsx`, `front/src/components/layout/app-shell.tsx`
+  - **Depende de:** T-2, T-9
+  - **Cubre:** CA-7, CA-14 (parte del menú)
+  - **Verificación:** con un PAS y con un directivo: cada ítem muestra su ícono (el de Red es el de personas); el activo se resalta y lleva `aria-current="page"`; a 390 px la barra queda fija abajo y no tapa contenido; `tsc` y `lint` pasan.
+
+### Fase 3 – Acceso
+
+- [ ] **T-11 – Contenedor de acceso**
+  - **Qué:** `AuthShell` pasa a logo `h-16`, formulario `max-w-sm` en escritorio, separaciones `gap-4` entre campos y `gap-6` entre bloques, barra superior con "‹ Volver" también en mobile (reemplaza el enlace que hoy es solo de escritorio), y el pie sin cambios. El centrado vertical del login en mobile se mantiene (CA-14 de la spec de escritorio).
+  - **Archivos:** `front/src/components/layout/auth-shell.tsx`
+  - **Depende de:** T-2, T-9
+  - **Cubre:** CA-9 (parcial)
+  - **Verificación:** a 390 y 1440 px, login y recuperar se ven con las medidas de la spec; el bloque sigue centrado en mobile; `tsc` y `lint` pasan.
+
+- [ ] **T-12 – Login y login con error**
+  - **Qué:** adaptar el formulario al frame: `Checkbox` y enlace en una fila, botón `h-12`, banner con ícono. En el error de credenciales solo se muestra el banner (sin borde rojo ni mensaje bajo la contraseña, ERP-5 RN-1); los errores de campo vacío o inválido que ya devuelve la acción conservan borde rojo y su mensaje. Se conservan los textos de las specs (PA-4).
+  - **Archivos:** `front/src/components/auth/login-form.tsx`, `front/src/app/(publico)/page.tsx`
+  - **Depende de:** T-4, T-7, T-11
+  - **Cubre:** CA-8
+  - **Verificación:** comparar con `24:24`, `24:54`, `80:795` y `80:821` a 390 y 1440 px (salvo la diferencia ya registrada en 4.4); un login con credenciales incorrectas muestra solo el banner "Email o contraseña incorrectos."; un campo vacío muestra su mensaje con borde rojo; el valor del email se conserva y el de la contraseña se borra; los tests de `actions` y `validation` pasan.
+
+- [ ] **T-13 – Recuperar 1 a 3 y cambiar contraseña**
+  - **Qué:** "Volver a iniciar sesión" y "Cancelar" pasan a botón fantasma; los campos y botones usan los componentes nuevos; la ayuda de contraseña muestra el texto de política con el estilo de caption. Cambiar contraseña recibe los mismos componentes (SUP-3).
+  - **Archivos:** `front/src/components/auth/recover-form.tsx`, `front/src/components/auth/reset-password-form.tsx`, `front/src/components/auth/change-password-form.tsx`, `front/src/app/(publico)/recuperar/page.tsx`, `front/src/app/(publico)/recuperar/nueva/page.tsx`, `front/src/app/(app)/perfil/contrasena/page.tsx`
+  - **Depende de:** T-3, T-4, T-7, T-11
+  - **Cubre:** CA-9
+  - **Verificación:** recorrer los tres pasos y el cambio de contraseña a 390 y 1440 px contra `24:89`, `24:115` (solo estilos del aviso, PA ya resuelta), `24:140` y `80:852` a `80:910`; el flujo de punta a punta sigue funcionando; `tsc`, `lint` y tests pasan.
+
+### Fase 4 – Perfil
+
+- [ ] **T-14 – Perfil · ver**
+  - **Qué:** título "Perfil", avatar de `size-18` también en mobile (fondo `bg-brand-subtle`, iniciales `text-lg` semibold `primary-deep`), `DataCard` con la fila Nombre además de Rol, Matrícula (si hay), Organización y Teléfono (PA-3), y botones apilados `h-12` en mobile (Editar, Cambiar contraseña secundario, Cerrar sesión fantasma); en escritorio, `max-w-xl` y los botones en una fila. El texto del rol no cambia (PA-2).
+  - **Archivos:** `front/src/components/auth/profile-screen.tsx`, `front/src/components/auth/logout-button.tsx` (solo el disparador)
+  - **Depende de:** T-3, T-5, T-9, T-10
+  - **Cubre:** CA-5, CA-10, CA-14
+  - **Verificación:** con un PAS (con matrícula) y un directivo (sin matrícula): comparar con `47:42` y `80:939`; la fila Matrícula se omite sin matrícula; el aviso "Contraseña actualizada" se sigue viendo; `tsc`, `lint` y tests pasan.
+
+- [ ] **T-15 – Perfil · editar y editar con error**
+  - **Qué:** barra superior con "‹ Perfil" en mobile, título "Editar perfil", Nombre y Teléfono editables, Rol, Matrícula (si hay) y Organización como campos deshabilitados sin `name` (no se envían), texto de ayuda "Rol, matrícula y organización los asigna tu organización.", botones `h-12` Guardar y Cancelar secundario; en escritorio, dos columnas dentro de `max-w-xl`.
+  - **Archivos:** `front/src/components/auth/profile-screen.tsx`, `front/src/components/auth/phone-field.tsx`
+  - **Depende de:** T-4, T-14
+  - **Cubre:** CA-11
+  - **Verificación:** comparar con `47:108`, `47:149`, `80:1039` y `80:1143`; guardar y cancelar funcionan igual; abrir las herramientas de red: el envío del formulario no incluye rol, matrícula ni organización; los tests de `perfil/actions` pasan sin modificarse.
+
+- [ ] **T-16 – Diálogo de cerrar sesión**
+  - **Qué:** fondo blanco, `rounded-xl`, `shadow-xl`, `p-6`, título "¿Querés cerrar la sesión?" con `text-lg` semibold (texto de ERP-8, PA-4) y botones `h-12` apilados con Cerrar sesión arriba y Cancelar abajo; el foco inicial va en Cancelar y se conservan el atrapado de foco, Escape y la restauración del foco; `max-w-sm` en mobile y `max-w-md` en escritorio.
+  - **Archivos:** `front/src/components/auth/logout-button.tsx`
+  - **Depende de:** T-3, T-14
+  - **Cubre:** CA-12
+  - **Verificación:** comparar con `47:190` y `80:1247`; al abrirlo el foco está en Cancelar; Tab y Shift+Tab no salen del diálogo; Escape lo cierra sin cerrar sesión; los tests de `logout-action` pasan.
+
+### Fase 5 – Pendientes
+
+- [ ] **T-17 – Tarjetas, cabeceras y estados de Pendientes**
+  - **Qué:** `NoticeCard` y `LeadCard` con nombre y `StatusBadge` en la misma fila, cobertura o ramo en `text-sm`, fecha en `text-xs` muted, y chevron `size-5` que gira al expandir; el detalle expandido usa `DataCard`. Cabeceras con título `text-lg` semibold y contador `text-xs` muted a la derecha; el estado vacío y el esqueleto de carga con el estilo de tarjeta. Los datos que se muestran siguen siendo los de ERP-17 (PA-8).
+  - **Archivos:** `front/src/components/pendientes/notice-card.tsx`, `lead-card.tsx`, `pending-board.tsx`, `lead-board.tsx`, `pager.tsx`, `section-skeleton.tsx`
+  - **Depende de:** T-2, T-3, T-5, T-6
+  - **Cubre:** CA-5, CA-6, CA-13
+  - **Verificación:** comparar con `48:152`, `48:250` y `80:1356`, `80:1478`; tarjeta con texto largo y badge largo no desborda; expandir y colapsar funciona con teclado (`aria-expanded`); la paginación sigue en 5 y 10; `format.test` y `repo.test` pasan.
+
+- [ ] **T-18 – Página de Pendientes**
+  - **Qué:** sin título visible en mobile (H1 `sr-only`); en escritorio, el texto superior de sección de T-10; separación `gap-6` entre secciones y las dos columnas de escritorio.
+  - **Archivos:** `front/src/app/(app)/pendientes/page.tsx`
+  - **Depende de:** T-10, T-17
+  - **Cubre:** CA-13, CA-14
+  - **Verificación:** comparar la pantalla completa con `48:151` y `80:1355`; un lector de pantalla encuentra el H1; `tsc` y `lint` pasan.
+
+### Fase 6 – Cierre
+
+- [ ] **T-19 – Barrido de valores arbitrarios y de desbordes**
+  - **Qué:** buscar y reemplazar los valores arbitrarios que queden en las pantallas de 4.2 y revisar que ninguna scrollee en horizontal.
+  - **Archivos:** los componentes y páginas listados en las tareas anteriores
+  - **Depende de:** T-1 a T-18
+  - **Cubre:** CA-2, CA-15
+  - **Verificación:** `grep -rnE "\[[0-9.]+(px|rem)\]" front/src/components front/src/app` no devuelve valores de tamaño, ancho, radio ni sombra en las pantallas de 4.2 (se justifica en la bitácora cualquier excepción); sin scroll horizontal a 390, 768, 1024 y 1440 px.
+
+- [ ] **T-20 – Revisión visual lado a lado y cierre**
+  - **Qué:** recorrer cada frame de 4.2 contra la pantalla implementada a 390 y 1440 px (capturas del frame por `get_screenshot` y de la app), anotar las diferencias que queden y confirmar que están en 4.4. Actualizar la spec si el diseño cambió durante la implementación.
+  - **Archivos:** `docs/specs/ERP-296-alineacion-visual-figma/spec.md` (historial), este plan (bitácora)
+  - **Depende de:** T-19
+  - **Cubre:** CA-16, CA-17
+  - **Verificación:** `npm run test`, `npx tsc --noEmit`, `npm run lint` y `npm run build` pasan sin tests modificados; la lista de frames de 4.2 está recorrida y cada diferencia remanente figura en 4.4.
+
+- [ ] **T-21 – Actualizar el Figma con las diferencias de 4.4**
+  - **Qué:** dejar en el Figma lo decidido (alto de campo de 40 px, textos de las specs, texto del rol, datos de las tarjetas de Pendientes, escala estándar, ícono de Red), como acordó PA-2 de la spec de escritorio. Se pide confirmación explícita antes de escribir en el archivo de diseño, porque es un archivo compartido.
+  - **Archivos:** Figma (`dqM3vmFc3i8F3FyKIqiXvD`); sin cambios en el repo
+  - **Depende de:** T-20
+  - **Cubre:** —
+  - **Verificación:** los frames actualizados coinciden con la pantalla implementada; la lista de cambios se anota en la bitácora.
+
+## 4. Trazabilidad con la spec
+
+| Criterio de la spec | Tareas |
+|---|---|
+| CA-1 | T-1 |
+| CA-2 | T-8, T-19 |
+| CA-3 | T-3 |
+| CA-4 | T-4 |
+| CA-5 | T-5, T-14, T-17 |
+| CA-6 | T-6, T-17 |
+| CA-7 | T-2, T-9, T-10 |
+| CA-8 | T-7, T-12 |
+| CA-9 | T-11, T-13 |
+| CA-10 | T-14 |
+| CA-11 | T-15 |
+| CA-12 | T-16 |
+| CA-13 | T-17, T-18 |
+| CA-14 | T-10, T-14, T-18 |
+| CA-15 | T-19 |
+| CA-16 | T-20 |
+| CA-17 | T-20 |
+
+## 5. Riesgos y puntos de atención
+
+| Riesgo | Mitigación / cómo detectarlo |
+|---|---|
+| El botón pasa de 40 a 48 px y de `outline` a `secondary`: lo usan login, recuperar, perfil, diálogo y paginador | T-3 actualiza todos los usos y verifica con `grep`; revisar cada pantalla a 390 px |
+| `TextField` y `SurfaceCard` son compartidos con pantallas sin frame (cambiar contraseña, Red de directivo) | Se revisan en T-13 y T-18; si algo se ve mal en una pantalla sin frame, se anota en la bitácora y se pregunta antes de decidir (SUP-3) |
+| El frame "Login · error" muestra "Contraseña incorrecta" bajo la contraseña, y ERP-5 RN-1 lo prohíbe (no revelar cuál campo falló) | Ya resuelto en la spec (4.2, CA-8 y 4.4): solo se muestra el banner. T-12 verifica que un login con credenciales incorrectas no deje borde rojo ni texto bajo el campo |
+| Los campos deshabilitados de "Editar perfil" no deben enviarse ni permitir editar rol, matrícula ni organización | T-15 los deja sin `name` y se verifica en el panel de red; los tests de `perfil/actions` siguen pasando sin modificarse |
+| El diálogo de cerrar sesión cambia de orden de botones y de foco inicial | T-16 conserva el atrapado de foco, Escape y la restauración del foco; se prueba con teclado |
+| La barra inferior fija y la barra superior nueva en mobile pueden tapar contenido o campos con el teclado abierto | T-9 y T-10 verifican con el teclado abierto en 390 px y en un dispositivo con safe-area (iPhone), que ya figura en ERP-258 |
+| Los íconos de Figma pueden venir con tamaño o trazo distinto | T-2 los normaliza a 20 y 24 px con `currentColor` y sin tamaños fijos en el SVG |
+| Los frames de PC de login con error, recuperar, editar con error, cerrar sesión y pendientes vacío no se revisaron a fondo al redactar la spec | Se leen en su tarea (T-12, T-13, T-15, T-16, T-17); cualquier diferencia con la spec se anota en la bitácora y se vuelve a la spec si afecta una decisión |
+| Un PR muy grande es difícil de revisar | Un PR por fase (ver 6), con commits por tarea |
+
+## 6. Validación final
+
+- [ ] `npm run lint` sin errores (en `front/`)
+- [ ] `npx tsc --noEmit` sin errores
+- [ ] `npm run test` pasa, con los tests existentes sin modificarse
+- [ ] `npm run build` pasa
+- [ ] Todos los criterios de aceptación de la spec recorridos y marcados
+- [ ] Spec actualizada si el diseño cambió durante la implementación
+- [ ] PR abierto por fase (1 y 2; 3 y 4; 5 y 6), cada uno nombrando `ERP-296`, revisado por el segundo integrante, con el criterio de merge de `docs/politica-de-merges.md` (provisoria)
+- [ ] Jira: ERP-296 en **En revisión** al abrir cada PR y **Finalizado** al cumplirse su criterio de cierre, con los criterios verificados anotados en la descripción
+
+## 7. Bitácora de ejecución
+
+| Fecha | Tarea | Nota |
+|---|---|---|
+| 2026-11-27 | — | Plan en borrador; espera la aprobación de la spec |
+| 2026-11-27 | Inicio | Arranque por pedido de Yaco10 con la spec aún `En revisión` (la aprobación del segundo integrante queda pendiente). Rama `erp-296-alineacion-visual-figma` en el worktree `.claude/worktrees/erp-296-alineacion-visual`, a partir de `origin/main` (`dd81d6b`). ERP-296 pasó a En curso. Línea base: 104 tests, `tsc` y lint sin errores |
+| 2026-11-27 | T-1 | 12 tokens agregados (27 líneas, 0 borradas). Verificado: `npm run build`, tests (104), `tsc` y lint. Nombres: `disabled-fg`, `line-subtle`, `brand-subtle`, `warning-*`, `info-*`, `neutral-*` (el `text-disabled` del Figma se llama `disabled-fg` para no chocar con `bg-disabled`) |
+| 2026-11-27 | T-2 | 6 íconos en `front/src/components/ui/icons/` (Pendientes, Perfil, Red, chevron, volver, alerta) más `icon-base.tsx` e `index.ts`. Los SVG se descargaron de Figma (nodos `46:165`, `46:170`, `48:169`, `47:152`, `24:67`); solo se cambió el color a `currentColor` y se quitó el tamaño fijo. El de Red no existe en Figma: se dibujó con el mismo trazo (PA-7). En Figma la pestaña activa usa trazo de 2.25 y la inactiva 1.75: los íconos aceptan `strokeWidth` para eso en T-10. El de alerta (18 px en Figma) usa `size-5` (20 px, paso de la escala). Verificado: prueba temporal de render (aria-hidden, currentColor, sin width/height ni colores fijos, tamaño reemplazable; borrada después), sin URLs de Figma en `front/src`, 104 tests, `tsc` y lint limpios |
+| 2026-11-27 | Spec y plan | En `main` ya existe la versión anterior de la spec en `docs/specs/ERP-sin-clave-alineacion-visual-figma/`; la carpeta renombrada `ERP-296-alineacion-visual-figma` (con spec corregida y este plan) está sin commitear en el checkout principal. Va en un PR de docs aparte (regla 7 de la guía) |
+| 2026-11-28 | Spec y plan | La spec se mergeó `Aprobada` (PR #20). Este plan va en su propio PR de docs para revisión; la rama de implementación se rebasa sobre `main` antes de seguir con T-3 |
