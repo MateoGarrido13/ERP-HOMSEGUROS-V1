@@ -1,9 +1,6 @@
 import { forwardRef, type InputHTMLAttributes } from "react";
 
-import { cn } from "../../lib/cn";
-
-const fieldClass =
-  "h-10 w-full rounded-md border border-field bg-white px-3 text-sm text-title outline-none placeholder:text-hint hover:border-hint focus:border-focus focus:ring-4 focus:ring-focus/35 disabled:hover:border-field disabled:bg-disabled disabled:text-disabled-fg disabled:placeholder:text-disabled-fg";
+import { claseCampo } from "./field-style";
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -26,12 +23,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={messageId}
-        className={cn(
-          fieldClass,
-          error &&
-            "border-danger-strong hover:border-danger-strong focus:border-danger-strong focus:ring-danger-strong/35",
-          className,
-        )}
+        className={claseCampo(Boolean(error), "w-full", className)}
         {...props}
       />
       {error ? (

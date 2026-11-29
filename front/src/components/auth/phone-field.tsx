@@ -1,10 +1,7 @@
 import { forwardRef, useId } from "react";
 
 import { PREFIJOS_TELEFONICOS, type TelefonoPartes } from "../../lib/auth/validation";
-import { cn } from "../../lib/cn";
-
-const controlClass =
-  "h-10 rounded-md border border-field bg-white px-3 text-sm text-title outline-none placeholder:text-hint hover:border-hint focus:border-focus focus:ring-4 focus:ring-focus/35";
+import { claseCampo } from "../ui/field-style";
 
 // Bandera a partir del código ISO (indicadores regionales Unicode).
 function bandera(iso: string) {
@@ -26,11 +23,6 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
   const id = useId();
   const errorId = `${id}-error`;
   const invalido = error ? true : undefined;
-  const estilo = cn(
-    controlClass,
-    error &&
-      "border-danger-strong hover:border-danger-strong focus:border-danger-strong focus:ring-danger-strong/35",
-  );
 
   return (
     <fieldset className="flex w-full flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
@@ -43,7 +35,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
           aria-invalid={invalido}
           value={value.prefijo}
           onChange={(e) => onChange({ ...value, prefijo: e.target.value })}
-          className={cn(estilo, "w-24 shrink-0")}
+          className={claseCampo(Boolean(error), "w-24 shrink-0")}
         >
           {PREFIJOS_TELEFONICOS.map((p) => (
             <option key={p.codigo} value={p.codigo}>
@@ -60,7 +52,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
           placeholder="11"
           value={value.area}
           onChange={(e) => onChange({ ...value, area: e.target.value })}
-          className={cn(estilo, "w-20 shrink-0")}
+          className={claseCampo(Boolean(error), "w-20 shrink-0")}
         />
         <input
           name="telefonoNumero"
@@ -72,7 +64,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
           placeholder="4321-9088"
           value={value.numero}
           onChange={(e) => onChange({ ...value, numero: e.target.value })}
-          className={cn(estilo, "min-w-0 flex-1")}
+          className={claseCampo(Boolean(error), "min-w-0 flex-1")}
         />
       </div>
       {error ? (
