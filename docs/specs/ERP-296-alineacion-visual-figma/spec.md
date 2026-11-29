@@ -103,9 +103,9 @@ No cambia ninguno. La barra superior con "Volver" y los enlaces de vuelta solo d
 | `bg-brand-subtle` | `#e8f8f6` | falta (hoy `nav-active` `#e5f2f2`) |
 | `action-disabled-bg` | `#eef0f3` | `--hom-color-disabled` |
 | Estado danger | bg `#fdecec`, borde `#f4a6a6`, texto `#9e1f1f`, sólido `#c62828` | existe |
-| Estado warning | bg `#fff6e5`, borde `#ffd27f`, texto `#8a5a00` | falta |
-| Estado info | bg `#e8f3fc`, borde `#9fcdf0`, texto `#0b5e92` | falta |
-| Estado neutral | bg `#eef0f3`, borde `#cbd1d9`, texto `#3c4858` | falta |
+| Estado warning | bg `#fff6e5`, borde `#ffd27f`, texto `#8a5a00`, punto `#b7791f` | falta |
+| Estado info | bg `#e8f3fc`, borde `#9fcdf0`, texto `#0b5e92`, punto `#0f77b8` | falta |
+| Estado neutral | bg `#eef0f3`, borde `#cbd1d9`, texto `#3c4858`, punto `#6f7a88` | falta |
 
 **Componentes compartidos:**
 
@@ -254,3 +254,4 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-26 | Resueltos PA-1 a PA-9 y SUP-1 a SUP-4 con las recomendaciones; se agrega la escala estándar (4.0) y CA-2; los anchos, tamaños de texto, sombra y logo pasan a pasos de la escala de Tailwind; estado a En revisión | Decisión de Yaco10: aceptar las recomendaciones, con estándares de la industria y sin medidas forzadas | |
 | 2026-11-28 | Estado a Aprobada | Revisada y aprobada por Yaco10 en el PR #20, como excepción puntual: el segundo integrante no está disponible y revisa después del merge | #20 |
 | 2026-11-28 | Se agregan a 4.2 los estados de los componentes (hover y presionado del botón, hover y foco del campo, checkbox indeterminado y deshabilitado marcado), el token `primary-pressed` y la diferencia de foco en 4.4. **Corrección:** el hover del botón secundario en Figma es `#eef0f3` y el código tenía `#f5f5f5` | Tareas derivadas de la revisión de T-3 y T-4: ERP-297 (test del Checkbox), ERP-298 (estilo del enlace «Cambiar contraseña») y ERP-299 (estados de Figma), hechas en la misma rama. Se agrega el criterio CA-18 (estados interactivos de botón, campo y checkbox); CA-1 a CA-17 no cambian | |
+| 2026-11-29 | Se agrega a 4.2 el color del punto de cada estado del badge (`#b7791f`, `#0f77b8`, `#6f7a88`; danger usa `#c62828`), leído del componente `6:82` al hacer T-6. CA-6 no cambia | Detalle que faltaba para implementar el punto del `StatusBadge` | |
