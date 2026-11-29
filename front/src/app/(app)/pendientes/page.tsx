@@ -8,15 +8,16 @@ import { verifySession } from "../../../lib/auth/dal";
 import { inicioDelRol } from "../../../lib/auth/validation";
 import { pendientesRepo } from "../../../lib/pendientes";
 import { fechaHoyArgentina } from "../../../lib/pendientes/format";
+import { NoticeBanner } from "../../../components/ui/notice-banner";
 
 // Se lee en cada carga y nunca se cachea entre usuarios (SUP-4).
 export const dynamic = "force-dynamic";
 
 function ErrorSeccion({ mensaje }: { mensaje: string }) {
   return (
-    <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg p-4 text-sm text-danger">
+    <NoticeBanner variante="error" role="alert">
       {mensaje}
-    </p>
+    </NoticeBanner>
   );
 }
 

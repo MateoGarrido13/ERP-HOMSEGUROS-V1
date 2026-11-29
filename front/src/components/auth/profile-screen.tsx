@@ -17,6 +17,7 @@ import { SurfaceCard } from "../ui/surface-card";
 import { TextField } from "../ui/text-field";
 import { LogoutButton } from "./logout-button";
 import { PhoneField } from "./phone-field";
+import { NoticeBanner } from "../ui/notice-banner";
 
 const ROLES: Record<Usuario["rol"], string> = {
   pas: "Productor asesor de seguros",
@@ -67,7 +68,7 @@ export function ProfileScreen({
 
   const nombreRef = useRef<HTMLInputElement>(null);
   const prefijoRef = useRef<HTMLSelectElement>(null);
-  const alertaRef = useRef<HTMLParagraphElement>(null);
+  const alertaRef = useRef<HTMLDivElement>(null);
 
   // Foco: al entrar en edición, al nombre; tras un error, al primer campo
   // con error (o al aviso general).
@@ -114,12 +115,9 @@ export function ProfileScreen({
   return (
     <div className="flex flex-col gap-4 p-6 lg:max-w-[720px] lg:gap-5 lg:p-8">
       {contrasenaActualizada ? (
-        <p
-          role="status"
-          className="rounded-xl border border-line bg-stage px-3 py-2.5 text-sm text-title"
-        >
+        <NoticeBanner variante="aviso" role="status">
           Contraseña actualizada.
-        </p>
+        </NoticeBanner>
       ) : null}
       {editando ? (
         <button
@@ -144,14 +142,9 @@ export function ProfileScreen({
       {editando ? (
         <form action={action} noValidate className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4">
           {estado.formError ? (
-            <p
-              ref={alertaRef}
-              role="alert"
-              tabIndex={-1}
-              className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-sm text-danger outline-none lg:col-span-2"
-            >
+            <NoticeBanner variante="error" ref={alertaRef} role="alert" tabIndex={-1} className="lg:col-span-2">
               {estado.formError}
-            </p>
+            </NoticeBanner>
           ) : null}
           <TextField
             ref={nombreRef}

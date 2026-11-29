@@ -8,6 +8,7 @@ import { iniciarSesion, type EstadoIniciarSesion } from "../../app/(publico)/act
 import { BrandButton } from "../ui/brand-button";
 import { Checkbox } from "../ui/checkbox";
 import { TextField } from "../ui/text-field";
+import { NoticeBanner } from "../ui/notice-banner";
 
 const ESTADO_INICIAL: EstadoIniciarSesion = {};
 
@@ -16,12 +17,9 @@ function AvisoContrasenaActualizada() {
   const aviso = useSearchParams().get("aviso");
   if (aviso !== "contrasena-actualizada") return null;
   return (
-    <p
-      role="status"
-      className="rounded-xl border border-line bg-stage px-3 py-2.5 text-sm text-title"
-    >
+    <NoticeBanner variante="aviso" role="status">
       Contraseña actualizada. Ingresá con la nueva.
-    </p>
+    </NoticeBanner>
   );
 }
 
@@ -35,7 +33,7 @@ export function LoginForm() {
 
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   // Foco al primer campo con error (T-12); si el error es general (sin
   // campo asociado), el foco va al aviso para que no quede perdido para
@@ -56,14 +54,9 @@ export function LoginForm() {
         <AvisoContrasenaActualizada />
       </Suspense>
       {estado.formError ? (
-        <p
-          ref={alertRef}
-          role="alert"
-          tabIndex={-1}
-          className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-sm text-danger outline-none"
-        >
+        <NoticeBanner variante="error" ref={alertRef} role="alert" tabIndex={-1}>
           {estado.formError}
-        </p>
+        </NoticeBanner>
       ) : null}
       <TextField
         ref={emailRef}

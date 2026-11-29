@@ -9,6 +9,7 @@ import {
 import { PASSWORD_POLICY_HINT } from "../../lib/auth/validation";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
+import { NoticeBanner } from "../ui/notice-banner";
 
 const ESTADO_INICIAL: EstadoCambiarContrasena = {};
 
@@ -17,7 +18,7 @@ export function ChangePasswordForm() {
   const actualRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (estado.currentError) actualRef.current?.focus();
@@ -29,14 +30,9 @@ export function ChangePasswordForm() {
   return (
     <form action={action} className="flex flex-col gap-5">
       {estado.formError ? (
-        <p
-          ref={alertRef}
-          role="alert"
-          tabIndex={-1}
-          className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-sm text-danger outline-none"
-        >
+        <NoticeBanner variante="error" ref={alertRef} role="alert" tabIndex={-1}>
           {estado.formError}
-        </p>
+        </NoticeBanner>
       ) : null}
       <TextField
         ref={actualRef}
