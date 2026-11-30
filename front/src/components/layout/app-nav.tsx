@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "../../lib/cn";
+import { useVolverActivo } from "./top-bar-context";
 import { PendientesIcon, PerfilIcon, RedIcon, VolverIcon } from "../ui/icons";
 
 // El ícono viaja como clave porque AppShell (servidor) no puede pasar
@@ -73,12 +74,18 @@ export function AppNav({ items, variante }: AppNavProps) {
 // pantallas que cuelgan de ella (ej. /perfil/contrasena → «‹ Perfil»).
 export function SeccionActual({ items }: { items: MenuItem[] }) {
   const pathname = usePathname();
+  const volver = useVolverActivo();
   const item = items.find((i) => estaActivo(pathname, i.href));
   if (!item) return null;
 
   return (
     <div className="hidden px-8 pt-6 text-sm text-hint lg:block">
-      {pathname === item.href ? (
+      {volver ? (
+        <button type="button" onClick={volver.onClick} className="inline-flex cursor-pointer items-center gap-1 text-title">
+          <VolverIcon />
+          {volver.etiqueta}
+        </button>
+      ) : pathname === item.href ? (
         item.seccion
       ) : (
         <Link href={item.href} className="inline-flex items-center gap-1 text-title">

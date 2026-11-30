@@ -16,6 +16,7 @@ import { BrandButton, brandButtonClass } from "../ui/brand-button";
 import { DataCard } from "../ui/data-card";
 import { ScreenTitle } from "../ui/screen-title";
 import { TextField } from "../ui/text-field";
+import { useTopBarVolver } from "../layout/top-bar-context";
 import { LogoutButton } from "./logout-button";
 import { PhoneField } from "./phone-field";
 import { NoticeBanner } from "../ui/notice-banner";
@@ -87,6 +88,8 @@ export function ProfileScreen({
     setEditando(false);
   }
 
+  useTopBarVolver(editando ? { etiqueta: "Perfil", onClick: cancelar } : null);
+
   const filasFijas = [
     { etiqueta: "Rol", valor: ROLES[usuario.rol] },
     // SUP-1: sin matrícula (directivo, administrativo) se omite la fila.
@@ -94,7 +97,6 @@ export function ProfileScreen({
     { etiqueta: "Organización", valor: usuario.organizacion },
   ];
 
-  const tarjetaFija = <DataCard filas={filasFijas} />;
 
   return (
     <div className="p-6 lg:p-8">
@@ -103,15 +105,6 @@ export function ProfileScreen({
           <NoticeBanner variante="aviso" role="status">
             Contraseña actualizada.
           </NoticeBanner>
-        ) : null}
-        {editando ? (
-          <button
-            type="button"
-            onClick={cancelar}
-            className="hidden items-center gap-1 self-start text-sm text-slate hover:text-title lg:flex"
-          >
-            <span aria-hidden="true">‹</span> Perfil
-          </button>
         ) : null}
         <ScreenTitle>{editando ? "Editar perfil" : "Perfil"}</ScreenTitle>
         {editando ? (
@@ -136,7 +129,14 @@ export function ProfileScreen({
               onChange={setTelefono}
               error={estado.phoneError}
             />
-            <div className="lg:col-span-2">{tarjetaFija}</div>
+            {/* Datos que asigna la organización: se muestran deshabilitados y sin `name`,
+                así no viajan en el envío. */}
+            {filasFijas.map((fila) => (
+              <TextField key={fila.etiqueta} label={fila.etiqueta} value={fila.valor} disabled />
+            ))}
+            <p className="text-xs text-hint lg:col-span-2">
+              Rol, matrícula y organización los asigna tu organización.
+            </p>
             <div className="flex flex-col gap-4 lg:col-span-2 lg:flex-row lg:gap-3">
               <BrandButton type="submit" disabled={pendiente} className="lg:w-auto lg:px-6">
                 {pendiente ? "Guardando…" : "Guardar"}

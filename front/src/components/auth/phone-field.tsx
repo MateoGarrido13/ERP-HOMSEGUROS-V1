@@ -25,7 +25,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
   const invalido = error ? true : undefined;
 
   return (
-    <fieldset className="flex w-full flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
+    <fieldset className="flex w-full min-w-0 flex-col gap-1.5" aria-describedby={error ? errorId : undefined}>
       <legend className="mb-1.5 text-sm font-medium text-title">Teléfono</legend>
       <div className="flex gap-2">
         <select
@@ -52,7 +52,7 @@ export const PhoneField = forwardRef<HTMLSelectElement, PhoneFieldProps>(functio
           placeholder="11"
           value={value.area}
           onChange={(e) => onChange({ ...value, area: e.target.value })}
-          className={claseCampo(Boolean(error), "w-20 shrink-0")}
+          className={claseCampo(Boolean(error), "w-20 shrink-0 lg:w-16")}
         />
         <input
           name="telefonoNumero"

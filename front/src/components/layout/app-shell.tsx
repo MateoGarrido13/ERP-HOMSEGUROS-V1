@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { Rol } from "../../lib/auth/types";
 import { AppNav, SeccionActual, type MenuItem } from "./app-nav";
-import { TopBar } from "./top-bar";
+import { ShellTopBar, TopBarProvider } from "./top-bar-context";
 
 // Épica 4.2: el menú depende del rol (PAS vs directivo/administrativo) y
 // solo muestra ítems cuyas pantallas ya existen. Hoy eso es nada más que
@@ -24,24 +24,26 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
   const items = rol === "pas" ? MENU_PAS : MENU_RED;
 
   return (
-    <div className="min-h-dvh lg:flex">
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:gap-6 lg:border-r lg:border-line lg:bg-nav lg:px-4 lg:py-5">
-        <Image
-          src="/hom-logo.png"
-          alt="HOM, Profesionales en Seguros"
-          width={216}
-          height={73}
-          className="h-12 w-auto self-start"
-        />
-        <AppNav items={items} variante="lateral" />
-      </aside>
-      <div className="flex min-h-dvh flex-1 flex-col lg:min-w-0">
-        <TopBar className="lg:hidden" />
-        <SeccionActual items={items} />
-        {/* En mobile la barra inferior es fija: el contenido deja su alto libre. */}
-        <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
-        <AppNav items={items} variante="inferior" />
+    <TopBarProvider>
+      <div className="min-h-dvh lg:flex">
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:gap-6 lg:border-r lg:border-line lg:bg-nav lg:px-4 lg:py-5">
+          <Image
+            src="/hom-logo.png"
+            alt="HOM, Profesionales en Seguros"
+            width={216}
+            height={73}
+            className="h-12 w-auto self-start"
+          />
+          <AppNav items={items} variante="lateral" />
+        </aside>
+        <div className="flex min-h-dvh flex-1 flex-col lg:min-w-0">
+          <ShellTopBar />
+          <SeccionActual items={items} />
+          {/* En mobile la barra inferior es fija: el contenido deja su alto libre. */}
+          <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
+          <AppNav items={items} variante="inferior" />
+        </div>
       </div>
-    </div>
+    </TopBarProvider>
   );
 }
