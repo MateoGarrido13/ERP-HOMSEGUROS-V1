@@ -7,6 +7,7 @@ const ESPERADO: Record<EstadoBadge, string[]> = {
   danger: ["border-danger-border", "bg-danger-bg", "text-danger", "bg-danger-strong"],
   warning: ["border-warning-border", "bg-warning-bg", "text-warning-fg", "bg-warning-dot"],
   info: ["border-info-border", "bg-info-bg", "text-info-fg", "bg-info-dot"],
+  success: ["border-success-border", "bg-success-bg", "text-success-fg", "bg-success-dot"],
   neutral: ["border-neutral-border", "bg-neutral-bg", "text-neutral-fg", "bg-neutral-dot"],
 };
 

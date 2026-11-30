@@ -44,6 +44,10 @@
   --hom-color-info-border: #9fcdf0;
   --hom-color-info-fg: #0b5e92;
   --hom-color-info-dot: #0f77b8;
+  --hom-color-success-bg: #ecf8f1;
+  --hom-color-success-border: #9bd8b5;
+  --hom-color-success-fg: #1b6b43;
+  --hom-color-success-dot: #2a9d63;
   --hom-color-neutral-bg: #eef0f3;
   --hom-color-neutral-border: #cbd1d9;
   --hom-color-neutral-fg: #3c4858;
@@ -85,6 +89,10 @@
   --color-info-border: var(--hom-color-info-border);
   --color-info-fg: var(--hom-color-info-fg);
   --color-info-dot: var(--hom-color-info-dot);
+  --color-success-bg: var(--hom-color-success-bg);
+  --color-success-border: var(--hom-color-success-border);
+  --color-success-fg: var(--hom-color-success-fg);
+  --color-success-dot: var(--hom-color-success-dot);
   --color-neutral-bg: var(--hom-color-neutral-bg);
   --color-neutral-border: var(--hom-color-neutral-border);
   --color-neutral-fg: var(--hom-color-neutral-fg);

@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 
 import { cn } from "../../lib/cn";
 
-export type EstadoBadge = "danger" | "warning" | "info" | "neutral";
+export type EstadoBadge = "danger" | "warning" | "info" | "success" | "neutral";
 
 const ESTILOS: Record<EstadoBadge, { badge: string; punto: string }> = {
   danger: { badge: "border-danger-border bg-danger-bg text-danger", punto: "bg-danger-strong" },
   warning: { badge: "border-warning-border bg-warning-bg text-warning-fg", punto: "bg-warning-dot" },
   info: { badge: "border-info-border bg-info-bg text-info-fg", punto: "bg-info-dot" },
+  success: { badge: "border-success-border bg-success-bg text-success-fg", punto: "bg-success-dot" },
   neutral: { badge: "border-neutral-border bg-neutral-bg text-neutral-fg", punto: "bg-neutral-dot" },
 };
 
