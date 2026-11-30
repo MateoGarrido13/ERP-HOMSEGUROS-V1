@@ -49,7 +49,7 @@ export function LoginForm() {
   }, [estado]);
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-4">
       <Suspense fallback={null}>
         <AvisoContrasenaActualizada />
       </Suspense>
