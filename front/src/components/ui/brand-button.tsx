@@ -14,6 +14,8 @@ export const brandButtonClass = cva(
           "border border-field bg-white text-title hover:bg-line-subtle active:bg-line focus-visible:outline-primary disabled:border-transparent",
         ghost:
           "border border-transparent bg-transparent text-primary-deep hover:bg-brand-subtle active:border-focus active:bg-brand-subtle focus-visible:outline-primary disabled:bg-transparent",
+        dangerGhost:
+          "border border-transparent bg-transparent text-danger hover:bg-danger-bg active:border-danger-border active:bg-danger-bg focus-visible:outline-danger disabled:bg-transparent",
         danger:
           "bg-danger-strong text-white hover:bg-danger active:bg-danger focus-visible:outline-danger",
       },

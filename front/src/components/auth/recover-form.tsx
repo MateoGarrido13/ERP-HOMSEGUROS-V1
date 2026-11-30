@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import {
   pedirRecuperacion,
   type EstadoPedirRecuperacion,
 } from "../../app/(publico)/recuperar/actions";
-import { BrandButton, brandButtonClass } from "../ui/brand-button";
+import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
 import { NoticeBanner } from "../ui/notice-banner";
 
@@ -31,9 +30,6 @@ export function RecoverForm() {
         <NoticeBanner variante="aviso" ref={alertRef} role="status" tabIndex={-1}>
           {estado.aviso}
         </NoticeBanner>
-        <Link href="/" className={brandButtonClass({ variant: "ghost" })}>
-          Volver a iniciar sesión
-        </Link>
       </div>
     );
   }
@@ -59,9 +55,6 @@ export function RecoverForm() {
       <BrandButton type="submit" disabled={pending}>
         {pending ? "Enviando…" : "Enviar enlace"}
       </BrandButton>
-      <Link href="/" className={brandButtonClass({ variant: "ghost" })}>
-        Volver a iniciar sesión
-      </Link>
     </form>
   );
 }
