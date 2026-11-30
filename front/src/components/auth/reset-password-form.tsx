@@ -43,7 +43,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="token" value={token} />
       {estado.formError ? (
         <NoticeBanner variante="error" ref={alertRef} role="alert" tabIndex={-1}>

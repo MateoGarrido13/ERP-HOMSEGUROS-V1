@@ -7,7 +7,7 @@ import {
   pedirRecuperacion,
   type EstadoPedirRecuperacion,
 } from "../../app/(publico)/recuperar/actions";
-import { BrandButton } from "../ui/brand-button";
+import { BrandButton, brandButtonClass } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
 import { NoticeBanner } from "../ui/notice-banner";
 
@@ -27,11 +27,11 @@ export function RecoverForm() {
   // Tras el aviso el formulario se oculta (spec 4.2).
   if (estado.aviso) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <NoticeBanner variante="aviso" ref={alertRef} role="status" tabIndex={-1}>
           {estado.aviso}
         </NoticeBanner>
-        <Link href="/" className="text-center text-sm text-link underline underline-offset-2">
+        <Link href="/" className={brandButtonClass({ variant: "ghost" })}>
           Volver a iniciar sesión
         </Link>
       </div>
@@ -39,7 +39,7 @@ export function RecoverForm() {
   }
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-4">
       {estado.formError ? (
         <NoticeBanner variante="error" ref={alertRef} role="alert" tabIndex={-1}>
           {estado.formError}
@@ -59,7 +59,7 @@ export function RecoverForm() {
       <BrandButton type="submit" disabled={pending}>
         {pending ? "Enviando…" : "Enviar enlace"}
       </BrandButton>
-      <Link href="/" className="text-center text-sm text-link underline underline-offset-2">
+      <Link href="/" className={brandButtonClass({ variant: "ghost" })}>
         Volver a iniciar sesión
       </Link>
     </form>

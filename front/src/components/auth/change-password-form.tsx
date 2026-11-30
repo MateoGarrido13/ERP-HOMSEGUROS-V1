@@ -28,7 +28,7 @@ export function ChangePasswordForm() {
   }, [estado]);
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-4">
       {estado.formError ? (
         <NoticeBanner variante="error" ref={alertRef} role="alert" tabIndex={-1}>
           {estado.formError}
