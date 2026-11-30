@@ -162,6 +162,10 @@ Los íconos del menú (Pendientes, Perfil), el chevron, el ícono de volver y el
 | Escala | Valores fuera de escala (13, 17, 26 px; anchos de 352, 720, 220 y 420 px; sombra a medida) | Pasos de la escala estándar (4.0) | Decisión de prolijidad, 2026-11-26 |
 | Ícono de "Red" | No existe | Ícono de personas con el mismo trazo | PA-7 |
 | Foco de los campos | Borde de 2 px y halo de 3 px | Borde de 1 px y halo de 4 px (`ring-4`, paso de la escala) | ERP-299, escala 4.0 |
+| Fondo de la app | Blanco | Gris `#f5f5f5` (`bg-stage`), con las tarjetas blancas, como antes de esta spec | Sin cambios: pendiente de decidir si pasa a blanco |
+| Badge de estado | Cinco estados: danger, warning, info, neutral y un verde (success, fondo `#ecf8f1`) | Los cuatro de la spec; el verde no se implementó porque ningún tipo de aviso ni origen de lead lo usa | PA-9 |
+| Área del teléfono (escritorio) | Tres cajas proporcionales | `w-20` y, desde `lg`, `w-16` para que el número entre en la columna de 276 px | T-15 |
+| Etiquetas del detalle de Pendientes | «Nombre y apellido», «Tipo de cobertura» | «Cliente», «N póliza», «Cobertura», «Tipo», «Fecha de importancia»; «Origen», «Ramo», «Últ. modificación», «Descripción» (los datos de ERP-17, en minúscula) | ERP-17 (PA-8) |
 
 Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol, alto del campo, escala e ícono de Red) las actualiza el agente conectado a Figma, con aval de Yaco10.
 
@@ -190,22 +194,22 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 
 ## 7. Criterios de aceptación verificables
 
-- [ ] CA-1: `globals.css` define los tokens de la tabla de 4.2 y ningún componente nuevo usa colores escritos a mano.
-- [ ] CA-2: El código de las pantallas de 4.2 no contiene valores arbitrarios de Tailwind para tamaños, anchos, radios, sombras ni espaciado de letras (verificable con una búsqueda de `\[\d+px\]`); todo usa la escala de 4.0.
-- [ ] CA-3: Todos los botones de las pantallas de 4.2 miden 48 px de alto; las variantes primary, secondary, ghost y danger coinciden en color con el Figma.
-- [ ] CA-4: Los campos de texto, de teléfono y deshabilitados tienen 40 px de alto, radio de 6 px y los colores de 4.2.
-- [ ] CA-5: El perfil (ver) y el detalle expandido de Pendientes usan la tarjeta de datos con filas `px-4 py-3`, divisores `#eef0f3`, etiquetas de `text-xs` en minúsculas y valores de `text-sm` regular.
-- [ ] CA-6: Los avisos y leads muestran un badge con punto, borde y el color del estado definido en 4.2.
-- [ ] CA-7: En mobile, las pantallas con menú muestran la barra superior de 56 px con el logo; la barra inferior muestra ícono y texto de 12 px, con el ítem activo resaltado en teal.
-- [ ] CA-8: Login con credenciales incorrectas muestra solo el banner con ícono y "Email o contraseña incorrectos.", sin borde rojo ni mensaje bajo el campo de la contraseña; los errores de campo vacío o inválido muestran borde rojo y su mensaje; ningún mensaje actual cambia.
-- [ ] CA-9: En mobile, las pantallas de recuperar muestran "‹ Volver" en la barra superior, y "Volver a iniciar sesión" y "Cancelar" se ven como botón fantasma.
-- [ ] CA-10: Perfil (ver) en mobile muestra el título "Perfil", el avatar con iniciales, la tarjeta de datos con la fila Nombre y los tres botones apilados (Editar, Cambiar contraseña y Cerrar sesión).
-- [ ] CA-11: Perfil (editar y editar con error) muestra Rol, Matrícula (si hay) y Organización como campos deshabilitados, el texto de ayuda y los botones Guardar y Cancelar; los campos deshabilitados no se envían.
-- [ ] CA-12: El diálogo de cerrar sesión tiene el aspecto del Figma (blanco, `rounded-xl`, sombra, título y descripción), el botón Cerrar sesión arriba y Cancelar abajo; el foco inicial queda en Cancelar y se conservan el atrapado de foco y Escape.
-- [ ] CA-13: Pendientes en mobile y escritorio muestra cabeceras con contador a la derecha, tarjetas con nombre y badge en la misma fila y chevron que gira al expandir; el estado vacío conserva sus mensajes actuales.
-- [ ] CA-14: En escritorio, el menú lateral muestra el ícono de cada ítem y el texto superior de sección; el perfil usa la tarjeta de `max-w-xl` y los botones por contenido en una fila.
-- [ ] CA-15: Ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px de ancho.
-- [ ] CA-16: Los tests existentes siguen pasando, `tsc` y `lint` están limpios, y ningún mensaje, ruta ni acción del servidor cambió.
+- [x] CA-1: `globals.css` define los tokens de la tabla de 4.2 y ningún componente nuevo usa colores escritos a mano.
+- [x] CA-2: El código de las pantallas de 4.2 no contiene valores arbitrarios de Tailwind para tamaños, anchos, radios, sombras ni espaciado de letras (verificable con una búsqueda de `\[\d+px\]`); todo usa la escala de 4.0.
+- [x] CA-3: Todos los botones de las pantallas de 4.2 miden 48 px de alto; las variantes primary, secondary, ghost y danger coinciden en color con el Figma.
+- [x] CA-4: Los campos de texto, de teléfono y deshabilitados tienen 40 px de alto, radio de 6 px y los colores de 4.2.
+- [x] CA-5: El perfil (ver) y el detalle expandido de Pendientes usan la tarjeta de datos con filas `px-4 py-3`, divisores `#eef0f3`, etiquetas de `text-xs` en minúsculas y valores de `text-sm` regular.
+- [x] CA-6: Los avisos y leads muestran un badge con punto, borde y el color del estado definido en 4.2.
+- [x] CA-7: En mobile, las pantallas con menú muestran la barra superior de 56 px con el logo; la barra inferior muestra ícono y texto de 12 px, con el ítem activo resaltado en teal.
+- [x] CA-8: Login con credenciales incorrectas muestra solo el banner con ícono y "Email o contraseña incorrectos.", sin borde rojo ni mensaje bajo el campo de la contraseña; los errores de campo vacío o inválido muestran borde rojo y su mensaje; ningún mensaje actual cambia.
+- [x] CA-9: En mobile, las pantallas de recuperar muestran "‹ Volver" en la barra superior, y "Volver a iniciar sesión" y "Cancelar" se ven como botón fantasma.
+- [x] CA-10: Perfil (ver) en mobile muestra el título "Perfil", el avatar con iniciales, la tarjeta de datos con la fila Nombre y los tres botones apilados (Editar, Cambiar contraseña y Cerrar sesión).
+- [x] CA-11: Perfil (editar y editar con error) muestra Rol, Matrícula (si hay) y Organización como campos deshabilitados, el texto de ayuda y los botones Guardar y Cancelar; los campos deshabilitados no se envían.
+- [x] CA-12: El diálogo de cerrar sesión tiene el aspecto del Figma (blanco, `rounded-xl`, sombra y título; sin la descripción del Figma, ver 4.4), el botón Cerrar sesión arriba y Cancelar abajo; el foco inicial queda en Cancelar y se conservan el atrapado de foco y Escape.
+- [x] CA-13: Pendientes en mobile y escritorio muestra cabeceras con contador a la derecha, tarjetas con nombre y badge en la misma fila y chevron que gira al expandir; el estado vacío conserva sus mensajes actuales.
+- [x] CA-14: En escritorio, el menú lateral muestra el ícono de cada ítem y el texto superior de sección; el perfil usa la tarjeta de `max-w-xl` y los botones por contenido en una fila.
+- [x] CA-15: Ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px de ancho.
+- [x] CA-16: Los tests existentes siguen pasando, `tsc` y `lint` están limpios, y ningún mensaje, ruta ni acción del servidor cambió.
 - [ ] CA-17: Revisión visual lado a lado de cada frame de 4.2 contra la pantalla implementada, a 390 y 1440 px; las diferencias que queden están en 4.4.
 - [ ] CA-18: Los botones, los campos de texto y de teléfono, y el checkbox muestran los estados del Figma. Botón: hover y presionado de las cuatro variantes. Campo: hover (borde `#566170`) y foco (borde `#1fc1c1` con halo; halo rojo si hay error). Checkbox: marcado, indeterminado, y deshabilitado sin marcar, marcado e indeterminado. Los estados normal y deshabilitado de CA-3 y CA-4 no cambian; las diferencias que queden están en 4.4.
 
@@ -257,3 +261,4 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-29 | Se agrega a 4.2 el color del punto de cada estado del badge (`#b7791f`, `#0f77b8`, `#6f7a88`; danger usa `#c62828`), leído del componente `6:82` al hacer T-6. CA-6 no cambia | Detalle que faltaba para implementar el punto del `StatusBadge` | |
 | 2026-11-29 | En 4.2, el enlace «Cambiar contraseña» del perfil pasa a ser un botón secundario también en mobile y se retira `linkAsSecondaryButtonClass` (ERP-298) y su test | El Figma (`47:42`) lo muestra como botón apilado de 48 px; la solución de ERP-298 (texto en mobile) respondía a la hipótesis de que era un enlace | |
 | 2026-11-29 | En 4.2, el área del campo de teléfono pasa a `lg:w-16` en escritorio | En la columna de 276 px de la edición del perfil el número quedaba de 84 px y un teléfono de 8 dígitos se cortaba | | 
+| 2026-11-30 | Implementadas T-9 a T-19 y verificados CA-1 a CA-16. CA-12 deja de pedir la descripción del diálogo (ya estaba como diferencia en 4.4, ERP-8 PA-4). Se agregan a 4.4 el fondo de la app, el estado verde del badge, el área del teléfono y las etiquetas del detalle. CA-17 y CA-18 quedan sin tildar: falta la revisión visual lado a lado completa (ver el plan, T-20) | Cierre de la implementación de las fases 2 a 5 | | 
