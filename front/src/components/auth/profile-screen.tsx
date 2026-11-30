@@ -88,7 +88,9 @@ export function ProfileScreen({
     setEditando(false);
   }
 
-  useTopBarVolver(editando ? { etiqueta: "Perfil", onClick: cancelar } : null);
+  // «‹ Perfil» de la barra superior cancela la edición, salvo mientras se guarda
+  // (igual que el botón Cancelar del formulario, que se deshabilita).
+  useTopBarVolver(editando ? { etiqueta: "Perfil", onClick: () => (pendiente ? undefined : cancelar()) } : null);
 
   const filasFijas = [
     { etiqueta: "Rol", valor: ROLES[usuario.rol] },

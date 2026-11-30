@@ -19,6 +19,7 @@ export function NoticeCard({ aviso, abierta, onToggle }: NoticeCardProps) {
   const idDetalle = `aviso-${aviso.id}`;
   const tipo = etiquetaTipoAviso(aviso.tipo);
   const fecha = formatFecha(aviso.fechaImportancia);
+  const estado = estadoDeTipoAviso(aviso.tipo);
 
   return (
     <SurfaceCard>
@@ -32,7 +33,7 @@ export function NoticeCard({ aviso, abierta, onToggle }: NoticeCardProps) {
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-start justify-between gap-2">
             <span className="min-w-0 text-sm font-medium text-title">Cliente: {cliente}</span>
-            <StatusBadge estado={estadoDeTipoAviso(aviso.tipo)}>{tipo}</StatusBadge>
+            <StatusBadge estado={estado}>{tipo}</StatusBadge>
           </span>
           <span className="text-sm text-slate">N póliza: {aviso.numeroPoliza}</span>
           <span className="text-sm text-slate">{aviso.cobertura}</span>
@@ -48,7 +49,7 @@ export function NoticeCard({ aviso, abierta, onToggle }: NoticeCardProps) {
             { etiqueta: "Cliente", valor: cliente },
             { etiqueta: "N póliza", valor: aviso.numeroPoliza },
             { etiqueta: "Cobertura", valor: aviso.cobertura },
-            { etiqueta: "Tipo", valor: <StatusBadge estado={estadoDeTipoAviso(aviso.tipo)}>{tipo}</StatusBadge> },
+            { etiqueta: "Tipo", valor: <StatusBadge estado={estado}>{tipo}</StatusBadge> },
             { etiqueta: "Fecha de importancia", valor: fecha },
           ]}
         />
