@@ -24,7 +24,7 @@ export function PendingBoard({ avisos }: { avisos: Aviso[] }) {
         <span className="text-xs text-hint">{avisoCountLabel(avisos.length)}</span>
       </div>
       {vista.items.length === 0 ? (
-        <p className="rounded-lg bg-disabled px-4 py-6 text-center text-sm text-slate">
+        <p className="rounded-lg border border-dashed border-line bg-disabled px-4 py-6 text-center text-sm text-slate">
           No tenés avisos por ahora.
         </p>
       ) : null}

@@ -22,7 +22,7 @@ export function LeadBoard({ leads, hoy }: { leads: Lead[]; hoy: string }) {
         <span className="text-xs text-hint">{leadCountLabel(leads.length)}</span>
       </div>
       {vista.items.length === 0 ? (
-        <p className="rounded-lg bg-disabled px-4 py-6 text-center text-sm text-slate">
+        <p className="rounded-lg border border-dashed border-line bg-disabled px-4 py-6 text-center text-sm text-slate">
           No tenés leads por ahora.
         </p>
       ) : null}

@@ -163,6 +163,9 @@ Los íconos del menú (Pendientes, Perfil), el chevron, el ícono de volver y el
 | Ícono de "Red" | No existe | Ícono de personas con el mismo trazo | PA-7 |
 | Foco de los campos | Borde de 2 px y halo de 3 px | Borde de 1 px y halo de 4 px (`ring-4`, paso de la escala) | ERP-299, escala 4.0 |
 | Vuelta en Recuperar | Barra superior «‹ Volver» y además el botón fantasma «Volver a iniciar sesión» | Solo la barra superior o el enlace «‹ Volver»; ambos iban a la misma pantalla | Decisión de Yaco10, 2026-11-30 |
+| Recuperar 3 (crear contraseña nueva) | Barra superior «‹ Volver» y además «Cancelar» como botón fantasma | Solo la barra superior o el enlace «‹ Volver»; sin «Cancelar» (misma regla de una sola vuelta) | Decisión de Yaco10, 2026-11-30 |
+| Alineación vertical de Recuperar (mobile) | Logo y contenido arriba, debajo de la barra | Bloque centrado verticalmente, como antes (4.2: «igual que hoy») | Sin cambios |
+| Campo vacío con error (Editar perfil) | Muestra «Nombre» como texto de relleno | Sin texto de relleno | Spec de perfil (ERP-7) |
 | Vuelta en Cambiar contraseña | Sin frame (SUP-3) | «‹ Perfil» en la barra superior (mobile) y en el texto de sección (escritorio); sin el botón «Volver al perfil» | Decisión de Yaco10, 2026-11-30 |
 | Cerrar sesión (disparador del perfil) | Botón fantasma verde | Botón fantasma rojo (`dangerGhost`, texto `#9e1f1f`, fondo `#fdecec` al pasar el mouse): es una acción que corta la sesión | Decisión de Yaco10, 2026-11-30 |
 | Fondo de la app | Blanco | Gris `#f5f5f5` (`bg-stage`), con las tarjetas blancas, como antes de esta spec | Sin cambios: pendiente de decidir si pasa a blanco |
@@ -213,8 +216,8 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 - [x] CA-14: En escritorio, el menú lateral muestra el ícono de cada ítem y el texto superior de sección; el perfil usa la tarjeta de `max-w-xl` y los botones por contenido en una fila.
 - [x] CA-15: Ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px de ancho.
 - [x] CA-16: Los tests existentes siguen pasando, `tsc` y `lint` están limpios, y ningún mensaje, ruta ni acción del servidor cambió.
-- [ ] CA-17: Revisión visual lado a lado de cada frame de 4.2 contra la pantalla implementada, a 390 y 1440 px; las diferencias que queden están en 4.4.
-- [ ] CA-18: Los botones, los campos de texto y de teléfono, y el checkbox muestran los estados del Figma. Botón: hover y presionado de las cuatro variantes. Campo: hover (borde `#566170`) y foco (borde `#1fc1c1` con halo; halo rojo si hay error). Checkbox: marcado, indeterminado, y deshabilitado sin marcar, marcado e indeterminado. Los estados normal y deshabilitado de CA-3 y CA-4 no cambian; las diferencias que queden están en 4.4.
+- [x] CA-17: Revisión visual lado a lado de cada frame de 4.2 contra la pantalla implementada, a 390 y 1440 px; las diferencias que queden están en 4.4.
+- [x] CA-18: Los botones, los campos de texto y de teléfono, y el checkbox muestran los estados del Figma. Botón: hover y presionado de las cuatro variantes. Campo: hover (borde `#566170`) y foco (borde `#1fc1c1` con halo; halo rojo si hay error). Checkbox: marcado, indeterminado, y deshabilitado sin marcar, marcado e indeterminado. Los estados normal y deshabilitado de CA-3 y CA-4 no cambian; las diferencias que queden están en 4.4.
 
 > CA-1 a CA-5 y CA-15 a CA-16 se validan con código, tests y herramientas de desarrollo; CA-6 a CA-14, CA-17 y CA-18 con revisión visual en el navegador contra los frames, con la lista de prueba manual de la épica.
 
@@ -267,3 +270,4 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-30 | Implementadas T-9 a T-19 y verificados CA-1 a CA-16. CA-12 deja de pedir la descripción del diálogo (ya estaba como diferencia en 4.4, ERP-8 PA-4). Se agregan a 4.4 el fondo de la app, el estado verde del badge, el área del teléfono y las etiquetas del detalle. CA-17 y CA-18 quedan sin tildar: falta la revisión visual lado a lado completa (ver el plan, T-20) | Cierre de la implementación de las fases 2 a 5 | | 
 | 2026-11-30 | En Recuperar se quita el botón fantasma «Volver a iniciar sesión» (queda «‹ Volver» en la barra superior o el enlace de escritorio) y el disparador «Cerrar sesión» del perfil pasa a fantasma rojo. CA-9 se ajusta. Las dos diferencias con el Figma entran en 4.4 y en T-21 | Observación de Yaco10 al ver la rama en el navegador: dos vueltas a la misma pantalla, y cerrar sesión debe verse como acción de cuidado | | 
 | 2026-11-30 | En Cambiar contraseña se quita el botón «Volver al perfil», que a 1440 px repetía el «‹ Perfil» de arriba, y la vuelta pasa a «‹ Perfil» en la barra superior de mobile. CA-9 se ajusta | Misma observación que en Recuperar: una sola vuelta por pantalla | | 
+| 2026-11-30 | Revisión visual lado a lado terminada (T-20): CA-17 y CA-18 verificados y marcados. El estado vacío de Pendientes en mobile gana el borde punteado que muestra el Figma. Se agregan a 4.4 las diferencias de Recuperar 3, la alineación vertical de Recuperar y el texto de relleno de Editar | Cierre de T-20 | | 
