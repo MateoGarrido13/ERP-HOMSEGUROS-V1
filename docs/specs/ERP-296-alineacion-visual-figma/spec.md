@@ -97,26 +97,27 @@ No cambia ninguno. La barra superior con "Volver" y los enlaces de vuelta solo d
 | `text-muted` | `#566170` | `--hom-color-hint` |
 | `text-brand` | `#0c6570` | `--hom-color-primary-deep` |
 | `text-disabled` | `#9aa3af` | falta |
+| `action-primary-pressed` | `#0a4e58` | `--hom-color-primary-pressed` (nuevo, ERP-299) |
 | `border-default` / `strong` | `#e1e5ea` / `#9aa3af` | `--hom-color-line` / `--hom-color-field` |
 | `border-subtle` | `#eef0f3` | falta |
 | `bg-brand-subtle` | `#e8f8f6` | falta (hoy `nav-active` `#e5f2f2`) |
 | `action-disabled-bg` | `#eef0f3` | `--hom-color-disabled` |
 | Estado danger | bg `#fdecec`, borde `#f4a6a6`, texto `#9e1f1f`, sólido `#c62828` | existe |
-| Estado warning | bg `#fff6e5`, borde `#ffd27f`, texto `#8a5a00` | falta |
-| Estado info | bg `#e8f3fc`, borde `#9fcdf0`, texto `#0b5e92` | falta |
-| Estado neutral | bg `#eef0f3`, borde `#cbd1d9`, texto `#3c4858` | falta |
+| Estado warning | bg `#fff6e5`, borde `#ffd27f`, texto `#8a5a00`, punto `#b7791f` | falta |
+| Estado info | bg `#e8f3fc`, borde `#9fcdf0`, texto `#0b5e92`, punto `#0f77b8` | falta |
+| Estado neutral | bg `#eef0f3`, borde `#cbd1d9`, texto `#3c4858`, punto `#6f7a88` | falta |
 
 **Componentes compartidos:**
 
 | Componente | Figma | Hoy | Cambio |
 |---|---|---|---|
-| Botón | 48 px de alto; primary `#0f7f86`; secondary blanco con borde `#9aa3af`; ghost sin fondo con texto `#0c6570`; danger `#c62828` | 40 px; variantes primary, outline y danger | `h-12`, `text-sm font-medium`; `outline` pasa a `secondary` con el texto `#0b0f14`; se agrega `ghost` |
-| Campo de texto | label con texto primario; campo con borde `#9aa3af`, placeholder `#566170`; ayuda y error de 12 px | label slate, radio 8, placeholder `#98a0a8` | `h-10 rounded-md`; label `text-sm font-medium` en `text-primary`; placeholder `text-muted`; el deshabilitado lleva fondo `#eef0f3`, borde `#9aa3af` y texto `#9aa3af` |
-| Teléfono | prefijo y área angostos, número flexible; mismo estilo de campo | prefijo 104 px, área 72 px | prefijo `w-24` y área `w-20`; se mantiene la bandera del prefijo (ERP-7) |
+| Botón | 48 px de alto; primary `#0f7f86`; secondary blanco con borde `#9aa3af`; ghost sin fondo con texto `#0c6570`; danger `#c62828`. Estados: hover primary `#0c6570`, secondary `#eef0f3`, ghost `#e8f8f6`, danger `#9e1f1f`; presionado primary `#0a4e58`, secondary `#e1e5ea`, ghost fondo `#e8f8f6` con borde `#1fc1c1`, danger `#9e1f1f` | 40 px; variantes primary, outline y danger | `h-12`, `text-sm font-medium`; `outline` pasa a `secondary` con el texto `#0b0f14`; se agrega `ghost`; hover y `active:` con los colores del Figma (ERP-299). El enlace «Cambiar contraseña» es un botón `secondary` de 48 px también en mobile, con `brandButtonClass({ variant: "secondary" })` (se retira el estilo de texto de ERP-298, porque el Figma lo muestra como botón) |
+| Campo de texto | label con texto primario; campo con borde `#9aa3af`, placeholder `#566170`; ayuda y error de 12 px | label slate, radio 8, placeholder `#98a0a8` | `h-10 rounded-md`; label `text-sm font-medium` en `text-primary`; placeholder `text-muted`; el deshabilitado lleva fondo `#eef0f3`, borde `#9aa3af` y texto `#9aa3af`; hover con borde `#566170`; foco con borde `#1fc1c1` y halo de 4 px al 35 % (rojo si hay error) (ERP-299) |
+| Teléfono | prefijo y área angostos, número flexible; mismo estilo de campo | prefijo 104 px, área 72 px | prefijo `w-24` y área `w-20` (`lg:w-16` dentro de la grilla de dos columnas del perfil); se mantiene la bandera del prefijo (ERP-7) |
 | Tarjeta de datos | borde `#e1e5ea`, filas con padding; etiqueta de 12 px muted en minúsculas y valor de 14 px regular; divisores `#eef0f3` | radio 12, p-4, sin divisores; etiqueta en mayúsculas y valor `font-light` | `DataCard` nuevo: `rounded-lg border`, filas `px-4 py-3` con divisores `divide-y`; etiqueta `text-xs`, valor `text-sm` |
 | Badge | pill con borde, punto y 12 px medium; estados danger, warning, info y neutral | pill plano sin punto ni borde | `StatusBadge`: `rounded-full border px-2 py-0.5 text-xs font-medium`, con punto `size-1.5` |
 | Banner | ícono de alerta a la izquierda, texto de 14 px (error) | párrafo con `rounded-xl`, sin ícono | `NoticeBanner` con variantes error y aviso, `rounded-lg` |
-| Checkbox | caja de 16 px, radio 4, borde `#9aa3af`, texto de 14 px `#0b0f14` | nativo con `accent-primary` | `Checkbox` con `size-4 rounded` y el mismo comportamiento y foco visible |
+| Checkbox | caja de 16 px, radio 4, borde `#9aa3af`, texto de 14 px `#0b0f14` | nativo con `accent-primary` | `Checkbox` con `size-4 rounded` y el mismo comportamiento y foco visible; marcado `#0f7f86` con tilde blanca; estado indeterminado (guion, prop `indeterminate`) y deshabilitado marcado o indeterminado con fondo `#eef0f3` y tilde o guion `#9aa3af` (ERP-299); sigue siendo un `<input type="checkbox">` real y su contrato lo fija un test (ERP-297) |
 
 **Pantallas:**
 
@@ -124,8 +125,8 @@ No cambia ninguno. La barra superior con "Volver" y los enlaces de vuelta solo d
 |---|---|---|
 | Contenedor | Barra superior `h-14` con el logo en las pantallas con menú; barra inferior `h-16` con ícono de 24 px y texto `text-xs`, activo en teal medium, inactivo `text-muted`, borde superior `border-subtle` | Menú lateral `w-60`: ítems con ícono de 24 px; activo con fondo suave y texto teal; arriba del contenido, un texto `text-sm` muted con el nombre de la sección ("Mi perfil", "Pendientes") o "‹ Perfil" / "‹ Pendientes" donde hay vuelta |
 | Login y login con error | Logo `h-16`; título y subtítulo como hoy; campos separados `gap-4`, bloques `gap-6`; checkbox y enlace en una fila; botón `h-12`; error de credenciales: solo el banner con ícono y el texto "Email o contraseña incorrectos.", sin borde rojo ni texto bajo el campo de la contraseña (ERP-5 RN-1); los errores de campo vacío o inválido siguen mostrando borde rojo y su mensaje; pie "Portal PAS · HOM Seguros". El centrado vertical se mantiene (CA-14 de la spec de escritorio) | Dos paneles; formulario `max-w-sm` centrado; el resto como mobile |
-| Recuperar 1 a 3 | Barra superior con "‹ Volver"; "Volver a iniciar sesión" y "Cancelar" como botón fantasma | Igual que hoy, con los estilos compartidos |
-| Perfil · ver | Barra superior con logo; título "Perfil"; avatar `size-18` centrado (fondo `#e8f8f6`, iniciales `text-lg` semibold `#0c6570`); `DataCard` (Nombre, Rol, Matrícula si hay, Organización, Teléfono); botones apilados `h-12`: Editar, Cambiar contraseña (secundario) y Cerrar sesión (fantasma) | `DataCard` de `max-w-xl`; botones Editar y Cambiar contraseña por contenido y Cerrar sesión fantasma, en una fila |
+| Recuperar 1 a 3 | Barra superior con "‹ Volver"; "Volver a iniciar sesión" y "Cancelar" como botón fantasma | Solo la barra superior (mobile) o el enlace «‹ Volver» (escritorio); sin el botón «Volver a iniciar sesión», que duplicaba la vuelta (decisión de Yaco10, 2026-11-30) |
+| Perfil · ver | Barra superior con logo; título "Perfil"; avatar `size-18` centrado (fondo `#e8f8f6`, iniciales `text-lg` semibold `#0c6570`); `DataCard` (Nombre, Rol, Matrícula si hay, Organización, Teléfono); botones apilados `h-12`: Editar, Cambiar contraseña (secundario) y Cerrar sesión (fantasma) | `DataCard` de `max-w-xl`; botones Editar y Cambiar contraseña por contenido y Cerrar sesión como fantasma rojo (diferencia con el Figma, ver 4.4), en una fila |
 | Perfil · editar y editar con error | Barra superior con "‹ Perfil"; título "Editar perfil"; Nombre y Teléfono editables y Rol, Matrícula (si hay) y Organización como campos deshabilitados; texto de ayuda "Rol, matrícula y organización los asigna tu organización."; botones `h-12`: Guardar y Cancelar (secundario) | Dos columnas dentro de `max-w-xl`: Nombre y Teléfono; Rol y Matrícula; Organización; mismo texto de ayuda; Guardar y Cancelar por contenido |
 | Cerrar sesión (diálogo) | Fondo blanco, `rounded-xl`, `shadow-xl`, `p-6`; título `text-lg` semibold, descripción `text-sm` y botones `h-12` apilados con Cerrar sesión arriba y Cancelar abajo; el foco inicial va en Cancelar | Igual, `max-w-md` |
 | Pendientes · lista | Barra superior con logo; sin título visible de pantalla; cada sección con su cabecera (título `text-lg` semibold y contador `text-xs` muted a la derecha); tarjetas `rounded-lg` con nombre (`text-sm` medium) y `StatusBadge` en la misma fila, cobertura o ramo (`text-sm`) y fecha (`text-xs` muted); chevron `size-5` que indica expandir y gira al abrir; `gap-3` entre tarjetas y `gap-6` entre secciones | Dos columnas; el título de la sección va como texto superior `text-sm` |
@@ -160,8 +161,21 @@ Los íconos del menú (Pendientes, Perfil), el chevron, el ícono de volver y el
 | Alto del campo | 36 px en los frames | 40 px (`h-10`) | PA-1 |
 | Escala | Valores fuera de escala (13, 17, 26 px; anchos de 352, 720, 220 y 420 px; sombra a medida) | Pasos de la escala estándar (4.0) | Decisión de prolijidad, 2026-11-26 |
 | Ícono de "Red" | No existe | Ícono de personas con el mismo trazo | PA-7 |
+| Foco de los campos | Borde de 2 px y halo de 3 px | Borde de 1 px y halo de 4 px (`ring-4`, paso de la escala) | ERP-299, escala 4.0 |
+| Vuelta en Recuperar | Barra superior «‹ Volver» y además el botón fantasma «Volver a iniciar sesión» | Solo la barra superior o el enlace «‹ Volver»; ambos iban a la misma pantalla | Decisión de Yaco10, 2026-11-30 |
+| Recuperar 3 (crear contraseña nueva) | Barra superior «‹ Volver» y además «Cancelar» como botón fantasma | Solo la barra superior o el enlace «‹ Volver»; sin «Cancelar» (misma regla de una sola vuelta) | Decisión de Yaco10, 2026-11-30 |
+| Alineación vertical de Recuperar (mobile) | Logo y contenido arriba, debajo de la barra | Bloque centrado verticalmente, como antes (4.2: «igual que hoy») | Sin cambios |
+| Campo vacío con error (Editar perfil) | Muestra «Nombre» como texto de relleno | Sin texto de relleno | Spec de perfil (ERP-7) |
+| Vuelta en Cambiar contraseña | Sin frame (SUP-3) | «‹ Perfil» en la barra superior (mobile) y en el texto de sección (escritorio); sin el botón «Volver al perfil» | Decisión de Yaco10, 2026-11-30 |
+| Cerrar sesión (disparador del perfil) | Botón fantasma verde | Botón fantasma rojo (`dangerGhost`, texto `#9e1f1f`, fondo `#fdecec` al pasar el mouse): es una acción que corta la sesión | Decisión de Yaco10, 2026-11-30 |
+| Fondo de la app | Blanco | Blanco (`body`); las tarjetas siguen con borde | Sin diferencia (decidido el 2026-11-30) |
+| Badge de estado | Cinco estados: danger, warning, info, neutral y un verde (success, fondo `#ecf8f1`) | Los cinco: el verde (`success`) existe como estado y tokens, pero ningún tipo de aviso ni origen de lead lo usa todavía. Solo el fondo `#ecf8f1` sale de Figma; borde, texto y punto son valores propuestos, a confirmar contra Figma cuando se use | PA-9 |
+| Área del teléfono (escritorio) | Tres cajas proporcionales | `w-20` y, desde `lg`, `w-16` para que el número entre en la columna de 276 px | T-15 |
+| Etiquetas del detalle de Pendientes | «Nombre y apellido», «Tipo de cobertura» | «Cliente», «N póliza», «Cobertura», «Tipo», «Fecha de importancia»; «Origen», «Ramo», «Últ. modificación», «Descripción» (los datos de ERP-17, en minúscula) | ERP-17 (PA-8) |
 
 Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol, alto del campo, escala e ícono de Red) las actualiza el agente conectado a Figma, con aval de Yaco10.
+
+**Actualizado en el Figma el 2026-11-30 (T-21), por pedido de Yaco10**, solo en las secciones de Acceso, Perfil y Pendientes de la página «Alta fidelidad» (mobile y PC; los frames de Cotizar no se tocaron): se quitaron el botón «Volver a iniciar sesión» (Recuperar 1 y 2) y «Cancelar» (Recuperar 3); «Cerrar sesión» del perfil en rojo `#9e1f1f`; campos de 36 a 40 px (incluidas las tres partes del teléfono); texto del rol, textos de login, recuperar y diálogo según las specs (el diálogo sin descripción); login con error sin borde rojo ni «Contraseña incorrecta»; tarjetas de Pendientes con «Cliente: Apellido, Nombre», «N póliza» y cobertura o ramo; y tamaños de texto 26→24, 17→18 y 13→14 px. **Siguen distintos en el Figma:** Recuperar 2 (pantalla «Revisá tu correo» con ícono y «Reenviar enlace», ERP-6 PA-2), los frames de detalle de Aviso y Lead (SUP-5), el panel de marca con imagen, el menú con Cotizar, Cartera y Siniestros, el fondo blanco, el select con bandera del teléfono, el texto de relleno «Nombre» del campo vacío y el ícono de Red (no hay frames de directivo).
 
 ## 5. Reglas de negocio
 
@@ -188,25 +202,26 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 
 ## 7. Criterios de aceptación verificables
 
-- [ ] CA-1: `globals.css` define los tokens de la tabla de 4.2 y ningún componente nuevo usa colores escritos a mano.
-- [ ] CA-2: El código de las pantallas de 4.2 no contiene valores arbitrarios de Tailwind para tamaños, anchos, radios, sombras ni espaciado de letras (verificable con una búsqueda de `\[\d+px\]`); todo usa la escala de 4.0.
-- [ ] CA-3: Todos los botones de las pantallas de 4.2 miden 48 px de alto; las variantes primary, secondary, ghost y danger coinciden en color con el Figma.
-- [ ] CA-4: Los campos de texto, de teléfono y deshabilitados tienen 40 px de alto, radio de 6 px y los colores de 4.2.
-- [ ] CA-5: El perfil (ver) y el detalle expandido de Pendientes usan la tarjeta de datos con filas `px-4 py-3`, divisores `#eef0f3`, etiquetas de `text-xs` en minúsculas y valores de `text-sm` regular.
-- [ ] CA-6: Los avisos y leads muestran un badge con punto, borde y el color del estado definido en 4.2.
-- [ ] CA-7: En mobile, las pantallas con menú muestran la barra superior de 56 px con el logo; la barra inferior muestra ícono y texto de 12 px, con el ítem activo resaltado en teal.
-- [ ] CA-8: Login con credenciales incorrectas muestra solo el banner con ícono y "Email o contraseña incorrectos.", sin borde rojo ni mensaje bajo el campo de la contraseña; los errores de campo vacío o inválido muestran borde rojo y su mensaje; ningún mensaje actual cambia.
-- [ ] CA-9: En mobile, las pantallas de recuperar muestran "‹ Volver" en la barra superior, y "Volver a iniciar sesión" y "Cancelar" se ven como botón fantasma.
-- [ ] CA-10: Perfil (ver) en mobile muestra el título "Perfil", el avatar con iniciales, la tarjeta de datos con la fila Nombre y los tres botones apilados (Editar, Cambiar contraseña y Cerrar sesión).
-- [ ] CA-11: Perfil (editar y editar con error) muestra Rol, Matrícula (si hay) y Organización como campos deshabilitados, el texto de ayuda y los botones Guardar y Cancelar; los campos deshabilitados no se envían.
-- [ ] CA-12: El diálogo de cerrar sesión tiene el aspecto del Figma (blanco, `rounded-xl`, sombra, título y descripción), el botón Cerrar sesión arriba y Cancelar abajo; el foco inicial queda en Cancelar y se conservan el atrapado de foco y Escape.
-- [ ] CA-13: Pendientes en mobile y escritorio muestra cabeceras con contador a la derecha, tarjetas con nombre y badge en la misma fila y chevron que gira al expandir; el estado vacío conserva sus mensajes actuales.
-- [ ] CA-14: En escritorio, el menú lateral muestra el ícono de cada ítem y el texto superior de sección; el perfil usa la tarjeta de `max-w-xl` y los botones por contenido en una fila.
-- [ ] CA-15: Ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px de ancho.
-- [ ] CA-16: Los tests existentes siguen pasando, `tsc` y `lint` están limpios, y ningún mensaje, ruta ni acción del servidor cambió.
-- [ ] CA-17: Revisión visual lado a lado de cada frame de 4.2 contra la pantalla implementada, a 390 y 1440 px; las diferencias que queden están en 4.4.
+- [x] CA-1: `globals.css` define los tokens de la tabla de 4.2 y ningún componente nuevo usa colores escritos a mano.
+- [x] CA-2: El código de las pantallas de 4.2 no contiene valores arbitrarios de Tailwind para tamaños, anchos, radios, sombras ni espaciado de letras (verificable con una búsqueda de `\[\d+px\]`); todo usa la escala de 4.0.
+- [x] CA-3: Todos los botones de las pantallas de 4.2 miden 48 px de alto; las variantes primary, secondary, ghost y danger coinciden en color con el Figma.
+- [x] CA-4: Los campos de texto, de teléfono y deshabilitados tienen 40 px de alto, radio de 6 px y los colores de 4.2.
+- [x] CA-5: El perfil (ver) y el detalle expandido de Pendientes usan la tarjeta de datos con filas `px-4 py-3`, divisores `#eef0f3`, etiquetas de `text-xs` en minúsculas y valores de `text-sm` regular.
+- [x] CA-6: Los avisos y leads muestran un badge con punto, borde y el color del estado definido en 4.2.
+- [x] CA-7: En mobile, las pantallas con menú muestran la barra superior de 56 px con el logo; la barra inferior muestra ícono y texto de 12 px, con el ítem activo resaltado en teal.
+- [x] CA-8: Login con credenciales incorrectas muestra solo el banner con ícono y "Email o contraseña incorrectos.", sin borde rojo ni mensaje bajo el campo de la contraseña; los errores de campo vacío o inválido muestran borde rojo y su mensaje; ningún mensaje actual cambia.
+- [x] CA-9: En mobile, las pantallas de recuperar muestran "‹ Volver" en la barra superior (en escritorio, el enlace «‹ Volver») y ningún otro botón de vuelta; en cambiar contraseña, «‹ Perfil» ocupa la barra superior (mobile) o el texto de sección (escritorio) y no hay un botón de vuelta aparte.
+- [x] CA-10: Perfil (ver) en mobile muestra el título "Perfil", el avatar con iniciales, la tarjeta de datos con la fila Nombre y los tres botones apilados (Editar, Cambiar contraseña y Cerrar sesión).
+- [x] CA-11: Perfil (editar y editar con error) muestra Rol, Matrícula (si hay) y Organización como campos deshabilitados, el texto de ayuda y los botones Guardar y Cancelar; los campos deshabilitados no se envían.
+- [x] CA-12: El diálogo de cerrar sesión tiene el aspecto del Figma (blanco, `rounded-xl`, sombra y título; sin la descripción del Figma, ver 4.4), el botón Cerrar sesión arriba y Cancelar abajo; el foco inicial queda en Cancelar y se conservan el atrapado de foco y Escape.
+- [x] CA-13: Pendientes en mobile y escritorio muestra cabeceras con contador a la derecha, tarjetas con nombre y badge en la misma fila y chevron que gira al expandir; el estado vacío conserva sus mensajes actuales.
+- [x] CA-14: En escritorio, el menú lateral muestra el ícono de cada ítem y el texto superior de sección; el perfil usa la tarjeta de `max-w-xl` y los botones por contenido en una fila.
+- [x] CA-15: Ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px de ancho.
+- [x] CA-16: Los tests existentes siguen pasando, `tsc` y `lint` están limpios, y ningún mensaje, ruta ni acción del servidor cambió.
+- [x] CA-17: Revisión visual lado a lado de cada frame de 4.2 contra la pantalla implementada, a 390 y 1440 px; las diferencias que queden están en 4.4.
+- [x] CA-18: Los botones, los campos de texto y de teléfono, y el checkbox muestran los estados del Figma. Botón: hover y presionado de las cuatro variantes. Campo: hover (borde `#566170`) y foco (borde `#1fc1c1` con halo; halo rojo si hay error). Checkbox: marcado, indeterminado, y deshabilitado sin marcar, marcado e indeterminado. Los estados normal y deshabilitado de CA-3 y CA-4 no cambian; las diferencias que queden están en 4.4.
 
-> CA-1 a CA-5 y CA-15 a CA-16 se validan con código, tests y herramientas de desarrollo; CA-6 a CA-14 y CA-17 con revisión visual en el navegador contra los frames, con la lista de prueba manual de la épica.
+> CA-1 a CA-5 y CA-15 a CA-16 se validan con código, tests y herramientas de desarrollo; CA-6 a CA-14, CA-17 y CA-18 con revisión visual en el navegador contra los frames, con la lista de prueba manual de la épica.
 
 ## 8. Decisiones descartadas
 
@@ -250,3 +265,12 @@ Las diferencias de la tabla que dependen del Figma (textos, datos, texto del rol
 | 2026-11-27 | Se crea ERP-296 en Jira y la carpeta pasa de `ERP-sin-clave-alineacion-visual-figma` a `ERP-296-alineacion-visual-figma` | Convención `ERP-<n>-<slug>` de la guía | |
 | 2026-11-26 | Resueltos PA-1 a PA-9 y SUP-1 a SUP-4 con las recomendaciones; se agrega la escala estándar (4.0) y CA-2; los anchos, tamaños de texto, sombra y logo pasan a pasos de la escala de Tailwind; estado a En revisión | Decisión de Yaco10: aceptar las recomendaciones, con estándares de la industria y sin medidas forzadas | |
 | 2026-11-28 | Estado a Aprobada | Revisada y aprobada por Yaco10 en el PR #20, como excepción puntual: el segundo integrante no está disponible y revisa después del merge | #20 |
+| 2026-11-28 | Se agregan a 4.2 los estados de los componentes (hover y presionado del botón, hover y foco del campo, checkbox indeterminado y deshabilitado marcado), el token `primary-pressed` y la diferencia de foco en 4.4. **Corrección:** el hover del botón secundario en Figma es `#eef0f3` y el código tenía `#f5f5f5` | Tareas derivadas de la revisión de T-3 y T-4: ERP-297 (test del Checkbox), ERP-298 (estilo del enlace «Cambiar contraseña») y ERP-299 (estados de Figma), hechas en la misma rama. Se agrega el criterio CA-18 (estados interactivos de botón, campo y checkbox); CA-1 a CA-17 no cambian | |
+| 2026-11-29 | Se agrega a 4.2 el color del punto de cada estado del badge (`#b7791f`, `#0f77b8`, `#6f7a88`; danger usa `#c62828`), leído del componente `6:82` al hacer T-6. CA-6 no cambia | Detalle que faltaba para implementar el punto del `StatusBadge` | |
+| 2026-11-29 | En 4.2, el enlace «Cambiar contraseña» del perfil pasa a ser un botón secundario también en mobile y se retira `linkAsSecondaryButtonClass` (ERP-298) y su test | El Figma (`47:42`) lo muestra como botón apilado de 48 px; la solución de ERP-298 (texto en mobile) respondía a la hipótesis de que era un enlace | |
+| 2026-11-29 | En 4.2, el área del campo de teléfono pasa a `lg:w-16` en escritorio | En la columna de 276 px de la edición del perfil el número quedaba de 84 px y un teléfono de 8 dígitos se cortaba | | 
+| 2026-11-30 | Implementadas T-9 a T-19 y verificados CA-1 a CA-16. CA-12 deja de pedir la descripción del diálogo (ya estaba como diferencia en 4.4, ERP-8 PA-4). Se agregan a 4.4 el fondo de la app, el estado verde del badge, el área del teléfono y las etiquetas del detalle. CA-17 y CA-18 quedan sin tildar: falta la revisión visual lado a lado completa (ver el plan, T-20) | Cierre de la implementación de las fases 2 a 5 | | 
+| 2026-11-30 | En Recuperar se quita el botón fantasma «Volver a iniciar sesión» (queda «‹ Volver» en la barra superior o el enlace de escritorio) y el disparador «Cerrar sesión» del perfil pasa a fantasma rojo. CA-9 se ajusta. Las dos diferencias con el Figma entran en 4.4 y en T-21 | Observación de Yaco10 al ver la rama en el navegador: dos vueltas a la misma pantalla, y cerrar sesión debe verse como acción de cuidado | | 
+| 2026-11-30 | En Cambiar contraseña se quita el botón «Volver al perfil», que a 1440 px repetía el «‹ Perfil» de arriba, y la vuelta pasa a «‹ Perfil» en la barra superior de mobile. CA-9 se ajusta | Misma observación que en Recuperar: una sola vuelta por pantalla | | 
+| 2026-11-30 | Revisión visual lado a lado terminada (T-20): CA-17 y CA-18 verificados y marcados. El estado vacío de Pendientes en mobile gana el borde punteado que muestra el Figma. Se agregan a 4.4 las diferencias de Recuperar 3, la alineación vertical de Recuperar y el texto de relleno de Editar | Cierre de T-20 | | 
+| 2026-11-30 | Se actualiza el Figma (T-21) con las diferencias de 4.4 que la implementación ya resolvía; queda registrado el detalle y lo que sigue distinto, debajo de la tabla de 4.4 | Pedido de Yaco10: que el Figma y la app queden consistentes | | 

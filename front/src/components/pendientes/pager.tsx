@@ -39,7 +39,7 @@ export function Pager({ pagina, totalPaginas, onChange, etiqueta }: PagerProps) 
   return (
     <nav aria-label={`Paginación de ${etiqueta}`} className="flex items-center justify-between gap-3 pt-1">
       <BrandButton
-        variant="outline"
+        variant="secondary"
         className="w-auto"
         disabled={pagina <= 1}
         onClick={() => onChange(pagina - 1)}
@@ -50,7 +50,7 @@ export function Pager({ pagina, totalPaginas, onChange, etiqueta }: PagerProps) 
         Página {pagina} de {totalPaginas}
       </p>
       <BrandButton
-        variant="outline"
+        variant="secondary"
         className="w-auto"
         disabled={pagina >= totalPaginas}
         onClick={() => onChange(pagina + 1)}
