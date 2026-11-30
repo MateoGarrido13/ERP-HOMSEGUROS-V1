@@ -44,3 +44,29 @@ describe("DataCard", () => {
     expect(conLink).toContain('<dd class="mt-1 text-sm text-title"><a href="mailto:a@b.com">');
   });
 });
+
+describe("DataCard · claves e id", () => {
+  it("acepta dos filas con la misma etiqueta sin repetir claves de React", () => {
+    const errores: unknown[][] = [];
+    const original = console.error;
+    console.error = (...args: unknown[]) => errores.push(args);
+    try {
+      const html = renderToStaticMarkup(
+        <DataCard
+          filas={[
+            { etiqueta: "Teléfono", valor: "1" },
+            { etiqueta: "Teléfono", valor: "2" },
+          ]}
+        />,
+      );
+      expect(html.match(/<dt/g)).toHaveLength(2);
+    } finally {
+      console.error = original;
+    }
+    expect(errores).toEqual([]);
+  });
+
+  it("pasa el id a la lista, para usarla como detalle con aria-controls", () => {
+    expect(renderToStaticMarkup(<DataCard id="aviso-1" filas={FILAS} />)).toContain('id="aviso-1"');
+  });
+});

@@ -15,11 +15,14 @@ export function LeadBoard({ leads, hoy }: { leads: Lead[]; hoy: string }) {
 
   return (
     <section aria-labelledby="titulo-leads" className="flex flex-col gap-3">
-      <h2 id="titulo-leads" className="text-lg font-semibold text-title">
-        {leadCountLabel(leads.length)}
-      </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="titulo-leads" className="text-lg font-semibold text-title">
+          Leads
+        </h2>
+        <span className="text-xs text-hint">{leadCountLabel(leads.length)}</span>
+      </div>
       {vista.items.length === 0 ? (
-        <p className="rounded-xl bg-disabled px-4 py-6 text-center text-sm text-slate">
+        <p className="rounded-lg bg-disabled px-4 py-6 text-center text-sm text-slate">
           No tenés leads por ahora.
         </p>
       ) : null}
