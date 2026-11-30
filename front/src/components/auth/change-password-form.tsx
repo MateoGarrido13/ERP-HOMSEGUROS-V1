@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 
 import {
@@ -7,6 +8,7 @@ import {
   type EstadoCambiarContrasena,
 } from "../../app/(app)/perfil/contrasena/actions";
 import { PASSWORD_POLICY_HINT } from "../../lib/auth/validation";
+import { useTopBarVolver } from "../layout/top-bar-context";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
 import { NoticeBanner } from "../ui/notice-banner";
@@ -19,6 +21,11 @@ export function ChangePasswordForm() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+
+  // La vuelta al perfil es «‹ Perfil» arriba (barra superior en mobile, texto de
+  // sección en escritorio); no hay un botón aparte que la repita.
+  useTopBarVolver({ etiqueta: "Perfil", onClick: () => router.push("/perfil") });
 
   useEffect(() => {
     if (estado.currentError) actualRef.current?.focus();
