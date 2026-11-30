@@ -18,7 +18,8 @@ export function LogoutButton() {
     const botones = () =>
       [...(dialogo?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
 
-    botones()[0]?.focus();
+    // El foco inicial va en Cancelar: la acción segura.
+    dialogo?.querySelector<HTMLButtonElement>("[data-foco-inicial]")?.focus();
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape" && !pendiente) {
@@ -65,26 +66,21 @@ export function LogoutButton() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={tituloId}
-            className="w-full max-w-[390px] rounded-xl border border-danger-border bg-danger-bg p-4 lg:max-w-[420px] lg:border-line lg:bg-white lg:p-6 lg:shadow-xl"
+            className="flex w-full max-w-sm flex-col gap-4 rounded-xl bg-white p-6 shadow-xl lg:max-w-md"
           >
-            <p id={tituloId} className="text-sm font-medium text-title lg:text-base">
+            <p id={tituloId} className="text-lg font-semibold text-title">
               ¿Querés cerrar la sesión?
             </p>
+            <BrandButton variant="danger" disabled={pendiente} onClick={confirmar}>
+              Cerrar sesión
+            </BrandButton>
             <BrandButton
               variant="secondary"
-              className="mt-3"
+              data-foco-inicial
               disabled={pendiente}
               onClick={() => setAbierto(false)}
             >
               Cancelar
-            </BrandButton>
-            <BrandButton
-              variant="danger"
-              className="mt-3"
-              disabled={pendiente}
-              onClick={confirmar}
-            >
-              Cerrar sesión
             </BrandButton>
           </div>
         </div>
