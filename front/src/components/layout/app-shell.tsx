@@ -2,19 +2,20 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { Rol } from "../../lib/auth/types";
-import { AppNav, type MenuItem } from "./app-nav";
+import { AppNav, SeccionActual, type MenuItem } from "./app-nav";
+import { TopBar } from "./top-bar";
 
 // Épica 4.2: el menú depende del rol (PAS vs directivo/administrativo) y
 // solo muestra ítems cuyas pantallas ya existen. Hoy eso es nada más que
 // Pendientes (PAS), Red (directivo/administrativo) y Perfil (todos).
 // Cotizar, Cartera y Siniestros se agregan cuando existan esas pantallas.
 const MENU_PAS: MenuItem[] = [
-  { href: "/pendientes", label: "Pendientes" },
-  { href: "/perfil", label: "Perfil" },
+  { href: "/pendientes", label: "Pendientes", seccion: "Pendientes", icono: "pendientes" },
+  { href: "/perfil", label: "Perfil", seccion: "Mi perfil", icono: "perfil" },
 ];
 const MENU_RED: MenuItem[] = [
-  { href: "/red", label: "Red" },
-  { href: "/perfil", label: "Perfil" },
+  { href: "/red", label: "Red", seccion: "Red", icono: "red" },
+  { href: "/perfil", label: "Perfil", seccion: "Mi perfil", icono: "perfil" },
 ];
 
 // Spec de layout de escritorio: desde `lg` (1024px) el menú es lateral y la
@@ -35,6 +36,8 @@ export function AppShell({ rol, children }: { rol: Rol; children: ReactNode }) {
         <AppNav items={items} variante="lateral" />
       </aside>
       <div className="flex min-h-dvh flex-1 flex-col lg:min-w-0">
+        <TopBar className="lg:hidden" />
+        <SeccionActual items={items} />
         {/* En mobile la barra inferior es fija: el contenido deja su alto libre. */}
         <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
         <AppNav items={items} variante="inferior" />
