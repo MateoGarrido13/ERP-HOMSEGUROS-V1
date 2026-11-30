@@ -247,8 +247,8 @@ Salieron de la revisión de T-3 y T-4 y de la comparación con Figma; suman el c
 - [x] `npm run build` pasa
 - [x] Todos los criterios de aceptación de la spec recorridos y marcados
 - [x] Spec actualizada si el diseño cambió durante la implementación
-- [ ] PR abierto por fase (1 y 2; 3 y 4; 5 y 6), cada uno nombrando `ERP-296`, revisado por el segundo integrante, con el criterio de merge de `docs/politica-de-merges.md` (provisoria)
-- [ ] Jira: ERP-296 en **En revisión** al abrir cada PR y **Finalizado** al cumplirse su criterio de cierre, con los criterios verificados anotados en la descripción
+- [x] PR abierto: un solo PR con todo (#24, decisión de Yaco10 el 2026-11-30, en lugar de uno por fase), nombrando `ERP-296`. Falta la revisión y el criterio de merge de `docs/politica-de-merges.md` (provisoria)
+- [x] Jira: ERP-296 en **En revisión** (2026-11-30, con comentario de lo verificado); falta **Finalizado** al cumplirse su criterio de cierre, con los criterios verificados anotados en la descripción
 
 ## 7. Bitácora de ejecución
 
