@@ -10,10 +10,11 @@ import {
   telefonoLegible,
   type TelefonoPartes,
 } from "../../lib/auth/validation";
+import { cn } from "../../lib/cn";
 import type { Usuario } from "../../lib/auth/types";
-import { BrandButton, linkAsSecondaryButtonClass } from "../ui/brand-button";
+import { BrandButton, brandButtonClass } from "../ui/brand-button";
+import { DataCard } from "../ui/data-card";
 import { ScreenTitle } from "../ui/screen-title";
-import { SurfaceCard } from "../ui/surface-card";
 import { TextField } from "../ui/text-field";
 import { LogoutButton } from "./logout-button";
 import { PhoneField } from "./phone-field";
@@ -37,15 +38,6 @@ interface ProfileScreenProps {
   hrefCambiarContrasena?: string;
   // Aviso de éxito tras cambiar la contraseña (ERP-6): `/perfil?aviso=...`.
   contrasenaActualizada?: boolean;
-}
-
-function Fila({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return (
-    <div>
-      <dt className="text-[11px] font-medium tracking-wide text-hint">{etiqueta.toUpperCase()}</dt>
-      <dd className="mt-1 text-sm font-light text-title">{valor}</dd>
-    </div>
-  );
 }
 
 export function ProfileScreen({
@@ -102,109 +94,96 @@ export function ProfileScreen({
     { etiqueta: "Organización", valor: usuario.organizacion },
   ];
 
-  const tarjetaFija = (
-    <SurfaceCard>
-      <dl className="flex flex-col gap-3">
-        {filasFijas.map((f) => (
-          <Fila key={f.etiqueta} {...f} />
-        ))}
-      </dl>
-    </SurfaceCard>
-  );
+  const tarjetaFija = <DataCard filas={filasFijas} />;
 
   return (
-    <div className="flex flex-col gap-4 p-6 lg:max-w-[720px] lg:gap-5 lg:p-8">
-      {contrasenaActualizada ? (
-        <NoticeBanner variante="aviso" role="status">
-          Contraseña actualizada.
-        </NoticeBanner>
-      ) : null}
-      {editando ? (
-        <button
-          type="button"
-          onClick={cancelar}
-          className="hidden items-center gap-1 self-start text-sm text-slate hover:text-title lg:flex"
-        >
-          <span aria-hidden="true">‹</span> Perfil
-        </button>
-      ) : null}
-      {editando ? null : (
-        <div
-          aria-hidden="true"
-          className="hidden h-[72px] w-[72px] items-center justify-center rounded-full bg-nav-active text-lg font-medium text-primary lg:flex"
-        >
-          {iniciales(usuario.nombrePila, usuario.apellido)}
-        </div>
-      )}
-      <ScreenTitle className="text-[22px] lg:text-[26px]">
-        {usuario.nombrePila} {usuario.apellido}
-      </ScreenTitle>
-      {editando ? (
-        <form action={action} noValidate className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4">
-          {estado.formError ? (
-            <NoticeBanner variante="error" ref={alertaRef} role="alert" tabIndex={-1} className="lg:col-span-2">
-              {estado.formError}
-            </NoticeBanner>
-          ) : null}
-          <TextField
-            ref={nombreRef}
-            label="Nombre"
-            name="nombre"
-            autoComplete="given-name"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            error={estado.nameError}
-          />
-          <PhoneField
-            ref={prefijoRef}
-            value={telefono}
-            onChange={setTelefono}
-            error={estado.phoneError}
-          />
-          <div className="lg:col-span-2 lg:max-w-[560px]">{tarjetaFija}</div>
-          <div className="flex flex-col gap-3.5 lg:col-span-2 lg:flex-row lg:gap-3">
-            <BrandButton type="submit" disabled={pendiente} className="lg:w-auto lg:px-6">
-              {pendiente ? "Guardando…" : "Guardar"}
-            </BrandButton>
-            <BrandButton
-              type="button"
-              variant="secondary"
-              disabled={pendiente}
-              onClick={cancelar}
-              className="lg:w-auto lg:px-6"
-            >
-              Cancelar
-            </BrandButton>
-          </div>
-        </form>
-      ) : (
-        <>
-          <SurfaceCard className="lg:max-w-[560px]">
-            <dl className="flex flex-col gap-3">
-              {filasFijas.map((f) => (
-                <Fila key={f.etiqueta} {...f} />
-              ))}
-              <Fila etiqueta="Teléfono" valor={telefonoLegible(usuario.telefono)} />
-            </dl>
-          </SurfaceCard>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-3">
-            <BrandButton type="button" onClick={empezarEdicion} className="lg:w-auto lg:px-6">
-              Editar
-            </BrandButton>
-            {hrefCambiarContrasena ? (
-              <Link
-                href={hrefCambiarContrasena}
-                className={linkAsSecondaryButtonClass}
-              >
-                Cambiar contraseña
-              </Link>
+    <div className="p-6 lg:p-8">
+      <div className="flex flex-col gap-6 lg:max-w-xl">
+        {contrasenaActualizada ? (
+          <NoticeBanner variante="aviso" role="status">
+            Contraseña actualizada.
+          </NoticeBanner>
+        ) : null}
+        {editando ? (
+          <button
+            type="button"
+            onClick={cancelar}
+            className="hidden items-center gap-1 self-start text-sm text-slate hover:text-title lg:flex"
+          >
+            <span aria-hidden="true">‹</span> Perfil
+          </button>
+        ) : null}
+        <ScreenTitle>{editando ? "Editar perfil" : "Perfil"}</ScreenTitle>
+        {editando ? (
+          <form action={action} noValidate className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-4">
+            {estado.formError ? (
+              <NoticeBanner variante="error" ref={alertaRef} role="alert" tabIndex={-1} className="lg:col-span-2">
+                {estado.formError}
+              </NoticeBanner>
             ) : null}
-            <div className="text-center lg:ml-3">
+            <TextField
+              ref={nombreRef}
+              label="Nombre"
+              name="nombre"
+              autoComplete="given-name"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              error={estado.nameError}
+            />
+            <PhoneField
+              ref={prefijoRef}
+              value={telefono}
+              onChange={setTelefono}
+              error={estado.phoneError}
+            />
+            <div className="lg:col-span-2">{tarjetaFija}</div>
+            <div className="flex flex-col gap-4 lg:col-span-2 lg:flex-row lg:gap-3">
+              <BrandButton type="submit" disabled={pendiente} className="lg:w-auto lg:px-6">
+                {pendiente ? "Guardando…" : "Guardar"}
+              </BrandButton>
+              <BrandButton
+                type="button"
+                variant="secondary"
+                disabled={pendiente}
+                onClick={cancelar}
+                className="lg:w-auto lg:px-6"
+              >
+                Cancelar
+              </BrandButton>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className="flex size-18 shrink-0 items-center justify-center self-center rounded-full bg-brand-subtle text-lg font-semibold text-primary-deep lg:self-start"
+            >
+              {iniciales(usuario.nombrePila, usuario.apellido)}
+            </div>
+            <DataCard
+              filas={[
+                { etiqueta: "Nombre", valor: `${usuario.nombrePila} ${usuario.apellido}` },
+                ...filasFijas,
+                { etiqueta: "Teléfono", valor: telefonoLegible(usuario.telefono) },
+              ]}
+            />
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-3">
+              <BrandButton type="button" onClick={empezarEdicion} className="lg:w-auto lg:px-6">
+                Editar
+              </BrandButton>
+              {hrefCambiarContrasena ? (
+                <Link
+                  href={hrefCambiarContrasena}
+                  className={cn(brandButtonClass({ variant: "secondary" }), "lg:w-auto lg:px-6")}
+                >
+                  Cambiar contraseña
+                </Link>
+              ) : null}
               <LogoutButton />
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -55,13 +55,9 @@ export function LogoutButton() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setAbierto(true)}
-        className="text-sm font-medium text-danger"
-      >
+      <BrandButton variant="ghost" onClick={() => setAbierto(true)} className="lg:w-auto lg:px-6">
         Cerrar sesión
-      </button>
+      </BrandButton>
       {abierto ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6">
           <div

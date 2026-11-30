@@ -24,13 +24,6 @@ export const brandButtonClass = cva(
   },
 );
 
-// Enlace que en mobile se ve como texto y desde `lg` como el botón
-// `secondary` (perfil: «Cambiar contraseña»). Tailwind solo detecta clases
-// escritas completas, por eso van con el prefijo `lg:` a mano; el test de
-// brand-button las compara con la variante `secondary` para que no se desalineen.
-export const linkAsSecondaryButtonClass =
-  "text-center text-sm text-link underline underline-offset-2 lg:inline-flex lg:h-12 lg:items-center lg:justify-center lg:rounded-full lg:border lg:border-field lg:px-6 lg:font-medium lg:text-title lg:no-underline lg:hover:bg-line-subtle lg:active:bg-line";
-
 interface BrandButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof brandButtonClass> {}
