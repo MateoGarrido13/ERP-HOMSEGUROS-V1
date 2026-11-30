@@ -95,6 +95,6 @@
 }
 
 body {
-  background: var(--hom-color-stage);
+  background: #ffffff;
   color: var(--hom-color-title);
 }

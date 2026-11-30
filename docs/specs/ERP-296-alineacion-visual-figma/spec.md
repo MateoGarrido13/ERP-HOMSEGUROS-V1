@@ -168,7 +168,7 @@ Los íconos del menú (Pendientes, Perfil), el chevron, el ícono de volver y el
 | Campo vacío con error (Editar perfil) | Muestra «Nombre» como texto de relleno | Sin texto de relleno | Spec de perfil (ERP-7) |
 | Vuelta en Cambiar contraseña | Sin frame (SUP-3) | «‹ Perfil» en la barra superior (mobile) y en el texto de sección (escritorio); sin el botón «Volver al perfil» | Decisión de Yaco10, 2026-11-30 |
 | Cerrar sesión (disparador del perfil) | Botón fantasma verde | Botón fantasma rojo (`dangerGhost`, texto `#9e1f1f`, fondo `#fdecec` al pasar el mouse): es una acción que corta la sesión | Decisión de Yaco10, 2026-11-30 |
-| Fondo de la app | Blanco | Gris `#f5f5f5` (`bg-stage`), con las tarjetas blancas, como antes de esta spec | Sin cambios: pendiente de decidir si pasa a blanco |
+| Fondo de la app | Blanco | Blanco (`body`); las tarjetas siguen con borde | Sin diferencia (decidido el 2026-11-30) |
 | Badge de estado | Cinco estados: danger, warning, info, neutral y un verde (success, fondo `#ecf8f1`) | Los cuatro de la spec; el verde no se implementó porque ningún tipo de aviso ni origen de lead lo usa | PA-9 |
 | Área del teléfono (escritorio) | Tres cajas proporcionales | `w-20` y, desde `lg`, `w-16` para que el número entre en la columna de 276 px | T-15 |
 | Etiquetas del detalle de Pendientes | «Nombre y apellido», «Tipo de cobertura» | «Cliente», «N póliza», «Cobertura», «Tipo», «Fecha de importancia»; «Origen», «Ramo», «Últ. modificación», «Descripción» (los datos de ERP-17, en minúscula) | ERP-17 (PA-8) |
