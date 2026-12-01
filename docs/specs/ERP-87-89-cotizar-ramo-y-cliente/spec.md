@@ -6,9 +6,9 @@
 | **Épica** | Multicotizador (feature `F-multicotizador-auto`, ver `docs/specs/INDEX.md`) |
 | **CU origen** | CU-09 `docs/casos-de-uso/PAS/multicotizador/CU-09-Multicotizador_Elegir_Ramo.md` · CU-10 `docs/casos-de-uso/PAS/multicotizador/CU-10-Multicotizador_Seleccionar_o_Crear_Cliente.md` |
 | **Tipo** | Pantalla/UI · Datos/backend (migración de `asegurado`, lectura y chequeo de unicidad del documento dentro del PAS; la cotización en curso no persiste nada) |
-| **Estado** | Borrador |
+| **Estado** | Aprobada (2026-11-30, Yaco) |
 | **Autor** | Carril FRONT con IA |
-| **Revisor** | Revisión independiente de la migración hecha el 2026-11-30 por un revisor sin contexto previo: "apta con condiciones"; las condiciones C1 a C6 están incorporadas en 4.3. Falta la aprobación de Yaco |
+| **Revisor** | Revisión independiente de la migración el 2026-11-30 (revisor sin contexto previo): "apta con condiciones", condiciones C1 a C6 incorporadas en 4.3. Aprobada por Yaco el 2026-11-30; PA-11 confirmada con Mateo según informó Yaco. Se repite la revisión independiente sobre la migración escrita y antes de mergearla |
 | **Fecha** | 2026-11-27 (creada 2026-11-26) |
 
 ## 1. Contexto y objetivo
@@ -319,6 +319,8 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 - [x] SUP-8: Al elegir un cliente existente se traen email, teléfono y documento (el envío de la propuesta los necesita, CU-14); si falta alguno igual se puede seguir → *confirmado por: Yaco, 2026-11-27* (CU-10 SUP_2)
 - [x] SUP-9: El texto del estado vacío de "Elegí el cliente" ("No tenés clientes para elegir.") y los demás textos de pantalla de 4.2 (documento duplicado, cargando, errores de carga y de red, próximo paso) son finales → *confirmado por: Yaco, 2026-11-27, textos finales*
 - [x] SUP-10: Los mensajes de error de validación de la sección 4.2 son finales → *confirmado por: Yaco, 2026-11-27, textos finales*
+- [x] SUP-11: El motor de base es PostgreSQL 11 o posterior, de modo que `ADD COLUMN ... NOT NULL DEFAULT <constante>` es solo metadata y no reescribe la tabla → *verificado en `supabase/config.toml` (`major_version = 17`) para el entorno local; la versión de los entornos alojados se confirma al escribir el plan*
+- [x] SUP-12: El identificador del productor en `asegurado.id_productor` es el mismo `uuid` que `auth.uid()` de la sesión de Supabase Auth, por lo que la política `asegurado_select_propio` puede compararlos directamente → *verificado en `20261113023300_reconciliar_usuario_con_auth.sql` (`productor.id` y `asegurado.id_productor` pasan a `uuid` para compartirlo con Auth) y en el mismo patrón de `aviso_select_propio`*
 
 ## 10. Preguntas abiertas
 
@@ -332,7 +334,7 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 - [x] PA-8 (resuelta): el formulario con datos precargados del lead (CU-10 1c) no se implementa en este corte; queda para la US del lead; el caso 1c sigue fuera de alcance, como ya dice 4.2 → *decidió: Yaco, 2026-11-30*
 - [x] PA-9 (resuelta): la pantalla provisoria de "próximo paso" es un mensaje simple (nombre del cliente elegido y leyenda de que la carga del auto viene después), sin diseño propio en Figma; excepción explícita a "Figma primero"; se rediseña cuando exista CU-17 → *decidió: Yaco, 2026-11-26*
 - [x] PA-10 (resuelta): la localidad va en el cliente, no en la póliza. CU-10 2.1 pasa a decir "el ramo de su póliza y la localidad del cliente, o la cantidad de pólizas si tiene más de una"; ese ajuste del CU lo hace otra rama, no esta spec → *decidió: Yaco, 2026-11-26*
-- [x] PA-11 (resuelta): el documento (DNI o CUIT) es único por productor; dos productores pueden tener cargado el mismo documento como clientes distintos que no se ven entre sí. Se modifica CU-10 RN_2 (antes: único en la red) y desaparecen la función `SECURITY DEFINER`, el chequeo de otro productor y su pantalla → *decidió: Yaco, 2026-11-30; falta confirmarlo con el negocio y con Mateo*
+- [x] PA-11 (resuelta): el documento (DNI o CUIT) es único por productor; dos productores pueden tener cargado el mismo documento como clientes distintos que no se ven entre sí. Se modifica CU-10 RN_2 (antes: único en la red) y desaparecen la función `SECURITY DEFINER`, el chequeo de otro productor y su pantalla → *decidió: Yaco, 2026-11-30; confirmado con Mateo, según informó Yaco el 2026-11-30*
 
 ## 11. Historial de cambios
 
@@ -347,3 +349,4 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 | 2026-11-30 | Resueltos PA-8 (sin precarga desde lead en este corte) y el límite de tasa de PA-5 (10 chequeos por minuto por sesión). PA-5 (registro de chequeos) queda atado a PA-11; PA-11 sigue abierta | Cuestionario de preguntas abiertas con Yaco | |
 | 2026-11-30 | Resuelta PA-11: unicidad del documento por productor. Se retiran la función `SECURITY DEFINER`, el chequeo de otro productor, la pantalla de documento ajeno, CA-16 y CA-17; PA-5 deja de aplicar; se ajustan RN-7, CA-24, 4.3 y la sección 8. CU-10 RN_2, 5c y SUP_3 se ajustan en la misma rama. Figma pendiente | Decisión de Yaco tras revisar el modelo de datos | |
 | 2026-11-30 | Revisión independiente de la migración ("apta con condiciones"): se incorpora una política de lectura nueva con `auth.uid()` (la RLS actual usa `app.*` y no lee con Supabase Auth; 4.3.c y CA-25), normalización solo de DNI y CUIT con `CHECK` de formato, orden de `activa` sin `UPDATE`, auditoría de duplicados y pruebas ampliadas; se quita `documentoPerteneceAOtroProductor` del contrato. PA-7 resuelta | Revisor independiente y decisiones de Yaco | |
+| 2026-11-30 | **Aprobada por Yaco.** PA-11 confirmada con Mateo (según Yaco). Se agregan SUP-11 (PostgreSQL 11 o posterior) y SUP-12 (`id_productor` = `auth.uid()`), verificados en el repo. La revisión independiente de la migración se repite sobre la migración escrita y antes de mergearla | Cierre de la spec tras la revisión independiente | Yaco |
