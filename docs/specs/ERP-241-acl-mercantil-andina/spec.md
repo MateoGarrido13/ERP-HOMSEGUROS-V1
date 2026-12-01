@@ -6,10 +6,16 @@
 | **Épica** | Sin épica asignada en Jira (las cuatro son Historia/Tarea sueltas, labels `acl`, `edge-functions`, `mercantil`) |
 | **CU origen** | CU-17-AUT `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-17-AUT-Multicotizador_Cargar_Riesgo.md` · CU-18-AUT `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-18-AUT-Multicotizador_Comparar_Cotizaciones.md` |
 | **Tipo** | Integración |
-| **Estado** | Borrador |
+| **Estado** | Aprobada (2026-11-30, con excepción a la guía: ver «Riesgos aceptados») |
 | **Autor** | Agente BACKEND (IA), borrador de diseño para Mateo Garrido (asignado a ERP-241/242); puede aprovecharlo o descartarlo |
-| **Revisor** | Pendiente (no es el autor del prompt) |
+| **Revisor** | Yaco (aprobación del autor del pedido, sin segundo revisor; la excepción se ratifica con Mateo) |
 | **Fecha** | 2026-11-26 |
+
+> **TL;DR**
+> - **Decisiones:** ACL de Mercantil (solo Automotor) devuelve un elemento por plan (`estimado: false`); `POST /cotizar` deja de responder 501 y conecta solo Mercantil; contrato canónico con `estimado` obligatorio y array plano; errores por texto de catálogo; constantes del request fijas.
+> - **Riesgo ALTO:** credenciales de un tercero, contratos que consume el front y endpoint sin JWT. No se despliega a un entorno expuesto hasta ERP-300.
+> - **Supuestos aceptados abiertos:** SUP-4, SUP-14, SUP-15 y SUP-17 (valores propuestos; ver «Riesgos aceptados»).
+> - **Pendiente fuera de la spec:** ERP-300 (JWT), ERP-301 (credenciales versionadas), ERP-302 a ERP-305 (confirmaciones).
 
 > Fuentes de este borrador: criterios de aceptación leídos de Jira (ERP-241, 242, 243, 244, vía conector Atlassian el 2026-11-26), ADR-002, 004, 005, 006, 007, 008, 009, 010, 011, 012, 014, 015, el código de `supabase/functions/` en `origin/main@585052d` y los materiales de `front/src/lib/mercantil/` y `APIS/MercantilAndina/`. Donde Jira, ADR y código discrepan se **frenó y se registró** como pregunta abierta; no se decidió.
 
@@ -327,7 +333,7 @@ ERP-241 (ACL):
 - [ ] CA-9: `error` nunca contiene la URL base, un path del proveedor, el token, la clave de suscripción, usuario/contraseña ni DNI/patente/fecha de nacimiento (ADR-010).
 - [ ] CA-10: `toProveedorRequest` y `toCanonical` no están exportados y el archivo no importa ningún otro archivo de `acl/mappers/`.
 - [ ] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<CP>`), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
-- [ ] CA-12: `prima` = `desglose.total.premio` y `cobertura` desde `texto` (o `producto`) de cada plan; se devuelven todos los planes. `vigenciaDesde`/`vigenciaHasta` se completan al resolver PA-4 y la periodicidad de `prima` al cerrar PA-3 (criterio parcial).
+- [x] CA-12: `prima` = `desglose.total.premio` (premio mensual asumido, SUP-17, PA-3) y `cobertura` desde `texto` (o `producto`) de cada plan; se devuelven todos los planes. `vigenciaDesde` = `fecha_cotizacion` y `vigenciaHasta` = `vigenciaDesde` + 1 mes (PA-4).
 - [ ] CA-26 (decisión confirmada por: Yaco, 2026-11-26): sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
 - [ ] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
 
@@ -380,6 +386,24 @@ ERP-244 (variables):
 | CA-27 | (derivado de PA-11; no está en Jira) | — |
 | CA-28 | (derivado de PA-9; no está en Jira) | ADR-005, ADR-007 |
 
+## Riesgos aceptados
+
+Excepción a la regla 3 de `docs/guia-spec-driven.md` («con un supuesto sin resolver la spec no pasa a Aprobada») y a la regla 4 (revisor distinto del autor del prompt). Decisión de Yaco, 2026-11-30: la spec se aprueba para avanzar con el plan y la implementación porque el servicio no se despliega a un entorno expuesto por ahora (PA-9, ERP-300). Se ratifica con Mateo. Cada punto se implementa con el valor propuesto y se corrige si la confirmación lo contradice.
+
+| Punto | Valor propuesto | Qué cambia si estaba mal | Ticket |
+|---|---|---|---|
+| SUP-14 | primera localidad del CP | una línea del ACL | ERP-302 |
+| SUP-15 | `particular`→1, `comercial`→2 | una constante | ERP-302 |
+| SUP-17 | premio mensual; `periodo 1` = 1 mes | cálculo en `toCanonical` y rótulo en el front | ERP-302 |
+| SUP-3 (`iva: 5`) | constante fija | una constante | ERP-302 |
+| SUP-4 | comisión y bonificación 10, por variable de entorno | variable de entorno, sin código | ERP-303 |
+| PA-12 | pruebas en local y staging; producción a definir | configuración | ERP-304 |
+| PA-13 | error genérico «proveedor no disponible» | historia posterior | ERP-305 |
+| PA-8 | credenciales versionadas sin tocar | tarea de seguridad aparte | ERP-301 |
+| PA-9 | sin validación JWT | prerrequisito para exponer el servicio | ERP-300 |
+
+Condición: no se despliega a un entorno expuesto hasta cerrar ERP-300 y confirmar SUP-4, SUP-14, SUP-15 y SUP-17.
+
 ## 8. Decisiones descartadas
 
 | Alternativa | Por qué no |
@@ -398,12 +422,12 @@ ERP-244 (variables):
 
 Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 
-- [ ] SUP-1: Si `GET /vehiculos/v1/` devuelve varios resultados, se usa el primero (comportamiento del código actual, `prov_mercantil_andina.ts:148`); `q` se arma como «marca modelo». → *confirmado por: ___*
+- [x] SUP-1: Si `GET /vehiculos/v1/` devuelve varios resultados, se usa el primero (comportamiento del código actual, `prov_mercantil_andina.ts:148`); `q` se arma como «marca modelo». → *confirmado por: Yaco, 2026-11-30*
 - [x] SUP-2: El wire de Mercantil no informa moneda y se asume ARS (no hay campo en `cotizar-palio.json`). → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
-- [ ] SUP-3: Las constantes `periodo 1`, `cuotas 1`, `pago.tipo_pago "C"`, `ajuste_suma 0`, `iva 5`, `desglose true`, `rastreo 0` salen del README del front, del fixture y de `SUBSCRIPCIONES.md:37`; el significado de `iva: 5` no está documentado en el repo. → *confirmado por: ___*
+- [x] SUP-3: Las constantes `periodo 1`, `cuotas 1`, `pago.tipo_pago "C"`, `ajuste_suma 0`, `iva 5`, `desglose true`, `rastreo 0` salen del README del front, del fixture y de `SUBSCRIPCIONES.md:37`; el significado de `iva: 5` no está documentado en el repo (se consulta a Mercantil sin bloquear). Quedan fijas en el ACL, no configurables. → *confirmado por: Yaco, 2026-11-30*
 - [ ] SUP-4: Los defaults de comisión y bonificación (10) de Jira ERP-244 son los valores de negocio vigentes. Se mantiene 10 configurable por variable de entorno (decidido), pero sigue como supuesto a confirmar con negocio (CU-19, CU-20). → *confirmado por: ___ (negocio)*
 - [x] SUP-5: `expires_in` por defecto 3600 s si falta; renovación con una única promesa compartida por isolate y sin cachear fallos. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
-- [ ] SUP-6: El catálogo de textos de `error` de §4.4 es adecuado para mostrar al PAS (UX copy; CU-18 SUP_5 sobre cuánto del motivo se muestra). → *confirmado por: ___*
+- [x] SUP-6: El catálogo de textos de `error` de §4.4 es adecuado para mostrar al PAS (UX copy; CU-18 SUP_5 sobre cuánto del motivo se muestra). → *confirmado por: Yaco, 2026-11-30 (el UX copy fino se ajusta en el front)*
 - [x] SUP-7: `resultado` ausente o vacío se trata como falla del proveedor (un elemento de error). → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
 - [x] SUP-8: Los datos del conductor no se envían a Mercantil en `POST /cotizaciones/v2/auto` porque el request documentado no tiene campos para ellos. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
 - [x] SUP-9: Composición por request en el handler, con registry de CB y caché de token a nivel de módulo; el orquestador recibe pares `{ proveedorId, acl }` (o el ACL expone `proveedorId`) para identificar al proveedor que rechazó, en vez de `constructor.name`. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
@@ -413,23 +437,24 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 - [x] SUP-13: Con el CB en esqueleto (`isOpen()` siempre `false`, ADR-003/ADR-009) «Circuit Breaker por proveedor» en v1 significa solo registry por proveedor y logs estructurados. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
 - [ ] SUP-14: Si el CP devuelve varias localidades se toma la primera y se registra en el log; a confirmar con Mercantil que el primer resultado es el correcto (el ranking de `GET /generales/v1/localidades` no está documentado). → *confirmado por: ___ (Mercantil)*
 - [ ] SUP-15: El mapeo `uso`: `particular` → `1`, `comercial` → `2` sale del prompt 06 y no está verificado contra la guía de Mercantil (`APIS/MercantilAndina/Guía para la Conexión a las APIs de Mercantil Andina.pdf`). → *confirmado por: ___*
-- [ ] SUP-16: `ceroKm` y `sumaAsegurada` se aceptan en el canónico pero no se envían a Mercantil porque el request documentado no tiene campo para ellos; confirmar si el wire los admite o si se descartan. → *confirmado por: ___*
+- [x] SUP-16: `ceroKm` y `sumaAsegurada` se aceptan en el canónico pero no se envían a Mercantil porque el request documentado no tiene campo para ellos; se descartan en v1; queda por confirmar con Mercantil si el wire los admite. → *confirmado por: Yaco, 2026-11-30*
+- [ ] SUP-17: El premio de `desglose.total.premio` con `periodo 1`/`cuotas 1` es **mensual** y `periodo 1` equivale a 1 mes (base de `vigenciaHasta`, PA-3, PA-4). → *confirmado por: ___ (Mercantil)*
 
 ## 10. Preguntas abiertas
 
 - [x] PA-1: **Localidad.** Se agrega `codigoPostal` opcional a `SolicitudCotizacion`; el ACL resuelve la localidad con `GET /generales/v1/localidades?q=<CP>` y, si hay varias, toma la primera y lo registra en el log (verificación con Mercantil: SUP-14). → *respuesta / quién decide: Yaco, 2026-11-26*
 - [x] PA-2: **Datos del riesgo.** Se amplía el canónico con campos opcionales (`uso`, `gnc`, `ceroKm`, `sumaAsegurada`) para no romper el contrato del front; el mapeo `particular`→1 / `comercial`→2 se verifica en SUP-15 y el envío de 0 km y suma asegurada en SUP-16. → *respuesta / quién decide: Yaco, 2026-11-26*
-- [ ] PA-3: **Qué es `prima` y su periodicidad.** Resuelto: `prima` = `desglose.total.premio` (con impuestos). **Sigue abierto:** la periodicidad. CU-18 RN_6 pide precio «por mes»; con `cuotas: 1` y `periodo: 1` no se sabe qué período cubre el premio. → *respuesta / quién decide: ___ (prima resuelta por Yaco, 2026-11-26)*
-- [ ] PA-4: **Vigencias.** ¿`vigenciaDesde/Hasta` representan la vigencia de la póliza o de la oferta (caducidad, CU-18 SUP_6)? ¿Cuál es la unidad de `periodo` para calcular `vigenciaHasta`? ¿`fecha_cotizacion` es la fuente de `vigenciaDesde`? → *respuesta / quién decide: ___*
+- [x] PA-3: **Qué es `prima` y su periodicidad.** `prima` = `desglose.total.premio` (con impuestos). Se asume premio **mensual** (CU-18 RN_6), a confirmar con Mercantil (SUP-17). → *respuesta / quién decide: Yaco, 2026-11-26 (prima) y Yaco, 2026-11-30 (periodicidad)*
+- [x] PA-4: **Vigencias.** ¿`vigenciaDesde/Hasta` representan la vigencia de la póliza o de la oferta (caducidad, CU-18 SUP_6)? ¿Cuál es la unidad de `periodo` para calcular `vigenciaHasta`? ¿`fecha_cotizacion` es la fuente de `vigenciaDesde`? **Respuesta:** `vigenciaDesde` = `fecha_cotizacion`; `vigenciaHasta` = `vigenciaDesde` + 1 mes (`periodo 1` asumido mensual, SUP-17). → *respuesta / quién decide: Yaco, 2026-11-30*
 - [x] PA-5: **Cobertura.** El backend devuelve todos los planes; el filtrado por cobertura deseada y el nombre común (CU-18 RN_12) se resuelven en el front (ADR-015). → *respuesta / quién decide: Yaco, 2026-11-26*
-- [ ] PA-6: **Estados de tarjeta y errores del proveedor.** CU-18 distingue «No disponible», «Sin respuesta» y «No cotiza» (con motivo); `CotizacionCanonica` solo tiene `error?: string`. ¿Se agrega un código de estado al canónico (cambia un contrato estable, ADR-008)? ¿Cómo se trata `resultado[i].error` no vacío (¿`estimado`?, ¿se muestra su texto, CU-18 SUP_5?)? → *respuesta / quién decide: ___*
-- [ ] PA-7: **Nombres de variables.** Jira ERP-244 usa `MERCANTIL_SUBSCRIPTION_KEY` y no lista `client_id` ni `grant_type`; ADR-014 y el código usan `MERCANTIL_API_KEY` y `MERCANTIL_CLIENT_ID` (más `MERCANTIL_GRANT_TYPE`). ¿Se adopta el nombre de Jira y se agregan `MERCANTIL_CLIENT_ID`/`MERCANTIL_GRANT_TYPE` a ERP-244, y se actualiza ADR-014? → *respuesta / quién decide: ___*
+- [x] PA-6: **Estados de tarjeta y errores del proveedor.** CU-18 distingue «No disponible», «Sin respuesta» y «No cotiza» (con motivo); `CotizacionCanonica` solo tiene `error?: string`. ¿Se agrega un código de estado al canónico (cambia un contrato estable, ADR-008)? ¿Cómo se trata `resultado[i].error` no vacío (¿`estimado`?, ¿se muestra su texto, CU-18 SUP_5?)? **Respuesta:** v1 no cambia el contrato (ADR-008): los estados se distinguen solo por el texto del catálogo de `error`; `resultado[i].error` no vacío → elemento de error con texto fijo «proveedor no disponible» (sin pasar el texto de Mercantil, ADR-010). Un código de estado en el canónico queda para otra historia. → *respuesta / quién decide: Yaco, 2026-11-30*
+- [x] PA-7: **Nombres de variables.** Jira ERP-244 usa `MERCANTIL_SUBSCRIPTION_KEY` y no lista `client_id` ni `grant_type`; ADR-014 y el código usan `MERCANTIL_API_KEY` y `MERCANTIL_CLIENT_ID` (más `MERCANTIL_GRANT_TYPE`). ¿Se adopta el nombre de Jira y se agregan `MERCANTIL_CLIENT_ID`/`MERCANTIL_GRANT_TYPE` a ERP-244, y se actualiza ADR-014? **Respuesta:** sí: se adopta `MERCANTIL_SUBSCRIPTION_KEY`; se agregan `MERCANTIL_CLIENT_ID` y `MERCANTIL_GRANT_TYPE` a ERP-244 y se corrige ADR-014 (hoy `MERCANTIL_API_KEY`). → *respuesta / quién decide: Yaco, 2026-11-30*
 - [ ] PA-8: **Credenciales ya versionadas.** Se dejan tal cual por ahora y no se tocan: pendiente de seguridad abierto, ya comentado en Jira ERP-244. Falta ejecutar: copiarlas primero a un lugar seguro, definir la rotación con el titular y recién después sacarlas, como tarea aparte con Mateo. → *respuesta / quién decide: Yaco, 2026-11-26 (diferido; no resuelto)*
 - [x] PA-9: **Autenticación y CORS.** La validación del JWT del PAS (ADR-006) es prerrequisito para usar el servicio fuera de desarrollo y va como historia aparte, no en ERP-242; mientras tanto el endpoint queda solo para pruebas locales. El origen CORS sale de una variable de entorno (entra en ERP-242). → *respuesta / quién decide: Yaco, 2026-11-26*
 - [x] PA-10: **Mocks de las demás compañías.** Quedan fuera de alcance por ahora; la lista de ACLs de ERP-242 es solo Mercantil (difiere del texto de Jira ERP-242). La inclusión de La Segunda queda para esa historia posterior. → *respuesta / quién decide: Yaco, 2026-11-26*
 - [x] PA-11: **Token rechazado a mitad de camino.** El ACL reintenta una sola vez ante `401` invalidando el caché; `HttpClient` expone el status en el error. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
-- [ ] PA-12: **Entornos y titularidad.** ¿Qué entorno de Mercantil usa cada ambiente (local, staging, producción)? ¿A nombre de quién está la credencial y quién la rota? CU-17 registra que es una credencial única asociada a un PAS o administrativo. → *respuesta / quién decide: ___*
-- [ ] PA-13: **Póliza vigente (CU-17 6.a/6.b).** ¿Cómo informa Mercantil que no cotiza porque el vehículo tiene póliza vigente de otro PAS (código de error en `resultado[].error`, status HTTP)? Hace falta para el mensaje «El vehículo posee pólizas vigentes». → *respuesta / quién decide: ___*
+- [ ] PA-12 (parcial): **Entornos y titularidad.** ¿Qué entorno de Mercantil usa cada ambiente (local, staging, producción)? ¿A nombre de quién está la credencial y quién la rota? CU-17 registra que es una credencial única asociada a un PAS o administrativo. **Respuesta parcial:** local y staging usan el entorno de pruebas de Mercantil; producción a definir; titular y rotación pendientes con Mateo/negocio (ligado a PA-8, ERP-301). → *respuesta / quién decide: Yaco, 2026-11-30 (parcial)*
+- [x] PA-13: **Póliza vigente (CU-17 6.a/6.b).** ¿Cómo informa Mercantil que no cotiza porque el vehículo tiene póliza vigente de otro PAS (código de error en `resultado[].error`, status HTTP)? Hace falta para el mensaje «El vehículo posee pólizas vigentes». **Respuesta:** queda fuera de v1: se degrada a «proveedor no disponible»; el mensaje específico de CU-17 6.a/6.b va en una historia posterior cuando Mercantil documente el código. → *respuesta / quién decide: Yaco, 2026-11-30*
 - [x] PA-14: **Presupuesto de 4 s.** Se acepta el timeout global (ADR-009) y se mide antes de ajustar. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
 
 ## 11. Historial de cambios
@@ -440,3 +465,6 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 | 2026-11-26 | Se aplican decisiones del usuario: PA-1, PA-2, PA-5, PA-9, PA-10, PA-11, PA-14 y SUP-2, 5, 7, 8, 9, 10, 11, 12, 13 resueltos; PA-3 resuelto en parte (`prima` = `premio`; periodicidad abierta); PA-8 diferido; SUP-4 se mantiene como supuesto con valor configurable. Nuevos SUP-14, SUP-15 y SUP-16. | Revisión del usuario | |
 | 2026-11-26 | Correcciones por contradicción: §2/§3/§4.1 y RN-1 (ERP-242 conecta solo Mercantil; se quitan los mocks), CA-15 y CA-16 reescritos, CA-25 acotado a lo nuevo, CA-26 a CA-28 nuevos, RN-11 nueva, fila «Solicitud AU sin `codigoPostal`» en §6; el límite de «no reintentar token» se reemplaza por reintento único. Discrepancia con Jira ERP-242 anotada en §2 y en la trazabilidad (CA-15); ADR-007/ADR-008 deben actualizarse para los campos opcionales nuevos. | Coherencia con las decisiones | |
 | 2026-11-26 | Se confirma que una solicitud AU sin `codigoPostal` devuelve un elemento de error «falta el código postal» sin llamar al proveedor (CA-26, §6); se descarta en §8 hacerlo obligatorio en el handler. | Confirmación del usuario | |
+| 2026-11-30 | Se cierran SUP-1, SUP-3, SUP-6, SUP-16 y PA-3, PA-4, PA-6, PA-7 (decisiones del usuario). Nuevo SUP-17 (periodicidad/unidad de `periodo`). Siguen abiertos: SUP-4, SUP-14, SUP-15, SUP-17, PA-8, PA-12, PA-13. | Cierre de abiertos | |
+| 2026-11-30 | SUP-3 cerrado (constantes fijas). PA-13 cerrado (fuera de v1). PA-12 parcial. SUP-4, SUP-14, SUP-15 y SUP-17 siguen como supuestos abiertos. CA-12 completo. Tareas creadas: ERP-300 (JWT del PAS), ERP-301 (credenciales versionadas). | Cierre de abiertos | |
+| 2026-11-30 | Spec aprobada con excepción a la guía (supuestos abiertos aceptados, revisor sin segundo integrante); se agrega TL;DR y «Riesgos aceptados»; tickets ERP-300 a ERP-305. | Avanzar con plan e implementación | #17 |
