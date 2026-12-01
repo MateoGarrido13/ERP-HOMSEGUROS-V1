@@ -30,7 +30,7 @@ Primero los datos, porque la migración es lo más riesgoso y lo único difícil
 - [ ] **Consistencia con Figma confirmada** (sección 3.1 y 3.2): antes de ejecutar cada rebanada de front, los frames de sus tareas existen y coinciden con la spec. Hecho el 2026-12-01 con los frames nuevos; repetir si el diseño cambió después de esa fecha.
 - [ ] Leer la guía de Next en `front/node_modules/next/dist/docs/` antes de escribir las rutas (CLAUDE.md).
 - [ ] Spec de layout de escritorio (`ERP-sin-clave-layout-escritorio`) mergeada: se usa su punto de corte de 1024 px y el `app-shell`.
-- [ ] SUP-11 (PostgreSQL 11 o posterior) y SUP-12 (`id_productor` = `auth.uid()`) ya verificados en la spec; reconfirmar SUP-11 contra la versión del proyecto antes de aplicar.
+- [ ] SUP-11 (PostgreSQL 11 o posterior) y SUP-12 (`id_productor` = `auth.uid()`) ya verificados en la spec; reconfirmar SUP-11 contra la versión del proyecto antes de aplicar. SUP-13: `security_invoker` en la vista requiere PostgreSQL 15 o posterior; confirmar la versión de los entornos alojados antes de aplicar.
 
 ## 3. Rebanadas (PRs)
 
@@ -38,7 +38,8 @@ Primero los datos, porque la migración es lo más riesgoso y lo único difícil
 
 | # | Rama | Tareas | Verificación | Depende de | Crítica (ítem) |
 |---|---|---|---|---|---|
-| 1 | `erp-89-migracion-asegurado` | T-1, T-2 | Prueba SQL en `supabase/tests/` sobre copia con datos; auditoría de duplicados en cada entorno; revisión independiente de la migración escrita | — | **sí** (1 datos, 2 permisos) |
+| 1a | `erp-89-migracion-asegurado` | T-1 | Revisión independiente de la migración escrita; auditoría de duplicados y de formato en cada entorno; la prueba de la 1b se corre sobre esta migración | — | **sí** (1 datos, 2 permisos) |
+| 1b | `erp-89-pruebas-asegurado` | T-2 | Las pruebas SQL de `supabase/tests/` pasan en los cuatro escenarios (normal, limpia, duplicados, formato) y no dejan nada aplicado | 1a | no (solo pruebas) |
 | 2 | `erp-87-cotizar-ramo` | T-3, T-4, T-5 | `lint`, `typecheck`, `build`, tests de validaciones y estado; recorrido manual de CA-1 a CA-5, CA-19 a CA-21 | — | no |
 | 3 | `erp-89-cliente-existente` | T-6, T-7 | Tests de `ClientesRepo` de ejemplo; recorrido de CA-11 a CA-14, CA-22, CA-23 | 2 | no |
 | 4 | `erp-89-cliente-nuevo` | T-8, T-9, T-10 | Tests de validaciones y de chequeo; recorrido de CA-6 a CA-10, CA-15, CA-18; con la 1 aplicada, contra la base real | 3 y 1 (para la implementación real) | no |
@@ -92,7 +93,7 @@ Diferencias aceptadas ya documentadas en la spec: el diseño muestra el menú co
 Notas de orden:
 - 1 y 2 tocan archivos distintos y pueden ir en paralelo (criterio de paralelizar specs).
 - Si una rebanada pasa de ~400 líneas, se parte (la 4 es la candidata: formulario y chequeo en dos PR).
-- La rebanada 1 va sola en su PR para que la revisión de migraciones la tome aislada.
+- La rebanada 1 se parte en 1a (la migración, sola en su PR para que la revisión de migraciones la tome aislada) y 1b (las pruebas SQL, apilada sobre la 1a). No se mergea la 1b antes que la 1a.
 
 ## 4. Tareas
 
@@ -100,15 +101,15 @@ Notas de orden:
 
 ### Fase 1 – Datos (rebanada 1)
 
-- [ ] **T-1 – Escribir la migración de `asegurado`**
-  - **Qué:** columnas `telefono`, `comentarios`, `activa` (con el truco `DEFAULT TRUE` → `SET DEFAULT FALSE`) y `localidad`; normalización de `numero_documento` (DNI y CUIT solo dígitos; demás tipos `btrim` y mayúsculas) solo en las filas que cambian; respaldo previo si hay formato mixto; auditoría de duplicados con `RAISE EXCEPTION` que lista ids; `CHECK` de formato `NOT VALID` y luego validado; `UNIQUE (id_productor, tipo_documento_sigla, numero_documento)`; política `asegurado_select_propio` con `(SELECT auth.uid()) = id_productor`, `REVOKE ALL` a `anon` y `authenticated` y `GRANT SELECT` a `authenticated`. Una sola transacción, orden y reversibilidad como en 4.3.b.3. Antes de aplicar: correr la auditoría de duplicados (solo lectura) en cada entorno.
-  - **Archivos:** `supabase/migrations/<timestamp>_asegurado_cotizar.sql` (nuevo), `docs/sql/schema/schema.sql` (modificar)
+- [x] **T-1 – Escribir la migración de `asegurado`**
+  - **Qué:** columnas `telefono`, `comentarios`, `activa` (con el truco `DEFAULT TRUE` → `SET DEFAULT FALSE`) y `localidad`; normalización de `numero_documento` (DNI y CUIT solo dígitos; demás tipos `btrim` y mayúsculas) solo en las filas que cambian; auditoría de duplicados con `RAISE EXCEPTION` que lista ids; `CHECK` de formato `NOT VALID` y luego validado; `UNIQUE (id_productor, tipo_documento_sigla, numero_documento)`; política `asegurado_select_propio` con `(SELECT auth.uid()) = id_productor`, `REVOKE ALL` a `anon` y `authenticated` y `GRANT SELECT` a `authenticated`; la vista `cliente` pasa a `security_invoker` y sin permisos para `anon`. Una sola transacción, orden y reversibilidad como en 4.3.b.3. Antes de aplicar: correr la auditoría de duplicados (solo lectura) en cada entorno.
+  - **Archivos:** `supabase/migrations/<timestamp>_asegurado_cotizar.sql` (nuevo); `schema.sql` no se toca (las migraciones son la fuente de verdad, spec 11)
   - **Depende de:** —
   - **Cubre:** CA-24, CA-25
   - **Verificación:** la migración corre limpia sobre una copia con datos de formato mixto y falla (sin cambios) si hay duplicados; `updated_at` de las filas sin cambios no se altera.
 
 - [ ] **T-2 – Pruebas SQL de aislamiento y unicidad**
-  - **Qué:** con el patrón de `perfil_rls.sql`: el productor A lee sus clientes y no los de B; `anon` no lee nada; dos productores cargan el mismo documento sin conflicto; segundo alta del mismo documento en el mismo productor falla; el `CHECK` rechaza "30.123.456" y DNI/CUIT de longitud incorrecta; `PASAPORTE` alfanumérico no se altera; sin cruce vía `avisos_del_productor()`.
+  - **Qué:** con el patrón de `perfil_rls.sql`: el productor A lee sus clientes y no los de B; `anon` no lee nada; dos productores cargan el mismo documento sin conflicto; segundo alta del mismo documento en el mismo productor falla; el `CHECK` rechaza "30.123.456" y DNI/CUIT de longitud incorrecta; un `PASAPORTE` alfanumérico no se convierte a dígitos y se normaliza a mayúsculas sin espacios de borde; el PAS B ve solo su aviso por `avisos_del_productor()`; la vista `cliente` no cruza y `anon` no la lee; el aborto por formato inválido no deja cambios. Limitaciones: dobles espacios internos en tipos no numéricos no se deduplican y LE/LC con puntos no se normalizan.
   - **Archivos:** `supabase/tests/asegurado_cotizar_rls.sql` (nuevo)
   - **Depende de:** T-1
   - **Cubre:** CA-24, CA-25
@@ -211,7 +212,7 @@ Notas de orden:
 
 | Riesgo | Mitigación / cómo detectarlo |
 |---|---|
-| La normalización del documento es irreversible y podría chocar con datos existentes | Auditoría de duplicados de solo lectura en cada entorno antes de aplicar; respaldo en tabla temporal si hay formato mixto; probar sobre copia con datos |
+| La normalización del documento es irreversible y podría chocar con datos existentes | Auditoría de duplicados de solo lectura en cada entorno antes de aplicar; si alguna vez corre sobre datos reales, volcado previo de `asegurado`; probar sobre copia con datos |
 | `CREATE UNIQUE INDEX` sin `CONCURRENTLY` bloquea escrituras un momento | Aceptado en la spec (escrituras solo de admin, tabla chica); se aplica fuera de horario |
 | Política de lectura nueva mal acotada deja ver clientes de otro productor | Pruebas SQL de T-2 y segunda revisión independiente sobre la migración escrita |
 | Carrera: dos altas simultáneas del mismo documento en un PAS | La base rechaza la segunda; el error de unicidad se trata como "Ya tenés un cliente con este documento" (CA-15) |
@@ -236,4 +237,7 @@ Notas de orden:
 |---|---|---|
 | 2026-12-01 | — | Plan redactado como borrador a partir de la spec aprobada |
 | 2026-12-01 | — | Se agrega el mapa de frames por tarea (3.1) y los huecos de Figma (3.2), tras verificar el archivo con el MCP de Figma. Los frames obsoletos de "Documento de otro productor" ya no existen |
+| 2026-12-01 | T-1 | Se quita `docs/sql/schema/schema.sql` de la tarea: no se actualiza, las migraciones son la fuente de verdad (decisión de Yaco). Spec ajustada en el mismo PR |
+| 2026-12-01 | T-1, T-2 | Correcciones de la revisión independiente: auditoría de formato antes del `CHECK`, comentario de locks corregido, `NOTICE` con conteo de DNI/CUIT raros, prueba con `\i` en un solo archivo (cliente efímero con el repo montado), aborto exigido con la variable `ERROR` de psql (duplicados y formato), sesión de B en `avisos_del_productor()`, SUP-13. Nota: tras el `REVOKE`, `authenticated` solo tiene `SELECT` sobre `asegurado`; el backend futuro no debe escribir `asegurado` como `authenticated` (CU-14 es un cambio de permisos aparte). T-1 hecha; las pruebas (T-2) van en la rebanada 1b y pasaron en normal, `limpia`, `duplicados` y `formato` |
+| 2026-12-01 | 1 | La rebanada 1 se parte en dos PR por tamaño (decisión de Yaco): 1a con la migración (T-1) y 1b con las pruebas SQL (T-2), apilada sobre la 1a. El PR 1b se abre junto con el 1a para que quien revise la migración pueda correr las pruebas |
 | 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI se escribe en la spec (sección 6, casos borde) en el mismo PR. También se agrega la flecha del desplegable a los 4 frames de tipo sin elegir. Confirmados por Yaco: avisos como recuadro fijo (no Toast) y foco con el estilo del sistema |
