@@ -227,6 +227,7 @@ ClientesRepo
 |---|---|
 | Lista de clientes vacía | Estado vacío con botón "Nuevo cliente" que lleva al formulario (CU-10 2.1a) |
 | Datos inválidos | Se marca cada campo, se conserva lo escrito y no se avanza (CU-10 5a) |
+| Tipo de documento sin elegir al tocar "Cotizar ahora" | Se marca "Tipo de documento" con "Elegí el tipo de documento" y no se avanza. Mientras no haya tipo elegido no se muestran nombre y apellido ni razón social (dependen del tipo); aparecen al elegirlo. Frames de Figma: ver plan 3.1 (decisión de Yaco, 2026-12-01) |
 | Cambio de tipo de documento con datos escritos | DNI ↔ CUIT cambia entre nombre y apellido y razón social; se conserva el resto (los campos que desaparecen se descartan) y se revalida el número según el nuevo tipo |
 | Documento ya cargado en el mismo PAS (también `activa=false`) | Aviso con el cliente coincidente; "Usar este cliente" o "Corregir documento"; no se crea otro registro (CU-10 5b) |
 | Falla de la consulta de unicidad o de la lista | No se avanza; mensaje de error genérico con opción de reintentar; nunca se asume que el documento está libre |
@@ -356,3 +357,4 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 | 2026-12-01 | `CHECK` de formato endurecido: los tipos distintos de DNI y CUIT exigen número no vacío, recortado y en mayúsculas (4.3.b.2) | Revisión de la migración: `ELSE TRUE` dejaba pasar vacío, espacios y minúsculas | |
 | 2026-12-01 | Corrección de 4.3.c: la vista `cliente` sí abría cruce entre productores (era de `postgres` sin `security_invoker`, con permisos para `anon` y `authenticated`). La migración la pasa a `security_invoker` y le quita los permisos a `anon` | Hallazgo al probar la migración; aprobado por Yaco | |
 | 2026-12-01 | Revisión independiente de la migración escrita: auditoría previa del formato antes del `CHECK`; locks corregidos (una sola transacción retiene `ACCESS EXCLUSIVE` hasta el commit); `NOTICE` con el conteo de DNI/CUIT con caracteres raros; pruebas con `\i` y aborto verificado; se agrega SUP-13 (`security_invoker` requiere PostgreSQL 15 o posterior; sin confirmar en lo alojado); se corrige la frase de PASAPORTE y se anotan limitaciones (4.3.b.3) | Revisión independiente | |
+| 2026-12-01 | Se agrega a la sección 6 el caso "Tipo de documento sin elegir al tocar Cotizar ahora": se marca el campo y no se muestran nombre y apellido ni razón social hasta elegir el tipo. Sin cambios en los CA ni en el diseño de datos | Decisión de Yaco al revisar los frames de Figma nuevos | |
