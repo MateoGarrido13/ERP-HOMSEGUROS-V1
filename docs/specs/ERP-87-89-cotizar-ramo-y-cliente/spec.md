@@ -8,7 +8,7 @@
 | **Tipo** | Pantalla/UI · Datos/backend (migración de `asegurado`, lectura y chequeo de unicidad del documento dentro del PAS; la cotización en curso no persiste nada) |
 | **Estado** | Borrador |
 | **Autor** | Carril FRONT con IA |
-| **Revisor** | Pendiente (revisión independiente obligatoria: la migración de la sección 4.3 cambia una tabla con datos y agrega una restricción única) |
+| **Revisor** | Revisión independiente de la migración hecha el 2026-11-30 por un revisor sin contexto previo: "apta con condiciones"; las condiciones C1 a C6 están incorporadas en 4.3. Falta la aprobación de Yaco |
 | **Fecha** | 2026-11-27 (creada 2026-11-26) |
 
 ## 1. Contexto y objetivo
@@ -152,11 +152,11 @@ La cotización en curso no persiste nada. Lo que sí hace falta es leer clientes
 | `poliza` | `id_asegurado`, `tipo` (HO, AU, CO, CC), `vigente`, vigencia | Da el ramo y la cantidad de pólizas del cliente. |
 | Cotización en curso | ramo, cliente (existente por `id` o datos del nuevo), tipo y número de documento | Solo en memoria del navegador (SUP-3). No es una entidad de base. |
 
-Permisos actuales (RLS): `asegurado_select` deja a un productor leer solo sus asegurados (`id_productor = current_productor_id()`) y al administrador todo; `asegurado_escritura` es solo del administrador. La lista "Elegí el cliente" y el chequeo "mismo PAS" funcionan con esa lectura. La unicidad por productor se resuelve con la misma RLS: no hace falta leer clientes de otro productor ni una función con permisos elevados.
+Permisos actuales (RLS): `asegurado_select` usa `sesion_es_productor() AND id_productor = current_productor_id()`, que leen las variables `app.acceso` y `app.productor_id` (`SET LOCAL app.*`), **no** `auth.uid()`; `asegurado_escritura` es solo del administrador. Con una sesión de Supabase Auth (la que usa el front) esa política no devuelve filas, igual que ya se documenta para `aviso_lead` (`20261125120000_aviso_lead.sql`). Por eso la lista "Elegí el cliente" y el chequeo "mismo PAS" **necesitan una política de lectura nueva** (4.3.c). La unicidad por productor se resuelve con esa misma lectura acotada: no hace falta leer clientes de otro productor ni una función con permisos elevados.
 
-> **MIGRACIÓN: DISEÑO A REVISAR. Riesgo alto (datos: cambio de esquema sobre una tabla con datos y nueva restricción única; sin cambios de permisos). Requiere revisión independiente obligatoria antes de aprobar esta spec y antes de mergear la migración. Esta spec no escribe la migración.**
+> **MIGRACIÓN: DISEÑO REVISADO. Riesgo alto (datos: cambio de esquema sobre una tabla con datos y nueva restricción única; permisos: una política nueva de solo lectura para el rol autenticado). Revisión independiente hecha el 2026-11-30 ("apta con condiciones", incorporadas abajo); se repite sobre la migración escrita y antes de mergearla. Esta spec no escribe la migración.**
 >
-> **a) Columnas nuevas en `asegurado`** (tipos y defaults confirmados por Yaco 2026-11-27 salvo lo que siga abierto en PA-7; la revisión independiente los valida):
+> **a) Columnas nuevas en `asegurado`** (tipos y defaults confirmados por Yaco 2026-11-27; revisión independiente hecha el 2026-11-30):
 >
 > | Columna | Tipo | Nulabilidad / default | Backfill de filas existentes |
 > |---|---|---|---|
@@ -165,22 +165,22 @@ Permisos actuales (RLS): `asegurado_select` deja a un productor leer solo sus as
 > | `activa` | `BOOLEAN` | NOT NULL, default `FALSE` (un cliente nuevo se persiste con `activa=false`, CU-14; pasa a `true` al registrar la póliza, CU-16) | `TRUE` para las filas existentes, que ya están en la cartera (PA-2, confirmado por Yaco 2026-11-27) |
 > | `localidad` | `VARCHAR(255)` | NULL; localidad **del cliente**, no de la póliza (decisión 2026-11-26) | queda NULL. Un cliente nuevo queda sin localidad; se completa en otra instancia (por ejemplo al cargar el riesgo con el código postal) |
 >
-> Se agregan con `ALTER TABLE ... ADD COLUMN`, sin reescribir filas salvo por el default de `activa`. Actualizar también `docs/sql/schema/schema.sql`, que duplica el esquema.
+> Se agregan con `ALTER TABLE ... ADD COLUMN`. `activa` se agrega con `ADD COLUMN activa BOOLEAN NOT NULL DEFAULT TRUE` y después `ALTER COLUMN activa SET DEFAULT FALSE`: ambos pasos son solo metadata (PostgreSQL 11 o posterior; a confirmar con la versión del proyecto), no reescriben filas y no hace falta un `UPDATE` que cambie `updated_at` de todas las filas por el trigger `trg_asegurado_updated_at`. Actualizar también `docs/sql/schema/schema.sql`, que duplica el esquema.
 >
 > **b) Unicidad del documento por productor** (decisión de Yaco, 2026-11-30, PA-11). `UNIQUE (id_productor, tipo_documento_sigla, numero_documento)` en base, **más** el chequeo en pantalla contra los clientes del propio PAS (la restricción sola no avisa antes de cotizar). Dos productores pueden tener cargado el mismo documento: son filas distintas y no se ven. Puntos a revisar:
 > 1. **Datos existentes que podrían violarla.** Antes de crear la restricción, correr en cada entorno una auditoría de duplicados (`GROUP BY id_productor, tipo_documento_sigla, numero_documento HAVING count(*) > 1`). Si hay duplicados, la migración aborta y se resuelven a mano; nunca se borran ni se fusionan automáticamente. Revisar `supabase/seed.sql` y cualquier dato de ejemplo o de prueba (a la fecha `seed.sql` no inserta asegurados, pero otros entornos o fixtures pueden tenerlos).
-> 2. **Normalización.** El número se guarda y compara solo con dígitos (sin puntos, guiones ni espacios) para que el formato no evada la restricción. El backfill normaliza las filas existentes antes de crear el índice y puede generar duplicados nuevos, por eso la auditoría va después de normalizar. Opcional: `CHECK` de longitud para DNI (7 u 8) y CUIT (11); el selector ofrece solo esos dos tipos (PA-1).
-> 3. **Orden:** columnas nuevas, normalización, auditoría de duplicados (aborta si hay), restricción única, función. Una sola transacción; reversible con `DROP CONSTRAINT` y `DROP COLUMN`; probar sobre una copia con datos antes de aplicar.
+> 2. **Normalización (solo DNI y CUIT).** Decisión de Yaco, 2026-11-30. `DNI` y `CUIT` se guardan y comparan solo con dígitos (sin puntos, guiones ni espacios). Los demás tipos del catálogo (`PASAPORTE`, `CI`, `LE`, `LC`, `CUIL`, `CDI`) no se pasan a dígitos, porque el pasaporte es alfanumérico: solo se recortan (`btrim`) y pasan a mayúsculas. Un `CHECK` de formato en base lo hace cumplir también para altas por otro camino: DNI `^\d{7,8}$` y CUIT `^\d{11}$`; se crea `NOT VALID` y se valida después de normalizar. El `UPDATE` de normalización toca solo las filas que cambian (`WHERE numero_documento <> normalizado`) para no alterar `updated_at` de las demás. Límite conocido: dentro de un productor, un DNI y un CUIT son filas distintas aunque pertenezcan a la misma persona, y los tipos distintos de DNI/CUIT no se deduplican entre sí. La normalización de filas existentes es **irreversible** (los `DROP` no restauran el formato original): si hay filas con formato mixto, se respaldan antes en una tabla temporal. A la fecha `asegurado` no tenía filas al reconciliar con Auth (`20261113023300`), por lo que el riesgo puede ser teórico en entornos nuevos y real en los que tengan datos cargados después.
+> 3. **Orden:** columnas nuevas, normalización de las filas que cambian, auditoría de duplicados por (`id_productor`, tipo, número normalizado) con un `DO $$ ... RAISE EXCEPTION` que lista los ids en conflicto (la misma consulta se corre antes, solo lectura, en cada entorno), `CHECK` de formato, restricción única y política de lectura (c). Una sola transacción; reversible con `DROP CONSTRAINT`, `DROP POLICY` y `DROP COLUMN` (salvo la normalización, ver punto 2); probar sobre una copia con datos antes de aplicar. Resolver duplicados es siempre manual: `poliza.id_asegurado` y `aviso.id_asegurado` apuntan a `asegurado(id)`, así que fusionar implica reapuntar claves. Locks: `ADD COLUMN` toma `ACCESS EXCLUSIVE` un instante y `CREATE UNIQUE INDEX` sin `CONCURRENTLY` toma `SHARE` y bloquea escrituras mientras se construye (`CONCURRENTLY` no entra en una transacción); con escrituras solo de admin y tabla chica es aceptable, y queda dicho.
 > 4. **Otras tablas:** `aviso`, `lead` y `poliza` referencian `asegurado(id)`; la migración no cambia ids.
 >
-> **c) RLS.** `asegurado_select` y `asegurado_escritura` no cambian en esta spec; las columnas nuevas quedan cubiertas por la política de lectura existente. El permiso para que el PAS inserte clientes al enviar la propuesta (CU-14) es un cambio de permisos y va en su propia spec.
+> **c) RLS (cambio de permisos, acotado).** `asegurado_select` y `asegurado_escritura` no se modifican. Se **agrega** una política de lectura para el rol autenticado de Supabase Auth, con el mismo patrón que `aviso_select_propio`: `asegurado_select_propio ON asegurado FOR SELECT TO authenticated USING ((SELECT auth.uid()) = id_productor)` (decisión de Yaco, 2026-11-30). Se hace `REVOKE ALL ON asegurado FROM anon, authenticated` y `GRANT SELECT ON asegurado TO authenticated`, de modo que el PAS lee solo sus filas y no escribe, y `anon` no lee nada. `asegurado` tiene `FORCE ROW LEVEL SECURITY`, así que la vista `cliente` y `avisos_del_productor()` no abren cruce entre productores. El permiso para que el PAS inserte clientes al enviar la propuesta (CU-14) es otro cambio de permisos y va en su propia spec.
 >
 > **d) Sin función de chequeo de otro productor.** Al ser la unicidad por productor no se necesita una función `SECURITY DEFINER` ni consultar filas de otros productores: alcanza la RLS actual (ver sección 8). El documento se guarda normalizado (solo dígitos), de modo que si más adelante hace falta reconocer a la misma persona entre productores (por ejemplo con una tabla `persona`) se puede agrupar por documento sin rehacer los datos.
 >
 > **Riesgos a evaluar en la revisión:**
 > 1. Aislamiento: dos productores pueden cargar el mismo documento y la RLS no debe dejar que uno lea la fila del otro.
 > 2. Carrera dentro del mismo productor: dos altas simultáneas del mismo documento; el segundo recibe un error de unicidad que se trata como "Ya tenés un cliente con este documento" (CA-15).
-> 3. Pruebas: tests de RLS con dos productores en `supabase/tests/` (el productor B no obtiene filas del A y puede cargar el mismo documento sin conflicto) y test de la restricción (un segundo alta con el mismo documento y el mismo productor falla).
+> 3. Pruebas en `supabase/tests/` (patrón de `perfil_rls.sql`): con la política nueva, el productor A lee sus clientes y no los de B; `anon` no lee nada; dos productores pueden cargar el mismo documento sin conflicto y un segundo alta del mismo documento en el mismo productor falla; el `CHECK` rechaza "30.123.456" y los DNI y CUIT de longitud incorrecta; `PASAPORTE` alfanumérico no se altera; y no hay cruce a través de `avisos_del_productor()`.
 >
 > **Alternativas evaluadas:** ver sección 8.
 
@@ -197,10 +197,9 @@ ClientesRepo
     ClienteResumen: { id, nombre, ramo?: "HO"|"AU"|"CO"|"CC", localidad?: string /* de asegurado.localidad */, cantidadPolizas: number }
   obtenerCliente(id): ClienteDetalle   // email, teléfono y documento (SUP-8)
   buscarPorDocumentoEnMiCartera(tipo, numero): ClienteResumen | null
-  documentoPerteneceAOtroProductor(tipo, numero): boolean   // solo existe/no existe
 ```
 
-- Autenticación y permisos: solo sesión con rol PAS (productor). El rol de red no ve la pestaña y es redirigido (RN-1). Toda lectura queda acotada al productor de la sesión por RLS; el único cruce entre productores es el booleano de 4.3 (y la restricción única, que solo falla sin revelar datos).
+- Autenticación y permisos: solo sesión con rol PAS (productor). El rol de red no ve la pestaña y es redirigido (RN-1). Toda lectura queda acotada al productor de la sesión por RLS con `auth.uid()` (4.3.c); no hay cruce entre productores. La restricción única solo falla dentro del mismo productor.
 - Errores: si falla la consulta de unicidad no se asume "no existe": no se avanza y se informa el error con opción de reintentar (sección 6). No se expone el detalle técnico al usuario (ADR-010).
 - Sin servicios externos: este flujo no consulta a ninguna compañía (CU-09 postcondición 2).
 
@@ -263,7 +262,8 @@ ClientesRepo
 - [ ] CA-21: A 390 px las pantallas se ven en columna única con la barra inferior, y desde 1024 px con el menú lateral, como los frames mobile y de escritorio de la sección 4.2; ninguna pantalla scrollea en horizontal a 390, 768, 1024 y 1440 px. *(Spec de layout de escritorio; regla de mobile y escritorio)*
 - [ ] CA-22: El cliente preseleccionado muestra nombre y apellido, documento, email y teléfono, sin la pregunta inicial; "Confirmar cliente" lo asocia a la cotización y "Elegir otro cliente" muestra la pregunta. *(CU-10 1b)*
 - [ ] CA-23: Al terminar CU-10 (cliente nuevo válido, cliente existente elegido o cliente preseleccionado confirmado) el PAS ve la pantalla provisoria de "próximo paso" con el cliente elegido y el aviso de que la carga del auto viene después; "Volver" regresa a "Datos del asegurado" sin crear nada. *(CU-10 pasos 6 y 7, postcondiciones 1 y 5; decisión 2026-11-26)*
-- [ ] CA-24: Tras la migración, `asegurado` tiene `telefono`, `comentarios`, `activa` y `localidad`, y la base rechaza un segundo `asegurado` con el mismo (`tipo_documento_sigla`, `numero_documento`) dentro del mismo productor (otro productor sí puede cargar el mismo documento); las filas existentes siguen leyéndose igual y ninguna se perdió. *(CU-10 RN_2; sección 4.3)*
+- [ ] CA-24: Tras la migración, `asegurado` tiene `telefono`, `comentarios`, `activa` y `localidad`, y la base rechaza un segundo `asegurado` con el mismo (`tipo_documento_sigla`, `numero_documento`) dentro del mismo productor (otro productor sí puede cargar el mismo documento); un `CHECK` de formato rechaza un DNI o CUIT con puntos, guiones o longitud incorrecta; las filas existentes se leen con la política nueva y ninguna se perdió. *(CU-10 RN_2; sección 4.3)*
+- [ ] CA-25: Con una sesión de Supabase Auth, un PAS lee los clientes de su propio productor y ninguno de otro productor, y una sesión anónima no lee nada. *(CU-10 RN_2, RN_4; sección 4.3.c)*
 
 ### Trazabilidad
 
@@ -286,6 +286,7 @@ ClientesRepo
 | CA-22 | CU-10 1b · ERP-89 |
 | CA-23 | CU-10 pasos 6 y 7, postcondiciones 1 y 5 · ERP-89 |
 | CA-24 | CU-10 RN_2, RN_3 · ERP-89 |
+| CA-25 | CU-10 RN_2, RN_4 · ERP-89 |
 
 > Los criterios de Jira de ERP-87 y ERP-89 están alineados con los CU (que mandan). No se consultó Jira en esta redacción: si el revisor encuentra un criterio de Jira sin CA acá, se agrega.
 
@@ -299,7 +300,7 @@ ClientesRepo
 | Documento único en toda la red (CU-10 RN_7 original) con función `SECURITY DEFINER` de chequeo | Bloquea cotizaciones legítimas (la misma persona puede ser cliente de dos productores), exige una función con permisos elevados y abre un riesgo de enumeración. Descartada por Yaco el 2026-11-30 (PA-11) |
 | Tabla `persona` con una relación por productor | Rediseño grande (`aviso`, `lead` y `poliza` apuntan a `asegurado(id)`) y vuelve a pedir un chequeo entre productores. Se puede agregar después con `persona_id`, porque el documento queda normalizado |
 | Confiar solo en la restricción única en base | No avisa antes de cotizar; por eso se combina con el chequeo en pantalla (4.3) |
-| Solo el chequeo en pantalla, sin restricción en base | No cierra la carrera entre dos productores ni protege a futuros caminos de carga; se decide tener ambos |
+| Solo el chequeo en pantalla, sin restricción en base | No cierra la carrera entre dos altas simultáneas del mismo productor ni protege a futuros caminos de carga; se decide tener ambos |
 | Persistir la cotización en curso (borrador) en base o en el navegador | Es CU-12, diferido; el CU-09 postcondición 4 y el CU-10 piden que no quede nada guardado |
 | Una pantalla única con todo el flujo en un solo componente | Cada pantalla tiene su estado, su "Volver" y su frame; rutas separadas permiten probarlas y enlazarlas |
 | Dos specs, una por US | Comparten el estado de la cotización, el layout y las rutas; separarlas duplicaría decisiones |
@@ -327,7 +328,7 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 - [x] PA-4 (resuelta): la localidad es una columna del cliente (`asegurado`); un cliente nuevo queda con localidad vacía y se completa en otra instancia (por ejemplo al cargar el riesgo con el código postal); la lista muestra solo el ramo si no hay localidad; el formulario de "Nuevo cliente" no cambia → *decidió: Yaco, 2026-11-26.* Queda como nota para CU-17: definir cómo y cuándo se completa la localidad
 - [x] PA-5 (resuelta, ya no aplica): sin chequeo de documento de otro productor no hay sondeos que registrar ni límite de tasa que fijar (PA-11) → *decidió: Yaco, 2026-11-30*
 - [x] PA-6 (resuelta): `telefono VARCHAR(32) NULL` y `comentarios TEXT NULL`, opcionales; los clientes viejos quedan sin teléfono → *decidió: Yaco, 2026-11-27 (confirmado por Yaco 2026-11-27)*
-- [ ] PA-7 (reducida): la unicidad va en base por productor, `UNIQUE (id_productor, tipo_documento_sigla, numero_documento)` (PA-11, resuelta), más el chequeo en pantalla contra el propio PAS. **Siguen abiertos:** normalización de los números existentes, auditoría de duplicados por productor y entorno, orden y reversibilidad de la migración y la revisión independiente (4.3) → *respuesta / quién decide: la revisión independiente de la migración*
+- [x] PA-7 (resuelta): la unicidad va en base por productor (PA-11), con normalización solo de DNI y CUIT, `CHECK` de formato, auditoría de duplicados que aborta, orden y reversibilidad descritos en 4.3, y revisión independiente hecha el 2026-11-30 ("apta con condiciones", incorporadas) → *decidió: Yaco, 2026-11-30 (normalización y política de lectura)*. La revisión se repite sobre la migración escrita
 - [x] PA-8 (resuelta): el formulario con datos precargados del lead (CU-10 1c) no se implementa en este corte; queda para la US del lead; el caso 1c sigue fuera de alcance, como ya dice 4.2 → *decidió: Yaco, 2026-11-30*
 - [x] PA-9 (resuelta): la pantalla provisoria de "próximo paso" es un mensaje simple (nombre del cliente elegido y leyenda de que la carga del auto viene después), sin diseño propio en Figma; excepción explícita a "Figma primero"; se rediseña cuando exista CU-17 → *decidió: Yaco, 2026-11-26*
 - [x] PA-10 (resuelta): la localidad va en el cliente, no en la póliza. CU-10 2.1 pasa a decir "el ramo de su póliza y la localidad del cliente, o la cantidad de pólizas si tiene más de una"; ese ajuste del CU lo hace otra rama, no esta spec → *decidió: Yaco, 2026-11-26*
@@ -345,3 +346,4 @@ Los marcados con [x] fueron confirmados; el resto son propuestas a confirmar, no
 | 2026-11-30 | Se agrega PA-11: confirmar si el documento debe ser único en toda la red (CU-10 RN_7) o solo por productor, porque de eso depende la función `SECURITY DEFINER` de 4.3. Sin cambios en el diseño vigente | Pregunta de Yaco durante la lectura de la migración | |
 | 2026-11-30 | Resueltos PA-8 (sin precarga desde lead en este corte) y el límite de tasa de PA-5 (10 chequeos por minuto por sesión). PA-5 (registro de chequeos) queda atado a PA-11; PA-11 sigue abierta | Cuestionario de preguntas abiertas con Yaco | |
 | 2026-11-30 | Resuelta PA-11: unicidad del documento por productor. Se retiran la función `SECURITY DEFINER`, el chequeo de otro productor, la pantalla de documento ajeno, CA-16 y CA-17; PA-5 deja de aplicar; se ajustan RN-7, CA-24, 4.3 y la sección 8. CU-10 RN_2, 5c y SUP_3 se ajustan en la misma rama. Figma pendiente | Decisión de Yaco tras revisar el modelo de datos | |
+| 2026-11-30 | Revisión independiente de la migración ("apta con condiciones"): se incorpora una política de lectura nueva con `auth.uid()` (la RLS actual usa `app.*` y no lee con Supabase Auth; 4.3.c y CA-25), normalización solo de DNI y CUIT con `CHECK` de formato, orden de `activa` sin `UPDATE`, auditoría de duplicados y pruebas ampliadas; se quita `documentoPerteneceAOtroProductor` del contrato. PA-7 resuelta | Revisor independiente y decisiones de Yaco | |
