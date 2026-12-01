@@ -6,7 +6,7 @@
 
 *Flujo principal*
 1. El sistema muestra "Cargá el vehículo" y pide la patente
-2. El PAS ingresa la patente y selecciona "Continuar" (*ALT PATENTE INVALIDA)
+2. El PAS ingresa la patente y selecciona "Continuar" (*ALT PATENTE INVALIDA, *ALT POLIZA VIGENTE DE OTRO PAS)
 3. El sistema intenta decodificar el vehículo a partir de la patente y, si lo logra, completa marca, modelo/línea y año (*ALT NO DECODIFICA)
 4. El PAS revisa los datos decodificados, los corrige si hace falta, y completa el código postal, el uso (particular o comercial), si tiene GNC, si es 0&nbsp;km y la suma asegurada (*ALT VOLVER)
 5. El PAS carga todos los campos del formulario y selecciona "Calcular cotización"
@@ -24,6 +24,14 @@
 3a.1. La patente no corresponde a ningún vehículo que el sistema pueda identificar
 3a.2. El sistema deja marca, modelo/línea y año vacíos para que el PAS los complete a mano
 3a.3. **IR A (4)**
+
+`2b. La patente tiene una póliza vigente de otro PAS`
+2b.1. La patente tiene el formato correcto y está asociada a una póliza vigente registrada en el sistema cuyo PAS a cargo es otro productor
+2b.2. El sistema no deja continuar y no lanza ninguna consulta a las compañías
+2b.3. El sistema informa «El vehículo posee pólizas vigentes», sin mostrar datos de la póliza ni del otro productor (REF RN_14)
+2b.4. El PAS corrige la patente o abandona
+2b.5. **IR A (2)**
+2b.6. Si la póliza vigente es del propio PAS, este flujo no se activa y el caso sigue normal (REF 6.b, CU-11)
 
 `6.a. En la API externa hay una poliza asociada a ese bien(AUTO EN ESTE CASO) y el proveedor no deja obtener una cotizacion`
 6.a.1. La patente ya esta asociada a una poliza vigente que tiene otro PAS a cargo
@@ -85,6 +93,7 @@ RN_10: Cargar el riesgo no se audita, porque todavía no hay ninguna cotización
 RN_11: Algunos proveedores solo dejan recotizar un automotor con póliza vigente (activa) si quien intenta recotizar es el PAS que emitió esa póliza. Si quien intenta recotizar no es ese PAS, esos proveedores no devuelven cotización (REF 6.b, CU-11).
 RN_12: Si ningún proveedor devuelve cotización, el PAS permanece en el mismo formulario de carga de datos del bien, con los campos ya autocompletados, y ve el mensaje «El vehículo posee pólizas vigentes» (REF 6.a.a). No vuelve a la página de inicio.
 RN_13: "Volver" antes de tocar "Calcular cotización" abre la pantalla 1 de `/cotizar`, con todos los ramos (REF CU-09). No se recuperan los campos del formulario del bien (REF 4a). Si el PAS vuelve después de que las compañías ya cotizaron, el formulario muestra los campos que cargó y esos datos persisten en la caché de ese cliente (REF CU-18 RN_12, 4b).
+RN_14: Si hay una póliza vigente registrada en el sistema que está referida al vehículo (por su patente) y su PAS a cargo es otro productor, el sistema no deja cotizar y no lanza la consulta a las compañías (*ALT 2b). Cuentan solo las pólizas registradas en el sistema; no se intenta ver las que existan en las compañías (para esas, REF 6.a y RN_11). Si la póliza vigente es del propio PAS, puede recotizar (REF 6.b, RN_11, CU-11). El chequeo responde solo si hay o no una póliza vigente de otro productor, sin devolver datos de la póliza ni del otro productor, y con el mismo mensaje y el mismo tiempo ante cualquier patente. Como un PAS podría probar patentes para saber cuáles están aseguradas por otros, el riesgo está asumido (decisión de Yaco, confirmada con Mateo, 2026-12-01). Para Hogar, Consorcio y Comercio se define qué identifica al mismo bien cuando esos ramos se habiliten (seguimiento: ERP-306).
 
 *Riesgo registrado*
 La credencial única se usa para enviar y recibir las cotizaciones de las compañías / APIs proveedoras. Es la misma conexión para toda la aplicación y, en algunos casos, está asociada a un solo PAS (un administrativo, en algunos casos). Todos los usuarios salen con esa credencial. En bienes con póliza vigente el inconveniente de `6.a` / `6.b` se repite siempre, porque la compañía no ve al PAS que opera. Si se necesitara la cartera de todos los clientes en esas APIs, no se podrá obtener: la conexión solo ve la cartera de ese único PAS / administrativo.
@@ -96,3 +105,4 @@ SUP_3: Si hay otros datos del riesgo que todavía no están en el prototipo y qu
 SUP_4: Resuelto. Orden canónico: cliente antes del riesgo (REF CU-10, cuestiones A1). El prototipo vigente va de `/cotizar/automotor` a comparar sin CU-10 (REF `docs/specs/as-built-prototipo-iteracion-1.md`).
 SUP_5: Si el código postal se usa para algo más que completar el formulario (por ejemplo, para que las compañías coticen con una tarifa regional) o si solo queda guardado como dato del vehículo.
 SUP_6: Si "uso comercial" de este caso es la misma pregunta que el uso que hoy pide el prototipo al ingresar la patente, o si son dos campos distintos que terminan duplicados.
+SUP_7: En qué paso se hace el chequeo de póliza vigente de otro PAS. Propuesto: al ingresar la patente (*ALT 2b), para no hacer cargar todo el formulario en vano. Mientras no se confirme, el sistema no debe lanzar la consulta a las compañías si hay una póliza vigente de otro PAS (REF RN_14). Texto del mensaje: se reutiliza «El vehículo posee pólizas vigentes» (REF 6.a).
