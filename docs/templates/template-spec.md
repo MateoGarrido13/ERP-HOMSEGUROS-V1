@@ -7,6 +7,8 @@ Instrucciones para quien lo completa (humano o IA):
 - Borrar estos comentarios al terminar.
 - No inventar: lo que no esté en el CU, la US o el código va en "Supuestos" o "Preguntas abiertas".
 - Una spec solo pasa a "Aprobada" sin supuestos ni preguntas pendientes.
+- Empieza con el TL;DR (máximo 10 líneas): decisiones, supuestos, riesgos y preguntas abiertas.
+- Si es de UI, enlazar el frame de Figma en el encabezado (fila "Figma").
 - Los criterios de aceptación deben poder responderse con "pasa" / "no pasa".
 -->
 
@@ -22,6 +24,11 @@ Instrucciones para quien lo completa (humano o IA):
 | **Autor** | <persona + "con IA"> |
 | **Revisor** | <persona> |
 | **Fecha** | AAAA-MM-DD |
+| **Figma** | <link al frame; solo specs de UI> |
+
+## TL;DR
+
+<Máximo 10 líneas: decisiones tomadas, supuestos, riesgos y preguntas abiertas. Quien aprueba lo lee primero.>
 
 ## 1. Contexto y objetivo
 

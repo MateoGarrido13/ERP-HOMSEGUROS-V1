@@ -56,7 +56,10 @@ La spec **no** repite el CU: lo referencia. El plan **no** redefine el diseño: 
 5. **Aprobar = leer, no hojear.** Quien aprueba confirma que entiende cada decisión de la spec y que los criterios de aceptación son testeables.
 6. **La spec manda sobre el código.** Si el código y la spec discrepan, o se corrige el código o se actualiza la spec en el mismo PR. Nunca se deja la discrepancia.
 7. **Un PR no mezcla spec nueva con su implementación.** Primero se mergea la spec aprobada; después viene el código.
-8. **Nada de datos sensibles en specs ni prompts:** credenciales, datos reales de clientes o pólizas. Usar datos de ejemplo.
+8. **La spec y el plan se mergean solo con aprobación previa.** A diferencia del código no crítico (ver [`politica-de-merges.md`](politica-de-merges.md)), no vale «merge ahora y revisión después»: un error de diseño cuesta mucho más que uno de código.
+9. **Spec y plan empiezan con un TL;DR** de máximo 10 líneas: decisiones tomadas, supuestos, riesgos y preguntas abiertas.
+10. **Las specs de UI enlazan el diseño de Figma** y se escriben mirándolo.
+11. **Nada de datos sensibles en specs ni prompts:** credenciales, datos reales de clientes o pólizas. Usar datos de ejemplo.
 
 ### Qué NO se le delega a la IA sin revisión
 
@@ -162,7 +165,9 @@ Usar el [checklist de revisión](#checklist-de-revisión-de-una-spec). Resolver 
 - Se mergea. En Jira, `[Diseño] Spec` y `[Diseño] Revisión de diseño y spec` pasan a Finalizado.
 
 ### 5. Generar el plan (IA)
-Con la spec aprobada, pedir `plan.md` desde el template. El plan debe descomponer el trabajo en tareas chicas, con archivos concretos y cómo se verifica cada una.
+Con la spec aprobada, pedir `plan.md` desde el template. El plan debe descomponer el trabajo en tareas chicas, con archivos concretos y cómo se verifica cada una, y agruparlas en **rebanadas**: PRs de máximo ~400 líneas de diff, mergeables por sí solos, con su orden y sus dependencias.
+
+El plan va en un PR **separado** del de la spec cuando la spec toca arquitectura, datos o integraciones, porque el plan depende de decisiones que todavía pueden cambiar. Pueden ir juntos solo si la spec no tiene supuestos ni preguntas abiertas.
 
 ### 6. Revisar y aprobar el plan (humano)
 Ver el [checklist del plan](#checklist-de-revisión-de-un-plan). Es una revisión más rápida que la de la spec: lo que importa es el orden, el tamaño de las tareas y que cada una sea verificable.
@@ -170,6 +175,12 @@ Ver el [checklist del plan](#checklist-de-revisión-de-un-plan). Es una revisió
 ### 7. Implementar (IA, con supervisión)
 - La IA ejecuta **una tarea del plan por vez** y marca el checkbox al terminarla.
 - Cada tarea (o grupo chico de tareas) termina en un commit; el PR completo se revisa contra la spec.
+- **Una rama y un worktree por rebanada**, desde `origin/main`, con el nombre `erp-<n>-<slug>`.
+- Cada PR hace solo lo que pide su rebanada: sin cambios en archivos no relacionados ni refactores no pedidos. Lo que se descubra va a una Tarea de Jira ([`politica-jira.md`](politica-jira.md)).
+- Antes de abrir el PR: chequeos de [`politica-de-merges.md`](politica-de-merges.md) y repaso de los criterios de aceptación de la rebanada. **No se modifican tests para que pasen sin avisar.**
+- Si la implementación se desvía de la spec, se actualiza la spec en el mismo PR y se avisa; si se desvía del plan, se anota en su bitácora (ver [Mantenerla viva](#mantenerla-viva)).
+- El PR enlaza el ticket, la spec y el plan, y explica qué se verificó (lo guía la plantilla de PR).
+- Tras el merge, se avisa para eliminar el worktree y la rama de la rebanada; se borran solo con confirmación.
 - Si la IA descubre que la spec es incompleta o equivocada, **frena y lo avisa**: no decide sola. Se actualiza la spec y se sigue.
 
 ### 8. Validar (humano + tests)

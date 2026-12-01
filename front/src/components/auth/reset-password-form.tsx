@@ -7,6 +7,7 @@ import { restablecer, type EstadoRestablecer } from "../../app/(publico)/recuper
 import { PASSWORD_POLICY_HINT } from "../../lib/auth/validation";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
+import { NoticeBanner } from "../ui/notice-banner";
 
 const ESTADO_INICIAL: EstadoRestablecer = {};
 
@@ -15,9 +16,9 @@ export const MENSAJE_ENLACE_INVALIDO = "Este enlace ya no sirve. Pedí uno nuevo
 export function EnlaceInvalido() {
   return (
     <div className="flex flex-col gap-4">
-      <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-sm text-danger">
+      <NoticeBanner variante="error" role="alert">
         {MENSAJE_ENLACE_INVALIDO}
-      </p>
+      </NoticeBanner>
       <Link href="/recuperar" className="text-center text-sm text-link underline underline-offset-2">
         Pedir un enlace nuevo
       </Link>
@@ -29,7 +30,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const [estado, action, pending] = useActionState(restablecer, ESTADO_INICIAL);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
-  const alertRef = useRef<HTMLParagraphElement>(null);
+  const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (estado.passwordError) passwordRef.current?.focus();
@@ -42,17 +43,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="token" value={token} />
       {estado.formError ? (
-        <p
-          ref={alertRef}
-          role="alert"
-          tabIndex={-1}
-          className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-sm text-danger outline-none"
-        >
+        <NoticeBanner variante="error" ref={alertRef} role="alert" tabIndex={-1}>
           {estado.formError}
-        </p>
+        </NoticeBanner>
       ) : null}
       <TextField
         ref={passwordRef}
