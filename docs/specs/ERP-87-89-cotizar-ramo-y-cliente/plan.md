@@ -100,7 +100,7 @@ Notas de orden:
   - **Cubre:** CA-24, CA-25
   - **Verificación:** la migración corre limpia sobre una copia con datos de formato mixto y falla (sin cambios) si hay duplicados; `updated_at` de las filas sin cambios no se altera.
 
-- [ ] **T-2 – Pruebas SQL de aislamiento y unicidad**
+- [x] **T-2 – Pruebas SQL de aislamiento y unicidad**
   - **Qué:** con el patrón de `perfil_rls.sql`: el productor A lee sus clientes y no los de B; `anon` no lee nada; dos productores cargan el mismo documento sin conflicto; segundo alta del mismo documento en el mismo productor falla; el `CHECK` rechaza "30.123.456" y DNI/CUIT de longitud incorrecta; un `PASAPORTE` alfanumérico no se convierte a dígitos y se normaliza a mayúsculas sin espacios de borde; el PAS B ve solo su aviso por `avisos_del_productor()`; la vista `cliente` no cruza y `anon` no la lee; el aborto por formato inválido no deja cambios. Limitaciones: dobles espacios internos en tipos no numéricos no se deduplican y LE/LC con puntos no se normalizan.
   - **Archivos:** `supabase/tests/asegurado_cotizar_rls.sql` (nuevo)
   - **Depende de:** T-1
@@ -232,3 +232,4 @@ Notas de orden:
 | 2026-12-01 | T-1 | Se quita `docs/sql/schema/schema.sql` de la tarea: no se actualiza, las migraciones son la fuente de verdad (decisión de Yaco). Spec ajustada en el mismo PR |
 | 2026-12-01 | T-1, T-2 | Correcciones de la revisión independiente: auditoría de formato antes del `CHECK`, comentario de locks corregido, `NOTICE` con conteo de DNI/CUIT raros, prueba con `\i` en un solo archivo (cliente efímero con el repo montado), aborto exigido con la variable `ERROR` de psql (duplicados y formato), sesión de B en `avisos_del_productor()`, SUP-13. Nota: tras el `REVOKE`, `authenticated` solo tiene `SELECT` sobre `asegurado`; el backend futuro no debe escribir `asegurado` como `authenticated` (CU-14 es un cambio de permisos aparte). T-1 hecha; las pruebas (T-2) van en la rebanada 1b y pasaron en normal, `limpia`, `duplicados` y `formato` |
 | 2026-12-01 | 1 | La rebanada 1 se parte en dos PR por tamaño (decisión de Yaco): 1a con la migración (T-1) y 1b con las pruebas SQL (T-2), apilada sobre la 1a. El PR 1b se abre junto con el 1a para que quien revise la migración pueda correr las pruebas |
+| 2026-12-01 | T-2 | Pruebas SQL de la migración (rebanada 1b): cuatro escenarios (normal, limpia, duplicados, formato), todos OK contra el Postgres local con ROLLBACK y sin dejar nada aplicado |
