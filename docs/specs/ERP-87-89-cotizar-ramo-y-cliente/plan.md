@@ -117,7 +117,7 @@ Notas de orden:
 
 ### Fase 2 – Base del flujo y ramo (rebanada 2, ERP-87)
 
-- [ ] **T-3 – Pestaña "Cotizar" y layout del flujo**
+- [x] **T-3 – Pestaña "Cotizar" y layout del flujo**
   - **Qué:** ítem "Cotizar" en `MENU_PAS` (no en `MENU_RED`); layout de `/cotizar` que provee el estado en memoria y redirige al rol de red a `/red`; redirección a `/cotizar` si se entra a `/cotizar/asegurado...` sin ramo.
   - **Archivos:** `front/src/components/layout/app-shell.tsx` (modificar), `front/src/app/(app)/cotizar/layout.tsx` (nuevo), `front/src/lib/cotizar/estado.ts` (nuevo)
   - **Depende de:** —
@@ -242,3 +242,4 @@ Notas de orden:
 | 2026-12-01 | 1 | La rebanada 1 se parte en dos PR por tamaño (decisión de Yaco): 1a con la migración (T-1) y 1b con las pruebas SQL (T-2), apilada sobre la 1a. El PR 1b se abre junto con el 1a para que quien revise la migración pueda correr las pruebas |
 | 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI se escribe en la spec (sección 6, casos borde) en el mismo PR. También se agrega la flecha del desplegable a los 4 frames de tipo sin elegir. Confirmados por Yaco: avisos como recuadro fijo (no Toast) y foco con el estilo del sistema |
 | 2026-12-01 | T-2 | Pruebas SQL de la migración (rebanada 1b): cuatro escenarios (normal, limpia, duplicados, formato), todos OK contra el Postgres local con ROLLBACK y sin dejar nada aplicado; también sobre una base reseteada hasta la migración anterior, con el seed |
+| 2026-12-01 | T-3 | Hecha en la rebanada 2: ítem "Cotizar" (primero, solo PAS) con el ícono de Figma, layout de `/cotizar` con el estado en memoria (reductor puro en `lib/cotizar/estado.ts` y proveedor en `components/cotizar/`), redirección del rol de red a `/red` y de `/cotizar/...` sin ramo a `/cotizar`. Desvío menor: la spec nombra `estado.ts` como contexto; se separó el reductor puro (testeable) del proveedor de React. El layout solo no es una barrera de autorización (no se re-ejecuta entre páginas hermanas): cada página y acción de T-4 y T-5 debe llamar a `verifySession` como en el resto de la app |

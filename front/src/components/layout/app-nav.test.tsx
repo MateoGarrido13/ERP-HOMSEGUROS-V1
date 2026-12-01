@@ -45,6 +45,26 @@ describe("AppNav", () => {
   });
 });
 
+describe("ítem Cotizar", () => {
+  const COTIZAR: MenuItem = { href: "/cotizar", label: "Cotizar", seccion: "Cotizar", icono: "cotizar" };
+
+  it("se dibuja con su ícono y queda activo en /cotizar y en las pantallas que cuelgan de él", () => {
+    for (const r of ["/cotizar", "/cotizar/asegurado/nuevo"]) {
+      ruta = r;
+      const html = renderToStaticMarkup(<AppNav items={[COTIZAR, ...ITEMS]} variante="inferior" />);
+      expect(html.match(/<svg/g)).toHaveLength(3);
+      expect(html).toMatch(/aria-current="page"[^>]*>.*Cotizar/);
+    }
+  });
+
+  it("no queda activo en otra sección", () => {
+    ruta = "/pendientes";
+    const html = renderToStaticMarkup(<AppNav items={[COTIZAR, ...ITEMS]} variante="inferior" />);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/aria-current="page"[^>]*>(?:(?!<\/a>).)*Cotizar/);
+  });
+});
+
 describe("SeccionActual", () => {
   it("en la pantalla principal muestra el nombre de la sección", () => {
     ruta = "/perfil";

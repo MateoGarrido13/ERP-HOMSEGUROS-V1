@@ -7,9 +7,10 @@ import { ShellTopBar, TopBarProvider } from "./top-bar-context";
 
 // Épica 4.2: el menú depende del rol (PAS vs directivo/administrativo) y
 // solo muestra ítems cuyas pantallas ya existen. Hoy eso es nada más que
-// Pendientes (PAS), Red (directivo/administrativo) y Perfil (todos).
-// Cotizar, Cartera y Siniestros se agregan cuando existan esas pantallas.
+// Cotizar y Pendientes (PAS), Red (directivo/administrativo) y Perfil (todos).
+// Cartera y Siniestros se agregan cuando existan esas pantallas.
 const MENU_PAS: MenuItem[] = [
+  { href: "/cotizar", label: "Cotizar", seccion: "Cotizar", icono: "cotizar" },
   { href: "/pendientes", label: "Pendientes", seccion: "Pendientes", icono: "pendientes" },
   { href: "/perfil", label: "Perfil", seccion: "Mi perfil", icono: "perfil" },
 ];

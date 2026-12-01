@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "../../lib/cn";
 import { useVolverActivo } from "./top-bar-context";
-import { PendientesIcon, PerfilIcon, RedIcon, VolverIcon } from "../ui/icons";
+import { CotizarIcon, PendientesIcon, PerfilIcon, RedIcon, VolverIcon } from "../ui/icons";
 
 // El ícono viaja como clave porque AppShell (servidor) no puede pasar
 // componentes a este componente de cliente.
-const ICONOS = { pendientes: PendientesIcon, perfil: PerfilIcon, red: RedIcon };
+const ICONOS = { cotizar: CotizarIcon, pendientes: PendientesIcon, perfil: PerfilIcon, red: RedIcon };
 
 export interface MenuItem {
   href: string;
