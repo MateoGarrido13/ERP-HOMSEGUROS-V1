@@ -15,7 +15,7 @@
 - Las rebanadas 2 y 3 no dependen de la 1 si `ClientesRepo` arranca con una implementación de ejemplo; solo la 4 y el cambio a la implementación real necesitan la migración aplicada.
 - Este plan va en PR aparte de la spec (la spec toca datos).
 - Supuesto: el estado de Jira de ERP-87 y ERP-89 no se consultó al redactar; se confirma antes de arrancar (sección 2).
-- Figma verificado el 2026-12-01 (sección 3.1): cada tarea de front tiene sus frames mapeados y los frames obsoletos de "Documento de otro productor" ya no existen. **Faltan frames** para estados que el plan necesita (cargando, error de carga, enviando, falla de verificación, sin conexión, errores de CUIT y razón social, "No cargado"); hay que dibujarlos o aprobar la excepción antes de la rebanada que los usa (sección 3.2).
+- Figma (secciones 3.1 y 3.2): cada tarea de front tiene sus frames mapeados. Los estados que faltaban se dibujaron el 2026-12-01 (cargando, error de carga, datos faltantes, enviando, falla de verificación, sin conexión y errores de validación de CUIT) y los frames obsoletos de "Documento de otro productor" ya no existen. Solo quedan sin frame el próximo paso (excepción PA-9) y el estado con foco.
 - Sin preguntas abiertas en la spec; ninguna nueva surgió al planificar.
 
 ## 1. Resumen del enfoque
@@ -27,7 +27,7 @@ Primero los datos, porque la migración es lo más riesgoso y lo único difícil
 - [x] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas (2026-11-30).
 - [ ] Confirmar en Jira el estado de ERP-87 y ERP-89 y que sus criterios coinciden con los CA de la spec (la spec dice que no se consultó Jira).
 - [ ] Ramas, una por rebanada, desde `origin/main` (ver sección 3).
-- [ ] **Consistencia con Figma confirmada** (sección 3.1 y 3.2): antes de ejecutar cada rebanada de front, los frames de sus tareas existen, coinciden con la spec y no tienen huecos sin resolver. Repetir la verificación si el diseño cambió desde el 2026-12-01.
+- [ ] **Consistencia con Figma confirmada** (sección 3.1 y 3.2): antes de ejecutar cada rebanada de front, los frames de sus tareas existen y coinciden con la spec. Hecho el 2026-12-01 con los frames nuevos; repetir si el diseño cambió después de esa fecha.
 - [ ] Leer la guía de Next en `front/node_modules/next/dist/docs/` antes de escribir las rutas (CLAUDE.md).
 - [ ] Spec de layout de escritorio (`ERP-sin-clave-layout-escritorio`) mergeada: se usa su punto de corte de 1024 px y el `app-shell`.
 - [ ] SUP-11 (PostgreSQL 11 o posterior) y SUP-12 (`id_productor` = `auth.uid()`) ya verificados en la spec; reconfirmar SUP-11 contra la versión del proyecto antes de aplicar.
@@ -45,7 +45,7 @@ Primero los datos, porque la migración es lo más riesgoso y lo único difícil
 
 ### 3.1 Mapa de frames de Figma por tarea
 
-Archivo `dqM3vmFc3i8F3FyKIqiXvD`; URL: `https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=<id con guion>`. Verificado contra Figma el 2026-12-01 (estructura de nodos y textos; sin capturas de pantalla). La implementación sigue la **alta fidelidad**; el wireframe es referencia de comportamiento.
+Archivo `dqM3vmFc3i8F3FyKIqiXvD`; URL: `https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/?node-id=<id con guion>`. Verificado contra Figma el 2026-12-01 (estructura de nodos y textos; los frames nuevos, también con capturas). La implementación sigue la **alta fidelidad**; el wireframe es referencia de comportamiento.
 
 | Tarea | Pantalla / estado | Alta fidelidad mobile | Alta fidelidad escritorio | Wireframe mobile / escritorio |
 |---|---|---|---|---|
@@ -59,25 +59,33 @@ Archivo `dqM3vmFc3i8F3FyKIqiXvD`; URL: `https://www.figma.com/design/dqM3vmFc3i8
 | T-8, T-9 | Nuevo cliente (CUIT = razón social) | `123:542` | `123:1212` | `120:137` / `121:174` |
 | T-9 | Documento ya cargado (mismo PAS) | `123:715` | `123:1397` | `120:234` / `121:310` |
 | T-8, T-9 | Errores de validación (solo DNI) | `123:897` | `123:1591` | `120:342` / `121:457` |
+| T-7 | Elegí el cliente (cargando) | `148:1456` | `149:1165` | `150:2` / `151:2` |
+| T-7 | Elegí el cliente (error de carga) | `148:1468` | `149:1210` | `150:20` / `151:33` |
+| T-7 | Cliente preseleccionado (datos faltantes, "No cargado") | `148:1480` | `149:1255` | `150:38` / `151:64` |
+| T-9 | Nuevo cliente (enviando, "Verificando…") | `148:1504` | `149:1312` | `150:70` / `151:109` |
+| T-9 | Nuevo cliente (falla de verificación) | `148:1560` | `149:1401` | `150:124` / `151:176` |
+| T-9 | Nuevo cliente (sin conexión) | `148:1618` | `149:1492` | `150:181` / `151:246` |
+| T-8, T-9 | Errores de validación (CUIT: número inválido y razón social "Mínimo 2 caracteres") | `148:1676` | `149:1583` | `150:238` / `151:316` |
+| T-8, T-9 | Errores de validación (tipo de documento sin elegir) | `155:724` | `156:260` | `156:436` / `156:544` |
+| T-8, T-9 | Errores de validación (CUIT con razón social vacía) | `155:777` | `156:346` | `156:490` / `156:611` |
 | T-1, T-2, T-6, T-10 | Sin UI | no aplica | no aplica | no aplica |
 
 **No implementar:** "Documento de otro productor" (PA-11). Los frames `120:273`, `121:362`, `123:780` y `123:1466` ya no existen en el archivo (verificado). No hay que tomar como vigente ninguna pantalla de ese estado.
 
-### 3.2 Huecos entre lo que el plan necesita y lo que hay en Figma
+### 3.2 Estados sin frame y cómo se resolvieron
 
-Frames o estados que la spec y el plan exigen y **no existen** en Figma. Mientras no se resuelvan, la tarea que los usa no arranca. Cada uno se resuelve dibujándolo en Figma (recomendado, se sigue la regla "Figma primero") o con una excepción explícita de Yaco como la de PA-9.
+El 2026-12-01 se dibujaron en Figma (wireframes y alta fidelidad, mobile y escritorio) los estados que la spec exigía y no tenían frame; sus IDs están en 3.1. Quedan sin frame solo estos, por decisión:
 
-| Falta | Lo necesita | Texto según la spec (4.2) | Estado |
-|---|---|---|---|
-| Próximo paso (provisoria) | T-7 | "Cliente elegido", "{nombre}", leyenda y "Volver" | **Excepción ya aprobada (PA-9)**: sin frame |
-| Elegí el cliente: cargando | T-7 | "Cargando clientes…" | Falta frame o excepción |
-| Elegí el cliente: error de carga | T-7 | "No pudimos cargar tus clientes. Probá de nuevo." + "Reintentar" | Falta frame o excepción |
-| Cliente preseleccionado con email o teléfono faltante | T-7 | "No cargado" | Falta frame o excepción |
-| "Cotizar ahora" enviando | T-9 | Botón deshabilitado "Verificando…" | Falta frame o excepción |
-| Falla de la verificación del documento | T-9 | "No pudimos verificar el documento. Probá de nuevo." + "Reintentar" | Falta frame o excepción |
-| Sin conexión | T-9 | "Sin conexión. Revisá tu internet y probá de nuevo." + "Reintentar" | Falta frame o excepción |
-| Errores de CUIT y razón social; tipo de documento sin elegir | T-8, T-9 | "El CUIT debe tener 11 números", "Campo obligatorio" / "Mínimo 2 caracteres", "Elegí el tipo de documento" | Figma solo muestra los errores de DNI, nombre, email y teléfono |
-| Campo con foco | T-9 | (spec 4.2 lista el estado "con foco") | No hay frame; se resuelve con el estilo de foco del sistema |
+| Estado | Lo necesita | Resolución |
+|---|---|---|
+| Próximo paso (provisoria) | T-7 | **Excepción aprobada (PA-9)**: mensaje simple sin frame; se rediseña con CU-17 |
+| Campo con foco | T-9 | Sin frame: se resuelve con el estilo de foco del sistema |
+
+Decisiones sobre los frames nuevos:
+- **Tipo de documento sin elegir:** el frame no muestra nombre y apellido ni razón social, porque dependen del tipo; el campo "Tipo de documento" se ve como desplegable (con flecha) en rojo. Confirmado por Yaco el 2026-12-01 y escrito en la spec (sección 6).
+- **Avisos de error y de sin conexión:** recuadros dentro de la pantalla (igual que "Ya tenés un cliente con este documento"), no Toast. Confirmado por Yaco el 2026-12-01.
+- **Campo con foco:** sin frame; se usa el estilo de foco del sistema. Confirmado por Yaco el 2026-12-01.
+- **Textos:** los de los frames nuevos son los de la spec (4.2).
 
 Diferencias aceptadas ya documentadas en la spec: el diseño muestra el menú completo (Cotizar, Cartera, Siniestros, Pendientes, Perfil) y se implementa solo "Cotizar" además de lo existente; las listas usan datos de ejemplo ("Automotor · Rosario") y la localidad puede faltar; no hay buscador (SUP-6). El wireframe `120:215` todavía dice "localidad de su póliza" (PA-10 la movió al cliente): es una nota del wireframe, no del diseño de alta fidelidad.
 
@@ -146,7 +154,7 @@ Notas de orden:
   - **Qué:** lista con nombre, ramo o cantidad de pólizas y localidad (solo el ramo si no hay); estado vacío con "Nuevo cliente"; "Cambiar a cliente nuevo"; al elegir se cargan nombre, email, teléfono y documento sin modificar al cliente; contrato del cliente preseleccionado ("Confirmar cliente", "Elegir otro cliente"); pantalla provisoria de próximo paso con "Volver".
   - **Archivos:** `front/src/app/(app)/cotizar/asegurado/existente/page.tsx`, `front/src/app/(app)/cotizar/proximo-paso/page.tsx`, `front/src/components/cotizar/lista-clientes.tsx`, `cliente-preseleccionado.tsx`, `proximo-paso.tsx` (nuevos)
   - **Depende de:** T-5, T-6
-  - **Frames Figma:** lista `123:621` / `123:1295`; vacío `123:674` / `123:1352`; preseleccionado `123:842` / `123:1532` (mobile / escritorio). **Sin frame:** cargando, error de carga, "No cargado" y próximo paso (3.2); no se implementan esos estados hasta resolver el hueco
+  - **Frames Figma:** lista `123:621` / `123:1295`; vacío `123:674` / `123:1352`; preseleccionado `123:842` / `123:1532`; cargando `148:1456` / `149:1165`; error de carga `148:1468` / `149:1210`; datos faltantes ("No cargado") `148:1480` / `149:1255` (mobile / escritorio). **Sin frame:** próximo paso (excepción PA-9, 3.2)
   - **Cubre:** CA-11, CA-12, CA-13, CA-14, CA-22, CA-23
   - **Verificación:** tests de la lista y del estado vacío; manual contra Figma.
 
@@ -156,7 +164,7 @@ Notas de orden:
   - **Qué:** documento por tipo (DNI 7 u 8 dígitos, CUIT 11), razón social de 2 o más caracteres, email, teléfono de 8 o más números, obligatorios; cambio DNI ↔ CUIT conserva el resto y revalida.
   - **Archivos:** `front/src/lib/cotizar/validaciones.ts` y su test (nuevos)
   - **Depende de:** —
-  - **Frames Figma:** errores `123:897` / `123:1591` (solo DNI, nombre, email y teléfono). **Sin frame:** errores de CUIT, razón social y tipo de documento (3.2)
+  - **Frames Figma:** errores de DNI `123:897` / `123:1591`; errores de CUIT `148:1676` / `149:1583`; tipo sin elegir `155:724` / `156:260`; razón social vacía `155:777` / `156:346` (mobile / escritorio); ver 3.1
   - **Cubre:** CA-7, CA-8
   - **Verificación:** tests unitarios con los casos de la spec (incluido "30.123.456" normalizado).
 
@@ -164,7 +172,7 @@ Notas de orden:
   - **Qué:** campos y variante CUIT; "Cotizar ahora" valida, consulta `buscarPorDocumentoEnMiCartera`, y asocia sin escribir en base; si hay coincidencia en el mismo PAS (también `activa=false`) muestra el aviso con "Usar este cliente" / "Corregir documento"; falla de la consulta no avanza y permite reintentar; botón deshabilitado durante el envío; "Volver" descarta.
   - **Archivos:** `front/src/app/(app)/cotizar/asegurado/nuevo/page.tsx`, `front/src/components/cotizar/formulario-cliente.tsx`, `aviso-documento.tsx` (nuevos)
   - **Depende de:** T-7, T-8
-  - **Frames Figma:** DNI `123:457` / `123:1123`; CUIT `123:542` / `123:1212`; documento ya cargado `123:715` / `123:1397`; errores `123:897` / `123:1591`. **Sin frame:** enviando, falla de verificación y sin conexión (3.2)
+  - **Frames Figma:** DNI `123:457` / `123:1123`; CUIT `123:542` / `123:1212`; documento ya cargado `123:715` / `123:1397`; errores `123:897` / `123:1591`; enviando `148:1504` / `149:1312`; falla de verificación `148:1560` / `149:1401`; sin conexión `148:1618` / `149:1492`; más los errores de validación de 3.1. **Sin frame:** campo con foco (3.2)
   - **Cubre:** CA-6, CA-9, CA-10, CA-15, CA-18
   - **Verificación:** tests de componente (inválidos, duplicado, error de consulta, doble envío); manual contra Figma.
 
@@ -209,7 +217,7 @@ Notas de orden:
 | Carrera: dos altas simultáneas del mismo documento en un PAS | La base rechaza la segunda; el error de unicidad se trata como "Ya tenés un cliente con este documento" (CA-15) |
 | Cambiar `app-shell` afecta otras pantallas | Solo se agrega un ítem a `MENU_PAS`; revisar los usos y recorrer las pestañas existentes |
 | El front avanza con datos de ejemplo y diverge de la base real | T-10 conecta la implementación real y se prueba con dos PAS antes de dar por cerrada la 4 |
-| Implementar sin frame para un estado y rehacer la pantalla después | Sección 3.2: las tareas T-7 y T-9 no arrancan hasta dibujar los frames que faltan o aprobar la excepción; la regla está en `CLAUDE.md` |
+| Implementar sin frame para un estado y rehacer la pantalla después | Cada tarea de front lleva sus frames (3.1) y la regla está en `CLAUDE.md`; los estados sin frame (3.2) son una excepción o decisión explícita |
 
 ## 7. Validación final
 
@@ -228,3 +236,4 @@ Notas de orden:
 |---|---|---|
 | 2026-12-01 | — | Plan redactado como borrador a partir de la spec aprobada |
 | 2026-12-01 | — | Se agrega el mapa de frames por tarea (3.1) y los huecos de Figma (3.2), tras verificar el archivo con el MCP de Figma. Los frames obsoletos de "Documento de otro productor" ya no existen |
+| 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI se escribe en la spec (sección 6, casos borde) en el mismo PR. También se agrega la flecha del desplegable a los 4 frames de tipo sin elegir. Confirmados por Yaco: avisos como recuadro fijo (no Toast) y foco con el estilo del sistema |
