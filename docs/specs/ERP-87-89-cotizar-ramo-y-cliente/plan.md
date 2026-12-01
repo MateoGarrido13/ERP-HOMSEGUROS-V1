@@ -82,8 +82,9 @@ El 2026-12-01 se dibujaron en Figma (wireframes y alta fidelidad, mobile y escri
 | Campo con foco | T-9 | Sin frame: se resuelve con el estilo de foco del sistema |
 
 Decisiones sobre los frames nuevos:
-- **Tipo de documento sin elegir:** el frame no muestra nombre y apellido ni razón social, porque dependen del tipo. Confirmado por Yaco el 2026-12-01. La spec no lo escribe (ver bitácora).
-- **Avisos de error y de sin conexión:** están dibujados como recuadros dentro de la pantalla (igual que "Ya tenés un cliente con este documento"), no como Toast. Pendiente de confirmar con Yaco.
+- **Tipo de documento sin elegir:** el frame no muestra nombre y apellido ni razón social, porque dependen del tipo; el campo "Tipo de documento" se ve como desplegable (con flecha) en rojo. Confirmado por Yaco el 2026-12-01 y escrito en la spec (sección 6).
+- **Avisos de error y de sin conexión:** recuadros dentro de la pantalla (igual que "Ya tenés un cliente con este documento"), no Toast. Confirmado por Yaco el 2026-12-01.
+- **Campo con foco:** sin frame; se usa el estilo de foco del sistema. Confirmado por Yaco el 2026-12-01.
 - **Textos:** los de los frames nuevos son los de la spec (4.2).
 
 Diferencias aceptadas ya documentadas en la spec: el diseño muestra el menú completo (Cotizar, Cartera, Siniestros, Pendientes, Perfil) y se implementa solo "Cotizar" además de lo existente; las listas usan datos de ejemplo ("Automotor · Rosario") y la localidad puede faltar; no hay buscador (SUP-6). El wireframe `120:215` todavía dice "localidad de su póliza" (PA-10 la movió al cliente): es una nota del wireframe, no del diseño de alta fidelidad.
@@ -235,4 +236,4 @@ Notas de orden:
 |---|---|---|
 | 2026-12-01 | — | Plan redactado como borrador a partir de la spec aprobada |
 | 2026-12-01 | — | Se agrega el mapa de frames por tarea (3.1) y los huecos de Figma (3.2), tras verificar el archivo con el MCP de Figma. Los frames obsoletos de "Documento de otro productor" ya no existen |
-| 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI no está en la spec (4.2 solo dice "Elegí el tipo de documento"); queda en el plan hasta decidir si se escribe en la spec |
+| 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI se escribe en la spec (sección 6, casos borde) en el mismo PR. También se agrega la flecha del desplegable a los 4 frames de tipo sin elegir. Confirmados por Yaco: avisos como recuadro fijo (no Toast) y foco con el estilo del sistema |
