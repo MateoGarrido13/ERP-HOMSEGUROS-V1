@@ -125,7 +125,7 @@ Notas de orden:
   - **Cubre:** CA-1, CA-19, CA-20
   - **Verificación:** test del estado (descarta al volver, sin almacenamiento persistente); manual: PAS ve la pestaña, rol de red no y es redirigido.
 
-- [ ] **T-4 – Pantalla "Elegí la cobertura"**
+- [x] **T-4 – Pantalla "Elegí la cobertura"**
   - **Qué:** 8 ramos; solo Automotor habilitado, los otros 7 grisados con "Próximamente" sin acción; al elegir Automotor se guarda el ramo y se va a "Datos del asegurado". Textos y estados según 4.2 y Figma.
   - **Archivos:** `front/src/app/(app)/cotizar/page.tsx`, `front/src/components/cotizar/selector-ramo.tsx` (nuevos)
   - **Depende de:** T-3
@@ -243,3 +243,4 @@ Notas de orden:
 | 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI se escribe en la spec (sección 6, casos borde) en el mismo PR. También se agrega la flecha del desplegable a los 4 frames de tipo sin elegir. Confirmados por Yaco: avisos como recuadro fijo (no Toast) y foco con el estilo del sistema |
 | 2026-12-01 | T-2 | Pruebas SQL de la migración (rebanada 1b): cuatro escenarios (normal, limpia, duplicados, formato), todos OK contra el Postgres local con ROLLBACK y sin dejar nada aplicado; también sobre una base reseteada hasta la migración anterior, con el seed |
 | 2026-12-01 | T-3 | Hecha en la rebanada 2: ítem "Cotizar" (primero, solo PAS) con el ícono de Figma, layout de `/cotizar` con el estado en memoria (reductor puro en `lib/cotizar/estado.ts` y proveedor en `components/cotizar/`), redirección del rol de red a `/red` y de `/cotizar/...` sin ramo a `/cotizar`. Desvío menor: la spec nombra `estado.ts` como contexto; se separó el reductor puro (testeable) del proveedor de React. El layout solo no es una barrera de autorización (no se re-ejecuta entre páginas hermanas): cada página y acción de T-4 y T-5 debe llamar a `verifySession` como en el resto de la app |
+| 2026-12-01 | T-4 | Hecha: pantalla `/cotizar` ("Elegí la cobertura") con los 8 ramos de `lib/cotizar/ramos.ts`; solo Automotor es un botón (elige el ramo y va a `/cotizar/asegurado`); los otros 7 no son botón ni enlace, llevan `aria-disabled` y la etiqueta "Próximamente". Medidas, textos y colores tomados de los frames `123:323` (mobile) y `123:983` (escritorio) con los tokens del proyecto; los íconos son los cuadrados provisorios de Figma. Pendiente: recorrido manual en navegador (mobile y escritorio) de T-3 a T-5 antes de abrir el PR de la rebanada 2; los tests de marcado no cubren el clic ni la comparación visual |

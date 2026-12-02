@@ -1,0 +1,48 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/cotizar",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
+
+import { CotizacionProvider } from "./cotizacion-provider";
+import { SelectorRamo } from "./selector-ramo";
+
+const html = () =>
+  renderToStaticMarkup(
+    <CotizacionProvider>
+      <SelectorRamo />
+    </CotizacionProvider>,
+  );
+
+describe("SelectorRamo", () => {
+  it("muestra los 8 ramos (CA-2)", () => {
+    const h = html();
+    for (const nombre of ["Automotor", "Hogar", "Consorcio", "Comercio", "Accidentes Personales", "ART", "Responsabilidad Civil", "Vida"]) {
+      expect(h).toContain(nombre);
+    }
+  });
+
+  it("Automotor es un botón operable, sin etiqueta ni aria-disabled (CA-3)", () => {
+    const h = html();
+    const botones = h.match(/<button[^>]*>.*?<\/button>/g) ?? [];
+    expect(botones).toHaveLength(1);
+    expect(botones[0]).toContain("Automotor");
+    expect(botones[0]).not.toContain("aria-disabled");
+    expect(botones[0]).not.toContain("Próximamente");
+  });
+
+  it("los otros 7 ramos están deshabilitados, con la etiqueta «Próximamente» y sin ser botón ni enlace (CA-3)", () => {
+    const h = html();
+    expect(h.match(/aria-disabled="true"/g)).toHaveLength(7);
+    expect(h.match(/Próximamente/g)).toHaveLength(7);
+    expect(h).not.toContain("<a ");
+  });
+
+  it("grilla de 2 columnas en mobile y de 4 desde escritorio", () => {
+    const h = html();
+    expect(h).toContain("grid-cols-2");
+    expect(h).toContain("lg:grid-cols-4");
+  });
+});
