@@ -40,6 +40,13 @@ describe("SelectorRamo", () => {
     expect(h).not.toContain("<a ");
   });
 
+  it("cada ramo lleva su ícono: celeste de la app en el habilitado y apagado en los demás", () => {
+    const h = html();
+    expect(h.match(/<svg/g)).toHaveLength(8);
+    expect(h.match(/text-primary/g)).toHaveLength(1);
+    expect(h.match(/text-disabled-fg/g)?.length).toBeGreaterThanOrEqual(7);
+  });
+
   it("grilla de 2 columnas en mobile y de 4 desde escritorio", () => {
     const h = html();
     expect(h).toContain("grid-cols-2");

@@ -4,17 +4,26 @@ import { useRouter } from "next/navigation";
 
 import { cn } from "../../lib/cn";
 import { esRamoHabilitado, RAMOS, type Ramo } from "../../lib/cotizar/ramos";
+import { ICONO_RAMO } from "../ui/icons/ramo-icons";
 import { StatusBadge } from "../ui/status-badge";
 import { useCotizacion } from "./cotizacion-provider";
 
-// Tarjeta común (Figma, «Ramo · …»). El ícono de Figma es un cuadrado
-// provisorio (placeholder), no un ícono real.
+// Tarjeta común (Figma, «Ramo · …»). Figma deja el ícono como un cuadrado
+// provisorio; acá lleva el ícono de cada ramo en ese mismo recuadro.
 const TARJETA = "flex flex-col items-start gap-2 rounded-xl border border-line bg-white p-4 text-left";
 
 function Contenido({ ramo }: { ramo: Ramo }) {
+  const Icono = ICONO_RAMO[ramo.id];
   return (
     <>
-      <span aria-hidden="true" className={cn("size-8 rounded-lg", ramo.habilitado ? "bg-brand-subtle" : "bg-disabled")} />
+      <span
+        className={cn(
+          "flex size-8 items-center justify-center rounded-lg",
+          ramo.habilitado ? "bg-brand-subtle text-primary" : "bg-disabled text-disabled-fg",
+        )}
+      >
+        <Icono />
+      </span>
       <span className={cn("text-[13px] font-medium leading-[18px]", ramo.habilitado ? "text-title" : "text-disabled-fg")}>
         {ramo.nombre}
       </span>
