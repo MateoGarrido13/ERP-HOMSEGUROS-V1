@@ -117,7 +117,7 @@ Notas de orden:
 
 ### Fase 2 – Base del flujo y ramo (rebanada 2, ERP-87)
 
-- [ ] **T-3 – Pestaña "Cotizar" y layout del flujo**
+- [x] **T-3 – Pestaña "Cotizar" y layout del flujo**
   - **Qué:** ítem "Cotizar" en `MENU_PAS` (no en `MENU_RED`); layout de `/cotizar` que provee el estado en memoria y redirige al rol de red a `/red`; redirección a `/cotizar` si se entra a `/cotizar/asegurado...` sin ramo.
   - **Archivos:** `front/src/components/layout/app-shell.tsx` (modificar), `front/src/app/(app)/cotizar/layout.tsx` (nuevo), `front/src/lib/cotizar/estado.ts` (nuevo)
   - **Depende de:** —
@@ -125,7 +125,7 @@ Notas de orden:
   - **Cubre:** CA-1, CA-19, CA-20
   - **Verificación:** test del estado (descarta al volver, sin almacenamiento persistente); manual: PAS ve la pestaña, rol de red no y es redirigido.
 
-- [ ] **T-4 – Pantalla "Elegí la cobertura"**
+- [x] **T-4 – Pantalla "Elegí la cobertura"**
   - **Qué:** 8 ramos; solo Automotor habilitado, los otros 7 grisados con "Próximamente" sin acción; al elegir Automotor se guarda el ramo y se va a "Datos del asegurado". Textos y estados según 4.2 y Figma.
   - **Archivos:** `front/src/app/(app)/cotizar/page.tsx`, `front/src/components/cotizar/selector-ramo.tsx` (nuevos)
   - **Depende de:** T-3
@@ -133,7 +133,7 @@ Notas de orden:
   - **Cubre:** CA-2, CA-3, CA-4 (parte ramo)
   - **Verificación:** test de componente de ramos habilitados y no habilitados; manual contra Figma mobile y escritorio.
 
-- [ ] **T-5 – "Datos del asegurado" (pregunta inicial)**
+- [x] **T-5 – "Datos del asegurado" (pregunta inicial)**
   - **Qué:** chip del ramo, "¿A quién querés asegurar?" con "Nuevo cliente" y "Cliente existente"; "Volver" descarta la cotización.
   - **Archivos:** `front/src/app/(app)/cotizar/asegurado/page.tsx`, `front/src/components/cotizar/opcion-asegurado.tsx` (nuevos)
   - **Depende de:** T-4
@@ -242,3 +242,8 @@ Notas de orden:
 | 2026-12-01 | 1 | La rebanada 1 se parte en dos PR por tamaño (decisión de Yaco): 1a con la migración (T-1) y 1b con las pruebas SQL (T-2), apilada sobre la 1a. El PR 1b se abre junto con el 1a para que quien revise la migración pueda correr las pruebas |
 | 2026-12-01 | T-7, T-8, T-9 | Se dibujaron en Figma los estados sin frame (36 frames: 9 estados en las 4 variantes) y se agregan sus IDs a 3.1 y a cada tarea; 3.2 pasa a listar solo lo que sigue sin frame. Decisión de Yaco: el frame de tipo de documento sin elegir no muestra nombre y apellido ni razón social. Esa regla de UI se escribe en la spec (sección 6, casos borde) en el mismo PR. También se agrega la flecha del desplegable a los 4 frames de tipo sin elegir. Confirmados por Yaco: avisos como recuadro fijo (no Toast) y foco con el estilo del sistema |
 | 2026-12-01 | T-2 | Pruebas SQL de la migración (rebanada 1b): cuatro escenarios (normal, limpia, duplicados, formato), todos OK contra el Postgres local con ROLLBACK y sin dejar nada aplicado; también sobre una base reseteada hasta la migración anterior, con el seed |
+| 2026-12-01 | T-3 | Hecha en la rebanada 2: ítem "Cotizar" (primero, solo PAS) con el ícono de Figma, layout de `/cotizar` con el estado en memoria (reductor puro en `lib/cotizar/estado.ts` y proveedor en `components/cotizar/`), redirección del rol de red a `/red` y de `/cotizar/...` sin ramo a `/cotizar`. Desvío menor: la spec nombra `estado.ts` como contexto; se separó el reductor puro (testeable) del proveedor de React. El layout solo no es una barrera de autorización (no se re-ejecuta entre páginas hermanas): cada página y acción de T-4 y T-5 debe llamar a `verifySession` como en el resto de la app |
+| 2026-12-01 | T-4 | Hecha: pantalla `/cotizar` ("Elegí la cobertura") con los 8 ramos de `lib/cotizar/ramos.ts`; solo Automotor es un botón (elige el ramo y va a `/cotizar/asegurado`); los otros 7 no son botón ni enlace, llevan `aria-disabled` y la etiqueta "Próximamente". Medidas, textos y colores tomados de los frames `123:323` (mobile) y `123:983` (escritorio) con los tokens del proyecto; los íconos son los cuadrados provisorios de Figma. Pendiente: recorrido manual en navegador (mobile y escritorio) de T-3 a T-5 antes de abrir el PR de la rebanada 2; los tests de marcado no cubren el clic ni la comparación visual |
+| 2026-12-01 | T-5 | Hecha: pantalla `/cotizar/asegurado` con «‹ Volver» (enlace a `/cotizar` que descarta la cotización), título, «Ramo» + chip del ramo elegido, la pregunta y las opciones «Nuevo cliente» y «Cliente existente» (enlaces a `/cotizar/asegurado/nuevo` y `/existente`, que hacen T-9 y T-7: hasta entonces dan 404). Figma `123:408` / `123:1070`. Desvío menor: en escritorio la barra superior de Figma muestra solo «Cotizar» (no «‹ Cotizar») porque la pantalla trae su propio «‹ Volver»; se agregó `sinVolver` al ítem de menú de Cotizar para no duplicar el volver. El proveedor acepta un estado `inicial` solo para pruebas. Cierra T-3 a T-5 (rebanada 2); falta el recorrido manual en navegador |
+| 2026-12-01 | T-4 | Por pedido de Yaco, las tarjetas de ramo llevan un ícono en lugar del cuadrado provisorio de Figma: Lucide (licencia ISC; mismo trazo que el resto de los íconos) en el color de la app (`text-primary` sobre `bg-brand-subtle` en Automotor; apagado en los 7 no habilitados). Automotor, casa, edificio, tienda, ambulancia, casco, balanza y corazón con pulso. Figma sigue mostrando los cuadrados provisorios: queda por actualizar el diseño |
+| 2026-12-01 | T-4 | Por pedido de Yaco, en escritorio (`lg`) las tarjetas de ramo se agrandan con medidas estándar de Tailwind: padding 24 (`p-6`), recuadro de ícono de 48 (`size-12`) con ícono de 24, texto de 16 (`text-base`), separación de 16 (`gap-4`) y contenedor de página `max-w-6xl` (1152, antes 880 + padding). Mobile sigue los frames de Figma. Figma de escritorio (`123:983`) conserva las medidas anteriores: queda por actualizar |

@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "../../lib/cn";
 import { useVolverActivo } from "./top-bar-context";
-import { PendientesIcon, PerfilIcon, RedIcon, VolverIcon } from "../ui/icons";
+import { CotizarIcon, PendientesIcon, PerfilIcon, RedIcon, VolverIcon } from "../ui/icons";
 
 // El ícono viaja como clave porque AppShell (servidor) no puede pasar
 // componentes a este componente de cliente.
-const ICONOS = { pendientes: PendientesIcon, perfil: PerfilIcon, red: RedIcon };
+const ICONOS = { cotizar: CotizarIcon, pendientes: PendientesIcon, perfil: PerfilIcon, red: RedIcon };
 
 export interface MenuItem {
   href: string;
@@ -17,6 +17,9 @@ export interface MenuItem {
   // Texto superior de la sección en escritorio ("Mi perfil", "Pendientes").
   seccion: string;
   icono: keyof typeof ICONOS;
+  // Las pantallas que cuelgan de la sección traen su propio «‹ Volver»
+  // (ej. el flujo de Cotizar): en escritorio la barra sigue mostrando solo la sección.
+  sinVolver?: boolean;
 }
 
 interface AppNavProps {
@@ -85,7 +88,7 @@ export function SeccionActual({ items }: { items: MenuItem[] }) {
           <VolverIcon />
           {volver.etiqueta}
         </button>
-      ) : pathname === item.href ? (
+      ) : pathname === item.href || item.sinVolver ? (
         item.seccion
       ) : (
         <Link href={item.href} className="inline-flex items-center gap-1 text-title">

@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+
+import { estadoInicial, reducirCotizacion, rutaDeRedireccion, type ClienteCotizacion } from "./estado";
+
+const CLIENTE: ClienteCotizacion = {
+  id: "c1",
+  nombre: "Andrés Molina",
+  tipoDocumento: "DNI",
+  numeroDocumento: "30123456",
+  email: "andres.molina@ejemplo.com",
+  telefono: "+54 9 341 555 0101",
+};
+
+describe("estado de la cotización en curso", () => {
+  it("arranca sin ramo ni cliente", () => {
+    expect(estadoInicial).toEqual({ ramo: null, cliente: null });
+  });
+
+  it("elegir un ramo empieza una cotización de cero (descarta el cliente)", () => {
+    const conCliente = reducirCotizacion({ ramo: "automotor", cliente: null }, { tipo: "elegirCliente", cliente: CLIENTE });
+    const nuevo = reducirCotizacion(conCliente, { tipo: "elegirRamo", ramo: "automotor" });
+    expect(nuevo).toEqual({ ramo: "automotor", cliente: null });
+  });
+
+  it("elegir un cliente lo asocia a la cotización sin tocar el ramo", () => {
+    const e = reducirCotizacion({ ramo: "automotor", cliente: null }, { tipo: "elegirCliente", cliente: CLIENTE });
+    expect(e).toEqual({ ramo: "automotor", cliente: CLIENTE });
+  });
+
+  it("descartar deja la cotización vacía (RN-5)", () => {
+    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE }, { tipo: "descartar" });
+    expect(e).toEqual(estadoInicial);
+  });
+
+  it("un cliente existente puede no tener email ni teléfono (RN-10)", () => {
+    const sinContacto: ClienteCotizacion = { id: "c2", nombre: "Sofía Ruiz", tipoDocumento: "DNI", numeroDocumento: "28111222" };
+    const e = reducirCotizacion({ ramo: "automotor", cliente: null }, { tipo: "elegirCliente", cliente: sinContacto });
+    expect(e.cliente).toEqual(sinContacto);
+  });
+});
+
+describe("rutaDeRedireccion", () => {
+  it("sin ramo, cualquier pantalla de /cotizar/... vuelve a /cotizar (CA-19)", () => {
+    expect(rutaDeRedireccion("/cotizar/asegurado", null)).toBe("/cotizar");
+    expect(rutaDeRedireccion("/cotizar/asegurado/nuevo", null)).toBe("/cotizar");
+    expect(rutaDeRedireccion("/cotizar/proximo-paso", null)).toBe("/cotizar");
+  });
+
+  it("la pantalla de ramos no redirige aunque no haya ramo", () => {
+    expect(rutaDeRedireccion("/cotizar", null)).toBeNull();
+    expect(rutaDeRedireccion("/cotizar/", null)).toBeNull();
+  });
+
+  it("con ramo elegido no redirige", () => {
+    expect(rutaDeRedireccion("/cotizar/asegurado", "automotor")).toBeNull();
+  });
+
+  it("no toca rutas ajenas al flujo ni prefijos parecidos", () => {
+    expect(rutaDeRedireccion("/cotizarx/asegurado", null)).toBeNull();
+    expect(rutaDeRedireccion("/pendientes", null)).toBeNull();
+  });
+});
