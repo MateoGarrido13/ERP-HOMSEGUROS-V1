@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { RAMOS } from "../../lib/cotizar/ramos";
 import { StatusBadge } from "../ui/status-badge";
+import { ClientePreseleccionado } from "./cliente-preseleccionado";
 import { useCotizacion } from "./cotizacion-provider";
 
 const OPCION =
@@ -24,6 +25,9 @@ function Opcion({ href, children }: { href: string; children: string }) {
 export function DatosAsegurado() {
   const { estado, enviar } = useCotizacion();
   const ramo = RAMOS.find((r) => r.id === estado.ramo);
+
+  // Con un cliente ya elegido no se hace la pregunta inicial (CU-10 1b, CA-22).
+  if (estado.cliente) return <ClientePreseleccionado cliente={estado.cliente} />;
 
   return (
     <div className="flex flex-col items-start gap-3 lg:max-w-[560px] lg:gap-4">

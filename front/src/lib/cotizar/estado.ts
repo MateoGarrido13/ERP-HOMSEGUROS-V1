@@ -27,6 +27,7 @@ export interface EstadoCotizacion {
 export type AccionCotizacion =
   | { tipo: "elegirRamo"; ramo: RamoCotizacion }
   | { tipo: "elegirCliente"; cliente: ClienteCotizacion }
+  | { tipo: "quitarCliente" }
   | { tipo: "descartar" };
 
 export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null };
@@ -38,6 +39,9 @@ export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotiza
       return { ramo: accion.ramo, cliente: null };
     case "elegirCliente":
       return { ...estado, cliente: accion.cliente };
+    // "Elegir otro cliente" y "Volver" desde el próximo paso: el ramo sigue.
+    case "quitarCliente":
+      return { ...estado, cliente: null };
     case "descartar":
       return estadoInicial;
   }
