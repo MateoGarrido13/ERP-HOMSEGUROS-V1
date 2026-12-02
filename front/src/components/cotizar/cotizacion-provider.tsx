@@ -20,8 +20,9 @@ const Contexto = createContext<CotizacionContexto | null>(null);
 
 // Guarda la cotización en curso en memoria (SUP-3). Sin ramo elegido, las
 // pantallas de `/cotizar/...` no se muestran y se vuelve a `/cotizar` (CA-19).
-export function CotizacionProvider({ children }: { children: ReactNode }) {
-  const [estado, enviar] = useReducer(reducirCotizacion, estadoInicial);
+// `inicial` solo lo usan las pruebas; en la app la cotización arranca vacía.
+export function CotizacionProvider({ children, inicial = estadoInicial }: { children: ReactNode; inicial?: EstadoCotizacion }) {
+  const [estado, enviar] = useReducer(reducirCotizacion, inicial);
   const pathname = usePathname();
   const router = useRouter();
   const destino = rutaDeRedireccion(pathname, estado.ramo);

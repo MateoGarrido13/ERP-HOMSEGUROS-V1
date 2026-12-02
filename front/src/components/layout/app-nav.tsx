@@ -17,6 +17,9 @@ export interface MenuItem {
   // Texto superior de la sección en escritorio ("Mi perfil", "Pendientes").
   seccion: string;
   icono: keyof typeof ICONOS;
+  // Las pantallas que cuelgan de la sección traen su propio «‹ Volver»
+  // (ej. el flujo de Cotizar): en escritorio la barra sigue mostrando solo la sección.
+  sinVolver?: boolean;
 }
 
 interface AppNavProps {
@@ -85,7 +88,7 @@ export function SeccionActual({ items }: { items: MenuItem[] }) {
           <VolverIcon />
           {volver.etiqueta}
         </button>
-      ) : pathname === item.href ? (
+      ) : pathname === item.href || item.sinVolver ? (
         item.seccion
       ) : (
         <Link href={item.href} className="inline-flex items-center gap-1 text-title">

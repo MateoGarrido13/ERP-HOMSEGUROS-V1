@@ -66,6 +66,14 @@ describe("ítem Cotizar", () => {
 });
 
 describe("SeccionActual", () => {
+  it("un ítem con `sinVolver` muestra su sección también en las pantallas que cuelgan de él (traen su propio «‹ Volver»)", () => {
+    ruta = "/cotizar/asegurado";
+    const items: MenuItem[] = [{ href: "/cotizar", label: "Cotizar", seccion: "Cotizar", icono: "cotizar", sinVolver: true }];
+    const html = renderToStaticMarkup(<SeccionActual items={items} />);
+    expect(html).toContain("Cotizar");
+    expect(html).not.toContain("<a ");
+  });
+
   it("en la pantalla principal muestra el nombre de la sección", () => {
     ruta = "/perfil";
     expect(renderToStaticMarkup(<SeccionActual items={ITEMS} />)).toContain("Mi perfil");

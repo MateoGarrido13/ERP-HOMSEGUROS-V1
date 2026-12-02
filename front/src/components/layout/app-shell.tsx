@@ -10,7 +10,7 @@ import { ShellTopBar, TopBarProvider } from "./top-bar-context";
 // Cotizar y Pendientes (PAS), Red (directivo/administrativo) y Perfil (todos).
 // Cartera y Siniestros se agregan cuando existan esas pantallas.
 const MENU_PAS: MenuItem[] = [
-  { href: "/cotizar", label: "Cotizar", seccion: "Cotizar", icono: "cotizar" },
+  { href: "/cotizar", label: "Cotizar", seccion: "Cotizar", icono: "cotizar", sinVolver: true },
   { href: "/pendientes", label: "Pendientes", seccion: "Pendientes", icono: "pendientes" },
   { href: "/perfil", label: "Perfil", seccion: "Mi perfil", icono: "perfil" },
 ];
