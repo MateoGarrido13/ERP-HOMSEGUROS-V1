@@ -10,7 +10,8 @@ import { useCotizacion } from "./cotizacion-provider";
 
 // Tarjeta común (Figma, «Ramo · …»). Figma deja el ícono como un cuadrado
 // provisorio; acá lleva el ícono de cada ramo en ese mismo recuadro.
-const TARJETA = "flex flex-col items-start gap-2 rounded-xl border border-line bg-white p-4 text-left";
+// Mobile sigue a Figma; en escritorio las tarjetas se agrandan (pedido de Yaco).
+const TARJETA = "flex flex-col items-start gap-2 rounded-xl border border-line bg-white p-4 text-left lg:gap-3 lg:p-6";
 
 function Contenido({ ramo }: { ramo: Ramo }) {
   const Icono = ICONO_RAMO[ramo.id];
@@ -18,13 +19,13 @@ function Contenido({ ramo }: { ramo: Ramo }) {
     <>
       <span
         className={cn(
-          "flex size-8 items-center justify-center rounded-lg",
+          "flex size-8 items-center justify-center rounded-lg lg:size-12 lg:rounded-xl",
           ramo.habilitado ? "bg-brand-subtle text-primary" : "bg-disabled text-disabled-fg",
         )}
       >
-        <Icono />
+        <Icono className="lg:size-6" />
       </span>
-      <span className={cn("text-[13px] font-medium leading-[18px]", ramo.habilitado ? "text-title" : "text-disabled-fg")}>
+      <span className={cn("text-[13px] font-medium leading-[18px] lg:text-base lg:leading-6", ramo.habilitado ? "text-title" : "text-disabled-fg")}>
         {ramo.nombre}
       </span>
       {!ramo.habilitado && <StatusBadge estado="neutral">Próximamente</StatusBadge>}
@@ -39,7 +40,7 @@ export function SelectorRamo() {
   const router = useRouter();
 
   return (
-    <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-4 lg:gap-y-4">
+    <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-4 lg:gap-4">
       {RAMOS.map((ramo) =>
         esRamoHabilitado(ramo) ? (
           <button

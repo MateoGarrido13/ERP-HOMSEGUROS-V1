@@ -13,7 +13,7 @@ export default async function CotizarPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 md:p-6 lg:mx-0 lg:max-w-[calc(880px+4rem)] lg:gap-4 lg:p-8">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 p-4 md:p-6 lg:mx-0 lg:max-w-6xl lg:gap-4 lg:p-8">
       <h1 className="font-sans text-xl font-semibold leading-7 tracking-tight text-title lg:text-[26px] lg:leading-[34px]">
         Elegí la cobertura
       </h1>

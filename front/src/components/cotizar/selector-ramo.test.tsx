@@ -47,6 +47,14 @@ describe("SelectorRamo", () => {
     expect(h.match(/text-disabled-fg/g)?.length).toBeGreaterThanOrEqual(7);
   });
 
+  it("en escritorio las tarjetas crecen con medidas estándar de Tailwind (padding 24, recuadro de ícono de 48, texto de 16)", () => {
+    const h = html();
+    expect(h.match(/lg:p-6/g)).toHaveLength(8);
+    expect(h.match(/lg:size-12/g)).toHaveLength(8);
+    expect(h.match(/lg:size-6/g)).toHaveLength(8);
+    expect(h.match(/lg:text-base/g)).toHaveLength(8);
+  });
+
   it("grilla de 2 columnas en mobile y de 4 desde escritorio", () => {
     const h = html();
     expect(h).toContain("grid-cols-2");
