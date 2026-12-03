@@ -45,9 +45,13 @@ describe("validarFormularioCliente", () => {
     for (const ok of ["1234567", "30123456", "30.123.456"]) {
       expect(validarFormularioCliente({ ...DNI_OK, numeroDocumento: ok }).numeroDocumento).toBeUndefined();
     }
-    for (const mal of ["", "123456", "123456789", "abc"]) {
+    for (const mal of ["", "123456", "123456789", "abc", "ab1234567xyz"]) {
       expect(validarFormularioCliente({ ...DNI_OK, numeroDocumento: mal }).numeroDocumento).toBe("El DNI debe tener 7 u 8 números");
     }
+  });
+
+  it("CUIT con letras es inválido aunque queden 11 dígitos", () => {
+    expect(validarFormularioCliente({ ...CUIT_OK, numeroDocumento: "30a712345678" }).numeroDocumento).toBe("El CUIT debe tener 11 números");
   });
 
   it("CUIT de 11 números (CA-7)", () => {
