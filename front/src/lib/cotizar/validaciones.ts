@@ -38,7 +38,8 @@ export const FORMULARIO_VACIO: DatosFormularioCliente = {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function errorDeDocumento(tipo: TipoDocumentoNuevo, numero: string): string | undefined {
-  const digitos = normalizarDocumento(tipo, numero);
+  // Solo dígitos y separadores: las letras no se descartan en silencio.
+  const digitos = /[^\d.\-\s]/.test(numero) ? "" : normalizarDocumento(tipo, numero);
   if (tipo === "DNI") return /^\d{7,8}$/.test(digitos) ? undefined : "El DNI debe tener 7 u 8 números";
   return /^\d{11}$/.test(digitos) ? undefined : "El CUIT debe tener 11 números";
 }
