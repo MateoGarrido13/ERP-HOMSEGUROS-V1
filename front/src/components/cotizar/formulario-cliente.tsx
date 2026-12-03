@@ -155,8 +155,6 @@ export function VistaFormularioCliente({ datos, errores, fase, ramo, onCambiar, 
   );
 }
 
-// «Nuevo cliente» (CU-10 pasos 2 a 6): al enviar valida, consulta el documento
-// en la cartera del PAS y deja la cotización asociada sin escribir en base.
 export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo }) {
   const { estado, enviar } = useCotizacion();
   const router = useRouter();

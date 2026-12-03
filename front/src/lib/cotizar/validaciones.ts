@@ -1,7 +1,6 @@
 import { normalizarDocumento } from "./clientes";
 
-// Validaciones del formulario «Nuevo cliente» (spec ERP-87/89, 4.2; RN-8).
-// Los mensajes son los finales de la spec.
+// Mensajes finales de la spec ERP-87/89 (4.2, RN-8).
 
 export const TIPOS_DOCUMENTO = ["DNI", "CUIT"] as const;
 export type TipoDocumentoNuevo = (typeof TIPOS_DOCUMENTO)[number];
@@ -79,7 +78,6 @@ export function cambiarTipoDocumento(datos: DatosFormularioCliente, tipo: TipoDo
   return { ...datos, tipoDocumento: tipo, nombre: "", apellido: "", razonSocial: "" };
 }
 
-// Nombre con el que queda el cliente en la cotización.
 export function nombreDelCliente(datos: DatosFormularioCliente): string {
   if (datos.tipoDocumento === "CUIT") return datos.razonSocial.trim();
   return `${datos.nombre.trim()} ${datos.apellido.trim()}`;

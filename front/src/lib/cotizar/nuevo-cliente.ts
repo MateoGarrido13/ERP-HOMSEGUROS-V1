@@ -14,8 +14,7 @@ export type ResultadoEnvio =
 
 const sinConexion = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
-// «Cotizar ahora» (CU-10 pasos 5 y 6): valida, consulta si el documento ya
-// existe en la cartera del PAS y arma el cliente de la cotización.
+// «Cotizar ahora» (CU-10 pasos 5 y 6).
 export async function enviarClienteNuevo(datos: DatosFormularioCliente, repo: ClientesRepo): Promise<ResultadoEnvio> {
   const errores = validarFormularioCliente(datos);
   if (Object.keys(errores).length > 0) return { tipo: "invalido", errores };
