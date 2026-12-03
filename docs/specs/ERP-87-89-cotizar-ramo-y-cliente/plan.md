@@ -161,7 +161,7 @@ Notas de orden:
 
 ### Fase 4 – Cliente nuevo (rebanada 4)
 
-- [ ] **T-8 – Validaciones del formulario**
+- [x] **T-8 – Validaciones del formulario**
   - **Qué:** documento por tipo (DNI 7 u 8 dígitos, CUIT 11), razón social de 2 o más caracteres, email, teléfono de 8 o más números, obligatorios; cambio DNI ↔ CUIT conserva el resto y revalida.
   - **Archivos:** `front/src/lib/cotizar/validaciones.ts` y su test (nuevos)
   - **Depende de:** —
@@ -169,7 +169,7 @@ Notas de orden:
   - **Cubre:** CA-7, CA-8
   - **Verificación:** tests unitarios con los casos de la spec (incluido "30.123.456" normalizado).
 
-- [ ] **T-9 – Formulario "Nuevo cliente" y aviso de documento duplicado**
+- [x] **T-9 – Formulario "Nuevo cliente" y aviso de documento duplicado**
   - **Qué:** campos y variante CUIT; "Cotizar ahora" valida, consulta `buscarPorDocumentoEnMiCartera`, y asocia sin escribir en base; si hay coincidencia en el mismo PAS (también `activa=false`) muestra el aviso con "Usar este cliente" / "Corregir documento"; falla de la consulta no avanza y permite reintentar; botón deshabilitado durante el envío; "Volver" descarta.
   - **Archivos:** `front/src/app/(app)/cotizar/asegurado/nuevo/page.tsx`, `front/src/components/cotizar/formulario-cliente.tsx`, `aviso-documento.tsx` (nuevos)
   - **Depende de:** T-7, T-8
@@ -249,3 +249,4 @@ Notas de orden:
 | 2026-12-01 | T-4 | Por pedido de Yaco, en escritorio (`lg`) las tarjetas de ramo se agrandan con medidas estándar de Tailwind: padding 24 (`p-6`), recuadro de ícono de 48 (`size-12`) con ícono de 24, texto de 16 (`text-base`), separación de 16 (`gap-4`) y contenedor de página `max-w-6xl` (1152, antes 880 + padding). Mobile sigue los frames de Figma. Figma de escritorio (`123:983`) conserva las medidas anteriores: queda por actualizar |
 | 2026-12-02 | T-6 | Hecha en la rebanada 3: `ClientesRepo` (`lib/cotizar/clientes.ts`) con `listarClientesDelProductor`, `obtenerCliente` y `buscarPorDocumentoEnMiCartera` (async, solo lectura), implementación de ejemplo con 4 clientes sintéticos (uno con 2 pólizas, uno sin localidad, email ni teléfono) y `index.ts` como punto único. Se agregan `descripcionCliente` (regla de la segunda línea de la lista) y `normalizarDocumento` (mismo criterio que el `CHECK`; lo reutiliza T-10). Sin imports del SDK de Supabase en `lib/cotizar` ni `components/cotizar` (grep) |
 | 2026-12-02 | T-7 | Hecha: `/cotizar/asegurado/existente` (lista, vacío, cargando y error de carga con «Reintentar») y `/cotizar/proximo-paso` (provisoria, PA-9), más `ClientePreseleccionado`, que `DatosAsegurado` muestra en lugar de la pregunta cuando la cotización ya trae cliente (CA-22). Figma `123:621`/`123:1295`, `123:674`, `148:1456`, `148:1468`, `123:842`/`123:1532` y `148:1480`, verificados contra capturas y metadatos. Decisiones menores: acción nueva `quitarCliente` en el estado (sirve a «Elegir otro cliente» y al «Volver» del próximo paso; conserva el ramo); si falla `obtenerCliente` al elegir se muestra el mismo error de carga con «Reintentar»; «Cambiar a cliente nuevo» y «Nuevo cliente» apuntan a `/cotizar/asegurado/nuevo`, que da 404 hasta la rebanada 4. Pendiente: recorrido manual en navegador a 390, 768, 1024 y 1440 px |
+| 2026-12-03 | T-8, T-9 | Rebanada 4a (`erp-89-cliente-nuevo`): la rebanada 4 se parte (como preveía 3) en 4a con T-8 y T-9 y 4b con T-10, que necesita la migración aplicada. Hecho: `validaciones.ts` (reglas y mensajes de la spec; DNI/CUIT normalizados antes de validar), `nuevo-cliente.ts` (valida, consulta `buscarPorDocumentoEnMiCartera`, falla o sin conexión no avanzan), `FormularioCliente` y `AvisoDocumento`, página `/cotizar/asegurado/nuevo`. Figma reconfirmado el 2026-12-03 contra capturas de `123:457`, `123:715`, `148:1560`, `148:1676` y `155:724` (mobile). Decisiones menores: la falla y la sin conexión usan el recuadro de error con «Reintentar» en lugar de «Cotizar ahora» (frame `148:1560`); con el documento duplicado se ocultan los demás campos (frame `123:715`); «Usar este cliente» vuelve a leer el cliente con `obtenerCliente` y, si falla, muestra «No pudimos verificar el documento». Tests: marcado estático (como el resto) y lógica pura; `lint`, `tsc`, tests y `build` pasan. Pendiente: recorrido manual en navegador a 390, 768, 1024 y 1440 px y comparación visual con las variantes de escritorio |
