@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   cambiarTipoDocumento,
+  esTipoDocumento,
   FORMULARIO_VACIO,
   nombreDelCliente,
   validarFormularioCliente,
@@ -97,5 +98,12 @@ describe("nombreDelCliente", () => {
   it("nombre y apellido, o razón social con CUIT", () => {
     expect(nombreDelCliente({ ...DNI_OK, nombre: " Andrés ", apellido: "Molina " })).toBe("Andrés Molina");
     expect(nombreDelCliente(CUIT_OK)).toBe("Del Sur SA");
+  });
+});
+
+describe("esTipoDocumento", () => {
+  it("acepta solo DNI y CUIT", () => {
+    expect(["DNI", "CUIT"].every(esTipoDocumento)).toBe(true);
+    expect(["", "dni", "PASAPORTE"].some(esTipoDocumento)).toBe(false);
   });
 });

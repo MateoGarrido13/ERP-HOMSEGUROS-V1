@@ -6,6 +6,10 @@ import { normalizarDocumento } from "./clientes";
 export const TIPOS_DOCUMENTO = ["DNI", "CUIT"] as const;
 export type TipoDocumentoNuevo = (typeof TIPOS_DOCUMENTO)[number];
 
+export function esTipoDocumento(valor: string): valor is TipoDocumentoNuevo {
+  return (TIPOS_DOCUMENTO as readonly string[]).includes(valor);
+}
+
 export interface DatosFormularioCliente {
   // "" = todavía sin elegir.
   tipoDocumento: TipoDocumentoNuevo | "";

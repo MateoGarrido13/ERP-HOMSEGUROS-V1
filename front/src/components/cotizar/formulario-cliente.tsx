@@ -9,13 +9,13 @@ import { enviarClienteNuevo } from "../../lib/cotizar/nuevo-cliente";
 import { RAMOS } from "../../lib/cotizar/ramos";
 import {
   cambiarTipoDocumento,
+  esTipoDocumento,
   FORMULARIO_VACIO,
   TIPOS_DOCUMENTO,
   validarFormularioCliente,
   type CampoCliente,
   type DatosFormularioCliente,
   type ErroresCliente,
-  type TipoDocumentoNuevo,
 } from "../../lib/cotizar/validaciones";
 import { BrandButton } from "../ui/brand-button";
 import { claseCampo } from "../ui/field-style";
@@ -169,7 +169,7 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
 
   function cambiar(campo: CampoCliente, valor: string) {
     setDatos((d) =>
-      campo === "tipoDocumento" ? cambiarTipoDocumento(d, valor as TipoDocumentoNuevo | "") : { ...d, [campo]: valor },
+      campo === "tipoDocumento" ? cambiarTipoDocumento(d, esTipoDocumento(valor) ? valor : "") : { ...d, [campo]: valor },
     );
     // Cambiar algo después de un aviso lo cierra: hay que volver a verificar.
     setFase((f) => (f.tipo === "enviando" ? f : { tipo: "editando" }));
@@ -201,9 +201,8 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
       enviar({ tipo: "elegirCliente", cliente });
       router.push("/cotizar/proximo-paso");
     } catch {
-      setFase({ tipo: "falla" });
-    } finally {
       enCurso.current = false;
+      setFase({ tipo: "falla" });
     }
   }
 
