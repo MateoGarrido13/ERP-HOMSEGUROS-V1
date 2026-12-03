@@ -143,7 +143,7 @@ Notas de orden:
 
 ### Fase 3 – Cliente existente (rebanada 3)
 
-- [ ] **T-6 – `ClientesRepo` con implementación de ejemplo**
+- [x] **T-6 – `ClientesRepo` con implementación de ejemplo**
   - **Qué:** interfaz `ClientesRepo` (`listarClientesDelProductor`, `obtenerCliente`, `buscarPorDocumentoEnMiCartera`), implementación de ejemplo con datos sintéticos y `index.ts` como punto único. La implementación Supabase queda para la rebanada 4.
   - **Archivos:** `front/src/lib/cotizar/clientes.ts`, `clientes.ejemplo.ts`, `index.ts` (nuevos)
   - **Depende de:** —
@@ -151,7 +151,7 @@ Notas de orden:
   - **Cubre:** CA-11 (datos), CA-14 (datos)
   - **Verificación:** tests de la implementación de ejemplo; ningún import del SDK de Supabase fuera de la implementación (grep).
 
-- [ ] **T-7 – "Elegí el cliente", preseleccionado y próximo paso**
+- [x] **T-7 – "Elegí el cliente", preseleccionado y próximo paso**
   - **Qué:** lista con nombre, ramo o cantidad de pólizas y localidad (solo el ramo si no hay); estado vacío con "Nuevo cliente"; "Cambiar a cliente nuevo"; al elegir se cargan nombre, email, teléfono y documento sin modificar al cliente; contrato del cliente preseleccionado ("Confirmar cliente", "Elegir otro cliente"); pantalla provisoria de próximo paso con "Volver".
   - **Archivos:** `front/src/app/(app)/cotizar/asegurado/existente/page.tsx`, `front/src/app/(app)/cotizar/proximo-paso/page.tsx`, `front/src/components/cotizar/lista-clientes.tsx`, `cliente-preseleccionado.tsx`, `proximo-paso.tsx` (nuevos)
   - **Depende de:** T-5, T-6
@@ -247,3 +247,5 @@ Notas de orden:
 | 2026-12-01 | T-5 | Hecha: pantalla `/cotizar/asegurado` con «‹ Volver» (enlace a `/cotizar` que descarta la cotización), título, «Ramo» + chip del ramo elegido, la pregunta y las opciones «Nuevo cliente» y «Cliente existente» (enlaces a `/cotizar/asegurado/nuevo` y `/existente`, que hacen T-9 y T-7: hasta entonces dan 404). Figma `123:408` / `123:1070`. Desvío menor: en escritorio la barra superior de Figma muestra solo «Cotizar» (no «‹ Cotizar») porque la pantalla trae su propio «‹ Volver»; se agregó `sinVolver` al ítem de menú de Cotizar para no duplicar el volver. El proveedor acepta un estado `inicial` solo para pruebas. Cierra T-3 a T-5 (rebanada 2); falta el recorrido manual en navegador |
 | 2026-12-01 | T-4 | Por pedido de Yaco, las tarjetas de ramo llevan un ícono en lugar del cuadrado provisorio de Figma: Lucide (licencia ISC; mismo trazo que el resto de los íconos) en el color de la app (`text-primary` sobre `bg-brand-subtle` en Automotor; apagado en los 7 no habilitados). Automotor, casa, edificio, tienda, ambulancia, casco, balanza y corazón con pulso. Figma sigue mostrando los cuadrados provisorios: queda por actualizar el diseño |
 | 2026-12-01 | T-4 | Por pedido de Yaco, en escritorio (`lg`) las tarjetas de ramo se agrandan con medidas estándar de Tailwind: padding 24 (`p-6`), recuadro de ícono de 48 (`size-12`) con ícono de 24, texto de 16 (`text-base`), separación de 16 (`gap-4`) y contenedor de página `max-w-6xl` (1152, antes 880 + padding). Mobile sigue los frames de Figma. Figma de escritorio (`123:983`) conserva las medidas anteriores: queda por actualizar |
+| 2026-12-02 | T-6 | Hecha en la rebanada 3: `ClientesRepo` (`lib/cotizar/clientes.ts`) con `listarClientesDelProductor`, `obtenerCliente` y `buscarPorDocumentoEnMiCartera` (async, solo lectura), implementación de ejemplo con 4 clientes sintéticos (uno con 2 pólizas, uno sin localidad, email ni teléfono) y `index.ts` como punto único. Se agregan `descripcionCliente` (regla de la segunda línea de la lista) y `normalizarDocumento` (mismo criterio que el `CHECK`; lo reutiliza T-10). Sin imports del SDK de Supabase en `lib/cotizar` ni `components/cotizar` (grep) |
+| 2026-12-02 | T-7 | Hecha: `/cotizar/asegurado/existente` (lista, vacío, cargando y error de carga con «Reintentar») y `/cotizar/proximo-paso` (provisoria, PA-9), más `ClientePreseleccionado`, que `DatosAsegurado` muestra en lugar de la pregunta cuando la cotización ya trae cliente (CA-22). Figma `123:621`/`123:1295`, `123:674`, `148:1456`, `148:1468`, `123:842`/`123:1532` y `148:1480`, verificados contra capturas y metadatos. Decisiones menores: acción nueva `quitarCliente` en el estado (sirve a «Elegir otro cliente» y al «Volver» del próximo paso; conserva el ramo); si falla `obtenerCliente` al elegir se muestra el mismo error de carga con «Reintentar»; «Cambiar a cliente nuevo» y «Nuevo cliente» apuntan a `/cotizar/asegurado/nuevo`, que da 404 hasta la rebanada 4. Pendiente: recorrido manual en navegador a 390, 768, 1024 y 1440 px |

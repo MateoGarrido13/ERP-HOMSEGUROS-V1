@@ -60,3 +60,10 @@ describe("rutaDeRedireccion", () => {
     expect(rutaDeRedireccion("/pendientes", null)).toBeNull();
   });
 });
+
+describe("quitarCliente", () => {
+  it("saca al cliente y conserva el ramo", () => {
+    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE }, { tipo: "quitarCliente" });
+    expect(e).toEqual({ ramo: "automotor", cliente: null });
+  });
+});
