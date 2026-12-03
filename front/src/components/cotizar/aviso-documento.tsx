@@ -5,6 +5,7 @@ interface AvisoDocumentoProps {
   cliente: ClienteResumen;
   // «DNI 30123456», con el documento tal como lo guarda la base.
   documento: string;
+  // Asociando el cliente: «Usar» espera; «Corregir» sigue activo y cancela.
   ocupado?: boolean;
   onUsar: () => void;
   onCorregir: () => void;
@@ -30,7 +31,7 @@ export function AvisoDocumento({ cliente, documento, ocupado, onUsar, onCorregir
         <BrandButton className="h-9 text-[13px] lg:w-auto lg:px-4" onClick={onUsar} disabled={ocupado}>
           Usar este cliente
         </BrandButton>
-        <BrandButton variant="secondary" className="h-9 text-[13px] lg:w-auto lg:px-4" onClick={onCorregir} disabled={ocupado}>
+        <BrandButton variant="secondary" className="h-9 text-[13px] lg:w-auto lg:px-4" onClick={onCorregir}>
           Corregir documento
         </BrandButton>
       </div>

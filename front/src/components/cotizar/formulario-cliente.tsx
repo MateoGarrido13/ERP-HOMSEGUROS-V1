@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { clientesRepo } from "../../lib/cotizar";
 import { normalizarDocumento, type ClienteResumen, type ClientesRepo } from "../../lib/cotizar/clientes";
@@ -44,6 +44,7 @@ interface VistaProps {
   errores: ErroresCliente;
   fase: FaseFormulario;
   ramo?: string;
+  asociando?: boolean;
   onCambiar: (campo: CampoCliente, valor: string) => void;
   onEnviar: () => void;
   onUsarExistente: () => void;
@@ -54,7 +55,7 @@ interface VistaProps {
 // Presentación de «Nuevo cliente» (Figma 123:457, 123:542, 123:715, 123:897,
 // 148:1504, 148:1560, 148:1618, 148:1676, 155:724 y 155:777; escritorio con los
 // ids de la sección 3.1 del plan). El campo con foco usa el estilo del sistema.
-export function VistaFormularioCliente({ datos, errores, fase, ramo, onCambiar, onEnviar, onUsarExistente, onCorregirDocumento, onVolver }: VistaProps) {
+export function VistaFormularioCliente({ datos, errores, fase, ramo, asociando, onCambiar, onEnviar, onUsarExistente, onCorregirDocumento, onVolver }: VistaProps) {
   const cuit = datos.tipoDocumento === "CUIT";
   const duplicado = fase.tipo === "duplicado";
   const enviando = fase.tipo === "enviando";
@@ -119,6 +120,7 @@ export function VistaFormularioCliente({ datos, errores, fase, ramo, onCambiar, 
         <AvisoDocumento
           cliente={fase.cliente}
           documento={`${datos.tipoDocumento} ${normalizarDocumento(datos.tipoDocumento, datos.numeroDocumento)}`}
+          ocupado={asociando}
           onUsar={onUsarExistente}
           onCorregir={onCorregirDocumento}
         />
@@ -161,24 +163,40 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
   const [datos, setDatos] = useState<DatosFormularioCliente>(FORMULARIO_VACIO);
   const [intentado, setIntentado] = useState(false);
   const [fase, setFase] = useState<FaseFormulario>({ tipo: "editando" });
+  const [asociando, setAsociando] = useState(false);
   const enCurso = useRef(false);
+  // Cada pedido en vuelo recuerda la vigencia con la que arrancó; salir de la
+  // pantalla, corregir o editar la invalida y su resultado se ignora.
+  const vigencia = useRef(0);
+  useEffect(() => () => void vigencia.current++, []);
   const errores = intentado ? validarFormularioCliente(datos) : {};
   const ramo = RAMOS.find((r) => r.id === estado.ramo)?.nombre;
+
+  function invalidarPedido() {
+    vigencia.current++;
+    enCurso.current = false;
+    setAsociando(false);
+  }
 
   function cambiar(campo: CampoCliente, valor: string) {
     setDatos((d) =>
       campo === "tipoDocumento" ? cambiarTipoDocumento(d, esTipoDocumento(valor) ? valor : "") : { ...d, [campo]: valor },
     );
     // Cambiar algo después de un aviso lo cierra: hay que volver a verificar.
-    setFase((f) => (f.tipo === "enviando" ? f : { tipo: "editando" }));
+    if (fase.tipo !== "enviando") {
+      invalidarPedido();
+      setFase({ tipo: "editando" });
+    }
   }
 
   async function enviarFormulario() {
     if (enCurso.current) return;
     enCurso.current = true;
+    const mia = vigencia.current;
     setIntentado(true);
     setFase({ tipo: "enviando" });
     const r = await enviarClienteNuevo(datos, repo);
+    if (mia !== vigencia.current) return;
     if (r.tipo === "listo") {
       // El candado sigue puesto hasta salir de la pantalla: un segundo envío no asocia dos veces.
       enviar({ tipo: "elegirCliente", cliente: r.cliente });
@@ -192,14 +210,18 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
   async function usarExistente() {
     if (fase.tipo !== "duplicado" || enCurso.current) return;
     enCurso.current = true;
+    const mia = vigencia.current;
+    setAsociando(true);
     try {
       // Se asocia el cliente existente y se descartan los datos tipeados (SUP-7).
       const cliente = await repo.obtenerCliente(fase.cliente.id);
       if (!cliente) throw new Error("cliente inexistente");
+      if (mia !== vigencia.current) return;
       enviar({ tipo: "elegirCliente", cliente });
       router.push("/cotizar/proximo-paso");
     } catch {
-      enCurso.current = false;
+      if (mia !== vigencia.current) return;
+      invalidarPedido();
       setFase({ tipo: "falla" });
     }
   }
@@ -210,10 +232,14 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
       errores={errores}
       fase={fase}
       ramo={ramo}
+      asociando={asociando}
       onCambiar={cambiar}
       onEnviar={enviarFormulario}
       onUsarExistente={usarExistente}
-      onCorregirDocumento={() => setFase({ tipo: "editando" })}
+      onCorregirDocumento={() => {
+        invalidarPedido();
+        setFase({ tipo: "editando" });
+      }}
       // «Volver» descarta lo escrito (CA-10): el estado vive en este componente.
       onVolver={() => router.push("/cotizar/asegurado")}
     />
