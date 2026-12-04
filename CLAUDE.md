@@ -30,6 +30,12 @@ Jira es la fuente de verdad del trabajo: todo trabajo entra por un issue y deja 
 - Al terminar, reflejar en Jira lo verificado y el estado, y anotar como Tarea enlazada lo que surja y no entre en el trabajo actual (con confirmación antes de crear issues).
 - Si una acción en Jira queda bloqueada por permisos, avisar; no rodearla.
 
+## Evidencia
+
+La política completa se carga acá abajo; el detalle y lo pendiente están en `docs/politica-evidencia.md`.
+
+@docs/politica-evidencia.md
+
 ## Desarrollo spec-driven
 
 Trabajamos con spec y plan antes de implementar. Antes de redactar o ejecutar una spec o un plan, leer `docs/guia-spec-driven.md` (proceso y política de uso) y partir de los templates en `docs/templates/`. Las specs y planes viven en `docs/specs/ERP-<n>-<slug>/`.
