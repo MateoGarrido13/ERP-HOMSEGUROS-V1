@@ -42,7 +42,9 @@ Primero los datos, porque la migración es lo más riesgoso y lo único difícil
 | 1b | `erp-89-pruebas-asegurado` | T-2 | Las pruebas SQL de `supabase/tests/` pasan en los cuatro escenarios (normal, limpia, duplicados, formato) y no dejan nada aplicado | 1a | no (solo pruebas) |
 | 2 | `erp-87-cotizar-ramo` | T-3, T-4, T-5 | `lint`, `typecheck`, `build`, tests de validaciones y estado; recorrido manual de CA-1 a CA-5, CA-19 a CA-21 | — | no |
 | 3 | `erp-89-cliente-existente` | T-6, T-7 | Tests de `ClientesRepo` de ejemplo; recorrido de CA-11 a CA-14, CA-22, CA-23 | 2 | no |
-| 4 | `erp-89-cliente-nuevo` | T-8, T-9, T-10 | Tests de validaciones y de chequeo; recorrido de CA-6 a CA-10, CA-15, CA-18; con la 1 aplicada, contra la base real | 3 y 1 (para la implementación real) | no |
+| 4a | `erp-89-cliente-nuevo` | T-8, T-9 | Tests de validaciones y de chequeo; recorrido de CA-6 a CA-10, CA-15, CA-18 con datos de ejemplo | 3 | no |
+| 4b-1 | `erp-89-clientes-funcion` | T-10a | Pruebas SQL de `supabase/tests/clientes_del_productor.sql`; revisión independiente y aprobación previa de otra persona | 1a y 1b | **sí** (1 datos: migración; 2 seguridad: función `SECURITY DEFINER` que lee `poliza`) |
+| 4b-2 | `erp-89-clientes-supabase` | T-10b | Tests del repo y de las acciones; recorrido con dos PAS contra la base real | 4a y 4b-1 | no |
 
 ### 3.1 Mapa de frames de Figma por tarea
 
@@ -69,7 +71,7 @@ Archivo `dqM3vmFc3i8F3FyKIqiXvD`; URL: `https://www.figma.com/design/dqM3vmFc3i8
 | T-8, T-9 | Errores de validación (CUIT: número inválido y razón social "Mínimo 2 caracteres") | `148:1676` | `149:1583` | `150:238` / `151:316` |
 | T-8, T-9 | Errores de validación (tipo de documento sin elegir) | `155:724` | `156:260` | `156:436` / `156:544` |
 | T-8, T-9 | Errores de validación (CUIT con razón social vacía) | `155:777` | `156:346` | `156:490` / `156:611` |
-| T-1, T-2, T-6, T-10 | Sin UI | no aplica | no aplica | no aplica |
+| T-1, T-2, T-6, T-10a, T-10b | Sin UI | no aplica | no aplica | no aplica |
 
 **No implementar:** "Documento de otro productor" (PA-11). Los frames `120:273`, `121:362`, `123:780` y `123:1466` ya no existen en el archivo (verificado). No hay que tomar como vigente ninguna pantalla de ese estado.
 
@@ -177,10 +179,17 @@ Notas de orden:
   - **Cubre:** CA-6, CA-9, CA-10, CA-15, CA-18
   - **Verificación:** tests de componente (inválidos, duplicado, error de consulta, doble envío); manual contra Figma.
 
-- [ ] **T-10 – Implementación Supabase de `ClientesRepo`**
-  - **Qué:** implementación real con la política nueva; el PAS lee solo lo suyo; el documento se normaliza antes de comparar; se activa en `index.ts`. Requiere la rebanada 1 aplicada.
-  - **Archivos:** `front/src/lib/cotizar/clientes.supabase.ts` (nuevo), `front/src/lib/cotizar/index.ts` (modificar)
-  - **Depende de:** T-9 y rebanada 1 aplicada
+- [x] **T-10a – Función `clientes_del_productor()` y sus pruebas (rebanada 4b-1)**
+  - **Qué:** función `SECURITY DEFINER` (`search_path` vacío) que devuelve, por cada cliente del productor de la sesión (`auth.uid()`), id, nombre, apellido, documento, localidad, ramo (si tiene una sola póliza) y cantidad de pólizas; `EXECUTE` solo para `authenticated`. Necesaria porque `poliza_select` no lee con Supabase Auth (spec 4.3.e).
+  - **Archivos:** `supabase/migrations/20261204120000_clientes_del_productor.sql` (nuevo), `supabase/tests/clientes_del_productor.sql` (nuevo)
+  - **Depende de:** T-1
+  - **Cubre:** CA-11, CA-25
+  - **Verificación:** las pruebas SQL pasan (aislamiento entre dos productores con el mismo documento, ramo y cantidad, `anon` sin acceso, sin sesión 0 filas); revisión independiente y aprobación de otra persona antes del merge (cambio crítico).
+
+- [ ] **T-10b – Implementación Supabase de `ClientesRepo` (rebanada 4b-2)**
+  - **Qué:** implementación real que corre en el servidor (spec 8) y se expone a los componentes de cliente mediante Server Actions con `verifySession`; el documento se normaliza antes de comparar; se activa en `index.ts`. Lista y chequeo usan `clientes_del_productor()`; `obtenerCliente` lee `asegurado` con la política `asegurado_select_propio`.
+  - **Archivos:** `front/src/lib/cotizar/clientes.supabase.ts` (nuevo, `server-only`), `front/src/lib/cotizar/clientes.acciones.ts` (nuevo, `"use server"`), `front/src/lib/cotizar/index.ts` (modificar)
+  - **Depende de:** T-9 y T-10a aplicada
   - **Frames Figma:** no aplica (sin UI)
   - **Cubre:** CA-11, CA-15, CA-25 (de punta a punta)
   - **Verificación:** con dos PAS de prueba, cada uno ve solo sus clientes y puede cargar el mismo documento; el SDK solo se importa en esta implementación.
@@ -196,17 +205,17 @@ Notas de orden:
 | CA-6 | T-9 |
 | CA-7, CA-8 | T-8, T-9 |
 | CA-9, CA-10 | T-9 |
-| CA-11 | T-6, T-7, T-10 |
+| CA-11 | T-6, T-7, T-10a, T-10b |
 | CA-12, CA-13 | T-7 |
 | CA-14 | T-6, T-7 |
-| CA-15 | T-9, T-10 |
+| CA-15 | T-9, T-10b |
 | CA-16, CA-17 | retirados (PA-11) |
 | CA-18 | T-9 |
 | CA-19, CA-20 | T-3 |
 | CA-21 | T-5, y recorrido en cada pantalla nueva |
 | CA-22, CA-23 | T-7 |
 | CA-24 | T-1, T-2 |
-| CA-25 | T-1, T-2, T-10 |
+| CA-25 | T-1, T-2, T-10a, T-10b |
 
 ## 6. Riesgos y puntos de atención
 
@@ -217,7 +226,7 @@ Notas de orden:
 | Política de lectura nueva mal acotada deja ver clientes de otro productor | Pruebas SQL de T-2 y segunda revisión independiente sobre la migración escrita |
 | Carrera: dos altas simultáneas del mismo documento en un PAS | La base rechaza la segunda; el error de unicidad se trata como "Ya tenés un cliente con este documento" (CA-15) |
 | Cambiar `app-shell` afecta otras pantallas | Solo se agrega un ítem a `MENU_PAS`; revisar los usos y recorrer las pestañas existentes |
-| El front avanza con datos de ejemplo y diverge de la base real | T-10 conecta la implementación real y se prueba con dos PAS antes de dar por cerrada la 4 |
+| El front avanza con datos de ejemplo y diverge de la base real | T-10b conecta la implementación real y se prueba con dos PAS antes de dar por cerrada la 4 |
 | Implementar sin frame para un estado y rehacer la pantalla después | Cada tarea de front lleva sus frames (3.1) y la regla está en `CLAUDE.md`; los estados sin frame (3.2) son una excepción o decisión explícita |
 
 ## 7. Validación final
@@ -251,3 +260,4 @@ Notas de orden:
 | 2026-12-02 | T-7 | Hecha: `/cotizar/asegurado/existente` (lista, vacío, cargando y error de carga con «Reintentar») y `/cotizar/proximo-paso` (provisoria, PA-9), más `ClientePreseleccionado`, que `DatosAsegurado` muestra en lugar de la pregunta cuando la cotización ya trae cliente (CA-22). Figma `123:621`/`123:1295`, `123:674`, `148:1456`, `148:1468`, `123:842`/`123:1532` y `148:1480`, verificados contra capturas y metadatos. Decisiones menores: acción nueva `quitarCliente` en el estado (sirve a «Elegir otro cliente» y al «Volver» del próximo paso; conserva el ramo); si falla `obtenerCliente` al elegir se muestra el mismo error de carga con «Reintentar»; «Cambiar a cliente nuevo» y «Nuevo cliente» apuntan a `/cotizar/asegurado/nuevo`, que da 404 hasta la rebanada 4. Pendiente: recorrido manual en navegador a 390, 768, 1024 y 1440 px |
 | 2026-12-03 | T-8, T-9 | Rebanada 4a (`erp-89-cliente-nuevo`): la rebanada 4 se parte (como preveía 3) en 4a con T-8 y T-9 y 4b con T-10, que necesita la migración aplicada. Hecho: `validaciones.ts` (reglas y mensajes de la spec; DNI/CUIT normalizados antes de validar), `nuevo-cliente.ts` (valida, consulta `buscarPorDocumentoEnMiCartera`, falla o sin conexión no avanzan), `FormularioCliente` y `AvisoDocumento`, página `/cotizar/asegurado/nuevo`. Figma reconfirmado el 2026-12-03 contra capturas de `123:457`, `123:715`, `148:1560`, `148:1676` y `155:724` (mobile). Decisiones menores: la falla y la sin conexión usan el recuadro de error con «Reintentar» en lugar de «Cotizar ahora» (frame `148:1560`); con el documento duplicado se ocultan los demás campos (frame `123:715`); «Usar este cliente» vuelve a leer el cliente con `obtenerCliente` y, si falla, muestra «No pudimos verificar el documento». Tests: marcado estático (como el resto) y lógica pura; `lint`, `tsc`, tests y `build` pasan. Pendiente: recorrido manual en navegador a 390, 768, 1024 y 1440 px y comparación visual con las variantes de escritorio |
 | 2026-12-03 | T-8, T-9 | Revisión adversarial del PR #36 (dos adversarios, hallazgos reproducidos). Corregido: un DNI o CUIT con letras ya no se limpia en silencio y da el mensaje de longitud (CA-7); «Corregir documento», editar o salir de la pantalla invalidan el pedido en curso, que ya no asocia ni navega (CA-10, CA-15); «Usar este cliente» se deshabilita mientras asocia. Se probó con el componente real en jsdom instalado sin guardar; no se agregó `jsdom` al repo porque es una dependencia nueva (decisión de Yaco), así que esas carreras no tienen test automático. `comentarios` no viaja en la cotización: queda para CU-14, a confirmar con Yaco |
+| 2026-12-04 | T-10 | La rebanada 4b se parte en 4b-1 (T-10a, función de base, crítica) y 4b-2 (T-10b, repo y acciones de servidor). Desvío de la spec: el ramo y la cantidad de pólizas no se pueden leer con la sesión de Supabase Auth porque `poliza_select` sigue usando `app.*`; la spec 4.3.d daba por suficiente la lectura de `asegurado`. Se agrega la función `clientes_del_productor()` (spec 4.3.e). Decisión de Yaco: el acceso es desde el servidor (spec 8), con Server Actions hacia los componentes de cliente. T-10a hecha: pruebas SQL pasan (a a i) contra el Postgres local |
