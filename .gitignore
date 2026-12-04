@@ -5,3 +5,4 @@
 .venv/
 .cursor/
 **/.next/
+docs/secuencia-circuit-breaker.svg
