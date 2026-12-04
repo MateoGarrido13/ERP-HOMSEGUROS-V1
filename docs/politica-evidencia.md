@@ -32,7 +32,7 @@ Un PR de solo documentos es nivel 1: el mapa criterio -> prueba no aplica y «Qu
 
 ## Nivel 3: evidencia extra
 
-- **Mutation testing** con Stryker (`npm run mutation`). El puntaje no puede bajar del medido el 2026-12-04: 65,44 % sobre `src/lib/auth/`.
+- **Mutation testing** con Stryker (`npm run mutation`). El puntaje no puede bajar del umbral `thresholds.break` de `front/stryker.config.json` (60 %). El 2026-12-04 midió entre 64,8 % y 65,9 % sobre `src/lib/auth/`; varía de una corrida a otra, por eso el umbral queda por debajo.
 - **Reporte de seguridad** con CodeQL, cuando esté configurado.
 - Dry-run de la migración, si aplica.
 
