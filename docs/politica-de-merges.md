@@ -5,7 +5,7 @@
 | **Estado** | Provisoria: vigente hasta hablarla con el resto del equipo |
 | **Acordada** | 2026-11-26 (Yaco10) |
 | **Autor** | Yaco10 con IA |
-| **Complementa** | [`guia-spec-driven.md`](guia-spec-driven.md) |
+| **Complementa** | [`guia-spec-driven.md`](guia-spec-driven.md) y [`politica-evidencia.md`](politica-evidencia.md) (qué cuenta como evidencia) |
 
 ## Por qué existe
 
@@ -16,17 +16,20 @@ Esperar la aprobación de otra persona antes de mergear frena el avance (`main` 
 1. **Cada trabajo va en su rama y entra por Pull Request.** No se hace push directo a `main`.
 2. **Quien abre el PR lo mergea** cuando se cumplen los chequeos de la sección siguiente. No se espera la aprobación previa de otra persona, **salvo que el cambio sea crítico** (ver «Cambios críticos: revisión previa obligatoria»).
 3. **Se mergea con merge commit**, no con squash, para conservar el historial por historia o por feature.
-4. **El PR lleva una descripción corta** que dice qué incluye, cómo se verificó y qué hay que tener en cuenta. Con eso, leerlo lleva minutos.
+4. **El PR lleva la descripción de la plantilla**, con la evidencia que exige la [política de evidencia](politica-evidencia.md): nivel de riesgo, mapa criterio -> evidencia y «Qué NO se verificó». Con eso, leerlo lleva minutos.
 5. **Después del merge se avisa al resto del equipo** con el enlace al PR. La revisión es posterior y opcional en tiempo: cuando la persona pueda, lo lee. Si encuentra algo, se corrige con un commit nuevo en una rama nueva.
 
 ## Chequeos antes de mergear
 
-El repo no tiene integración continua: los chequeos se corren a mano en la rama del PR.
+La evidencia tiene que ser reproducible: un comando que otra persona pueda correr o un artefacto del CI. Un texto escrito a mano no cuenta (ver [`politica-evidencia.md`](politica-evidencia.md)).
 
-- [ ] `tsc` sin errores, `npm run test` sin fallas, `npm run lint` sin errores y `npm run build` correcto (en `front/`).
+Mientras el repo no tenga CI, los comandos se corren a mano en la rama del PR y su salida se pega en el PR. Cuando el CI exista, su check en verde es obligatorio para mergear (regla de rama protegida en GitHub).
+
+- [ ] `npm run typecheck`, `npm run test`, `npm run lint` y `npm run build` sin errores (en `front/`).
 - [ ] Si hay migraciones: `supabase db reset` aplica todo en orden y pasan los tests SQL de `supabase/tests/`.
-- [ ] Si hay pantallas: prueba manual en el navegador de los criterios de aceptación de la spec.
+- [ ] Si hay pantallas: la evidencia reproducible de los criterios de aceptación de la spec (un test o un artefacto con captura, video o trace). La prueba manual en el navegador complementa y no reemplaza, y va con captura.
 - [ ] El PR no tiene choques con `main` (GitHub lo muestra como mergeable).
+- [ ] Si el PR modifica o debilita un test existente, tiene la aprobación de otra persona, aunque no sea crítico.
 - [ ] Si el cambio es crítico (ver la sección siguiente), además de la revisión independiente (por ejemplo la de Gentle AI) tiene la aprobación de otro integrante, y los hallazgos críticos están corregidos.
 
 ## Specs y planes: aprobación previa
@@ -50,13 +53,15 @@ Un PR es **crítico** si toca alguno de estos ítems (los mismos de alto riesgo 
 5. **Entrega o entorno:** instaladores, release, CI, deploy, dependencias.
 6. **Sin red de seguridad:** no hay un test que detecte una regresión en lo que cambia.
 
+Un PR crítico es de **nivel 3** de la [política de evidencia](politica-evidencia.md). También lo es el que toca pagos o datos de usuarios. Además de lo de esta sección, el nivel 3 lleva la evidencia extra que fija esa política (mutation testing y reporte de seguridad).
+
 Para estos PR:
 
 - **No se mergea sin la aprobación de otro integrante del equipo.** Mientras tanto el PR espera; el resto de los PR sigue la regla general.
 - Quien abre el PR lo marca con la etiqueta `revisión-previa` y avisa al revisor, para que sepa cuáles mirar primero.
 - La descripción del PR indica qué ítem de la lista dispara la revisión previa.
 - Si hay duda de si un cambio es crítico, se trata como crítico.
-- La aprobación la da una persona; una revisión automática no la reemplaza.
+- La aprobación la da una persona; una revisión automática no la reemplaza, y tampoco reemplaza la evidencia del nivel 3.
 - Mientras espera, se puede seguir trabajando en ramas que no dependan de ese PR (ver «Cuándo usar una rama de integración»).
 
 ## Lo que no cambia de la guía spec-driven
@@ -91,3 +96,4 @@ Esta política se revisa cuando se hable con el resto del equipo. Alternativas q
 | 2026-11-26 | Versión inicial, provisoria | Avanzar sin esperar revisión previa hasta hablarlo con el equipo |
 | 2026-11-26 | Revisión previa obligatoria para cambios críticos | La versión inicial permitía mergear sin que nadie viera cambios de datos, permisos o autenticación |
 | 2026-11-28 | Aprobación previa para specs y planes; tamaño máximo de PR; limpieza tras el merge; plantilla de PR | Hacer los PR más revisables y no dejar ramas ni worktrees viejos |
+| 2026-12-04 | Evidencia reproducible en lugar de prueba manual; check del CI obligatorio cuando exista; nivel 3 igual a crítico; aprobación para PR que tocan tests existentes | Alinear con la política de evidencia |
