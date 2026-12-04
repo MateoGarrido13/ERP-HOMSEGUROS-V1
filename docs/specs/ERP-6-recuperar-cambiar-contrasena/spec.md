@@ -9,7 +9,8 @@
 | **Estado** | Aprobada |
 | **Autor** | Yaco10 con IA |
 | **Revisor** | — |
-| **Fecha** | 2026-10-31 (aprobada 2026-11-15) |
+| **Fecha** | 2026-10-31 |
+| **Fecha de aprobación** | 2026-11-13 |
 
 ## 1. Contexto y objetivo
 
@@ -164,4 +165,3 @@ Server Action cambiarContrasena(prev, FormData{ actual, password, confirm }) →
 |---|---|---|---|
 | 2026-10-31 | Versión inicial | | |
 | 2026-11-13 | Aprobación del spec | SUP-1 a SUP-3 y PA-1 a PA-4 cerrados. Política de contraseña extendida a 8 caracteres, mayúscula, minúscula y número. Canal: correo. Vigencia: 24h. Sin límite de pedidos. Sin cierre de otras sesiones. | — |
-| 2026-11-15 | Aprobada en revisión conjunta | PA-1 Supabase Auth nativo (ya en ADR-004); PA-2 vigencia 24h con f_inicio; PA-3 límite x (sin definir); PA-4 no se cierran otras sesiones al cambiar contraseña; SUP-1 política alfanumérica (al menos un dígito, una mayúscula y una minúscula); SUP-2 canal de recuperación: correo asociado a la cuenta; SUP-3 enlace nuevo invalida el anterior del mismo usuario | |

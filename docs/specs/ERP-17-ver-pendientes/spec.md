@@ -77,11 +77,11 @@ La página no tiene ninguna Server Action ni ejecuta escrituras (CA-8).
 
 | Entidad | Campos (tipo) | Relaciones | Notas |
 |---|---|---|---|
-| `aviso` | `id` uuid, `pas_id` uuid, `cliente_nombre` texto, `cliente_apellido` texto, `cobertura` enum(`Hogar`,`Automotor`,`Integrales`), `tipo` enum(`pago-rechazado`,`cumpleanos`,`cotizacion-enviada`,`enviar-poliza`), `fecha_importancia` date | `pas_id` → `usuario.id` | Solo lectura acá. La fecha la fija el tipo (CU-05 RN_4) |
+| `aviso` | `id` uuid, `pas_id` uuid, `cliente_nombre` texto, `cliente_apellido` texto, `cobertura` enum(`Hogar`,`Automotor`,`Integrales`), `tipo` enum(`pago-rechazado`,`cumpleanos`,`cotizacion-enviada`,`enviar-poliza`,`enviar-cupon`), `fecha_importancia` date | `pas_id` → `usuario.id` | Solo lectura acá. La fecha la fija el tipo (CU-05 RN_4) |
 | `lead` | `id` uuid, `pas_id` uuid, `cliente_nombre` texto, `ramo` texto, `origen` texto, `descripcion` texto, `actualizado_en` date | `pas_id` → `usuario.id` | `origen` p. ej. "Cotización enviada", "Retiró el bien" |
 
 - Los nombres de cliente se guardan acá como texto porque la entidad `cliente` no está especificada todavía (PA-4). Cuando exista, se reemplaza por una relación sin cambiar la pantalla (el repositorio devuelve el mismo tipo).
-- **Datos mock vs. reales:** `repo.dev.ts` devuelve los avisos y leads de ejemplo del prototipo asignados al PAS de ejemplo (ver épica 4.3). Datos ficticios únicamente. Los reales los generan los procesos de CU-05b a 05e / CU-08: esta US no los crea.
+- **Datos mock vs. reales:** `repo.dev.ts` devuelve los avisos y leads de ejemplo del prototipo asignados al PAS de ejemplo (ver épica 4.3). Datos ficticios únicamente. Los reales los generan los procesos de CU-05b a 05f / CU-08: esta US no los crea.
 
 ### 4.4 Contratos
 
@@ -100,7 +100,7 @@ interface PendientesRepo {
 |---|---|---|
 | RN-1 | Un PAS no ve avisos ni leads de otro PAS. | CU-05 RN_1 |
 | RN-2 | Un aviso tiene nombre y apellido, tipo de cobertura (Hogar, Automotor o Integrales), fecha de importancia y tipo. | CU-05 RN_2 |
-| RN-3 | Los tipos de aviso son Pago rechazado, Cumpleaños, Cotización enviada y Enviar póliza. | CU-05 RN_3 |
+| RN-3 | Los tipos de aviso son Pago rechazado, Cumpleaños, Cotización enviada, Enviar póliza y Enviar cupón. | CU-05 RN_3 |
 | RN-4 | La fecha de importancia la fija el tipo; el PAS no la edita. | CU-05 RN_4 |
 | RN-5 | La fecha del lead se muestra `dd/mm/aaaa`; hoy = "Cargado hoy", un día = "1 día transcurrido", más = "N días transcurridos". | CU-05 RN_5 |
 | RN-6 | Un aviso no tiene descripción editable. | CU-05 RN_6 |
@@ -130,7 +130,7 @@ interface PendientesRepo {
 - [ ] CA-6: Al abrir un aviso se ven sus datos y no existe campo de descripción editable; al abrir un lead se ve su descripción en solo lectura.
 - [ ] CA-7: Con dos PAS distintos, cada uno ve únicamente sus propios avisos y leads; modificar la URL o un parámetro no permite ver los del otro.
 - [ ] CA-8: Abrir, cerrar y recargar la bandeja no cambia ningún dato (la pantalla no tiene Server Actions ni escrituras).
-- [ ] CA-9: Solo existen los cuatro tipos de aviso de RN-3; un tipo fuera de la lista no se muestra y se registra en el log del servidor.
+- [ ] CA-9: Solo existen los cinco tipos de aviso de RN-3; un tipo fuera de la lista no se muestra y se registra en el log del servidor.
 - [ ] CA-10: Sin sesión, `/pendientes` redirige a `/`.
 
 ## 8. Decisiones descartadas
