@@ -40,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# evidencia (Playwright y Stryker)
+/test-results/
+/playwright-report/
+/reports/
+/.stryker-tmp/
