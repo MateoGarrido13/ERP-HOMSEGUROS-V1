@@ -8,6 +8,9 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // Evidencia de la política (docs/politica-evidencia.md): trace, video y captura
+    // siempre activos. Genera artefactos pesados a propósito. Si el CI se vuelve lento,
+    // bajar a "retain-on-failure".
     trace: "on",
     video: "on",
     screenshot: "on",
