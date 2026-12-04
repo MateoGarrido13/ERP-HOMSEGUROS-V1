@@ -24,9 +24,8 @@ Hoy un PR dice «prueba manual en el navegador» y no deja nada que otra persona
 
 ## Qué queda por decidir
 
-Esta primera rebanada deja escritas las reglas. Lo que sigue va en PR aparte:
+La plantilla de PR (`.github/pull_request_template.md`) ya tiene los campos de esta política. Lo que falta:
 
-- **Plantilla de PR.** Hoy `.github/pull_request_template.md` no tiene campos para nivel de riesgo, mapa criterio -> evidencia ni «Qué NO se verificó».
 - **CI.** El repo no tiene `.github/workflows/`, así que «artefacto del CI» todavía no existe. Hasta que haya CI, la evidencia reproducible es un comando que se corre a mano. Tampoco existe el script `typecheck` en `front/`.
 - **Choque con la política de merges.** `politica-de-merges.md` acepta hoy «prueba manual en el navegador» como chequeo. Esta política exige evidencia reproducible. Queda por alinear los dos documentos.
 - **Niveles y ítems críticos.** Cómo se relacionan los niveles 1, 2 y 3 con los seis ítems críticos de la política de merges.
