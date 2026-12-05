@@ -14,7 +14,7 @@ Arquitectura adoptada: [ADR-002](docs/ADRs/ADR-002.md) (Aggregator + ACL), [ADR-
 | --- | --- |
 | Base de datos | PostgreSQL vía Supabase |
 | Autenticación | Supabase Auth (detrás de las interfaces de `front/src/lib/`) |
-| Hub de aseguradoras | Supabase Edge Functions (TypeScript/Deno): ACL + Aggregator, timeout 4 s |
+| Hub de aseguradoras | Supabase Edge Functions (TypeScript/Deno): ACL + Aggregator, timeout 4 s. Integración paulatina de APIs reales (Mercantil Andina, Zurich, Sancor Seguros, Allianz y futuras); checklist: [`docs/integracion-proveedores-api.md`](docs/integracion-proveedores-api.md) |
 | Presentación | Next.js en `front/` |
 | Aggregator en Go | Solo si el fan-out concurrente a N compañías con circuit breaker es un cuello **medido**, no anticipado |
 

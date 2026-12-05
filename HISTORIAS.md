@@ -14,7 +14,7 @@ El hub de aseguradoras vive en `supabase/functions/` (Supabase Edge Functions, D
 
 Hoy el endpoint `POST /cotizar` devuelve `501 NOT_IMPLEMENTED`. El walking skeleton (`StubACL`) ya existe, pero no hay conexión real a ninguna aseguradora.
 
-Mercantil Andina es la **única aseguradora con API real** documentada en este proyecto (`apidev.mercantilandina.com.ar`). El prototipo en `prototype/` ya consume su API, pero esa lógica está fuera del hub y debe migrarse como ACL oficial.
+Política vigente: **integración paulatina** de APIs reales (Mercantil Andina, Zurich, Sancor Seguros, Allianz y compañías asociadas futuras). Contrato único `IProveedorACL`; checklist en `docs/integracion-proveedores-api.md`. Mercantil Andina es el **primer** ACL real (`apidev.mercantilandina.com.ar`). El prototipo en `prototype/` ya consume su API, pero esa lógica está fuera del hub y debe migrarse como ACL oficial. No es el estado objetivo dejar mocks en el orquestador.
 
 Referencias normativas:
 - `docs/ADRs/ADR-001.md` — Layered Architecture
@@ -90,12 +90,12 @@ El ACL debe consumir los endpoints reales:
 
 ### Descripción
 
-El handler de `POST /cotizar` hoy devuelve `501 NOT_IMPLEMENTED` y no llama a `ServicioCotizacion` ni al `Orquestador`. Debe instanciar el orquestador con la lista de ACLs (incluyendo `ProvMercantilAndinaACL` real y los mocks de Sancor, Zurich, Allianz) y devolver `200` con `CotizacionCanonica[]`.
+El handler de `POST /cotizar` hoy devuelve `501 NOT_IMPLEMENTED` y no llama a `ServicioCotizacion` ni al `Orquestador`. Debe instanciar el orquestador con la lista de ACLs **reales** disponibles y devolver `200` con `CotizacionCanonica[]`. Integración paulatina: Mercantil Andina, Zurich, Sancor Seguros, Allianz, y las APIs de compañías asociadas futuras (mismo `IProveedorACL`; ver `docs/integracion-proveedores-api.md`). Sin mocks como estado objetivo.
 
 ### Criterios de aceptación
 
 - `POST /cotizar` con body canónico válido devuelve `200` y un array JSON de `CotizacionCanonica[]`.
-- El `Orquestador` recibe al menos un ACL real (Mercantil Andina) y los ACLs mockeados existentes.
+- El `Orquestador` recibe ACLs reales bajo `IProveedorACL`. Primer corte: Mercantil Andina. Luego Zurich, Sancor Seguros, Allianz y futuras. No se conectan mocks como estado objetivo.
 - Respuesta parcial si algún proveedor falla (`Promise.allSettled`, nunca `Promise.all`).
 - Timeout global de 4 s (`AbortController`) respetado por el orquestador.
 - El handler valida la entrada según ADR-007 antes de delegar (400 `SOLICITUD_INVALIDA` si falla).
@@ -105,7 +105,7 @@ El handler de `POST /cotizar` hoy devuelve `501 NOT_IMPLEMENTED` y no llama a `S
 ### Subtareas técnicas
 
 1. [ ] Importar e instanciar `ServicioCotizacion` y `Orquestador` en `handler.ts`.
-2. [ ] Construir lista de ACLs: `ProvMercantilAndinaACL`, `ProvSancorSegurosACL`, `ProvZurichACL`, `ProvAllianzACL`.
+2. [ ] Construir lista de ACLs reales, paulatina y abierta: `ProvMercantilAndinaACL`, `ProvZurichACL`, `ProvSancorSegurosACL`, `ProvAllianzACL`, más las que entren después con el mismo contrato.
 3. [ ] Inyectar `HttpClient` + `CircuitBreaker` por proveedor en cada ACL.
 4. [ ] Llamar `cotizarEnParalelo` y devolver `200` con el array aplanado.
 5. [ ] Probar `deno check supabase/functions/cotizar/handler.ts`.

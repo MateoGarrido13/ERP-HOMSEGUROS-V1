@@ -6,3 +6,5 @@
 .cursor/
 **/.next/
 docs/secuencia-circuit-breaker.svg
+# Notas locales de integración (no versionar)
+docs_integracion/

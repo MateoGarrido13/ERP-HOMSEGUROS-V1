@@ -85,7 +85,7 @@ R.3. **IR A (1)**
 5. Cambiar el riesgo o el cliente deja sin efecto las cotizaciones obtenidas
 
 *Reglas de negocio asociadas*
-RN_1: Se consulta a todas las compañías habilitadas para Automotor: Mercantil Andina, Sancor Seguros, Zurich, La Segunda y Allianz. El envío de esas consultas es el de CU-17 RN_8, después de "Calcular cotización" y de validar los campos obligatorios. El prototipo hoy muestra Sancor, Mercantil Andina y Allianz (REF CU 49).
+RN_1: Se consulta a todas las compañías habilitadas para Automotor: Mercantil Andina, Sancor Seguros, Zurich, La Segunda y Allianz, y las asociadas futuras que tengan API. El envío de esas consultas es el de CU-17 RN_8, después de "Calcular cotización" y de validar los campos obligatorios. El prototipo hoy muestra Sancor, Mercantil Andina y Allianz (REF CU 49). Cómo se suma cada API al hub: `docs/integracion-proveedores-api.md`. La Segunda, hasta que existan sus web services, sigue ADR-016.
 RN_2: La consulta es en paralelo y sin bloquear la pantalla. Una compañía lenta no congela al PAS. El envío ocurre en CU-17; esta pantalla muestra las respuestas a medida que llegan.
 RN_3: Una comparación parcial es válida. El PAS puede avanzar con las compañías que respondieron.
 RN_4: Cada tarjeta indica su estado: "Cargando", "Listo", "No disponible", "Sin respuesta" o "No cotiza".
