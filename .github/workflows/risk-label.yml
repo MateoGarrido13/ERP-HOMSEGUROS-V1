@@ -1,0 +1,46 @@
+name: Etiqueta de riesgo
+
+# Pone risk:1, risk:2 o risk:3 según los paths que toca el PR (mapa en
+# docs/RISK.md y .github/labeler.yml). Solo informa: no bloquea ni aprueba nada.
+# Usa pull_request y no pull_request_target: no corre con permisos de escritura
+# en PR de forks, y alcanza porque el equipo abre PR desde ramas del mismo repo.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: risk-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/labeler@v7
+        with:
+          sync-labels: true
+
+      # El labeler agrega una etiqueta por regla que coincide. Dejamos solo la más alta.
+      - name: Dejar solo la etiqueta más alta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          labels=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name')
+          has() { grep -qx "$1" <<<"$labels"; }
+          if has risk:3; then
+            for l in risk:2 risk:1; do
+              if has "$l"; then gh pr edit "$PR" --repo "$REPO" --remove-label "$l"; fi
+            done
+          elif has risk:2; then
+            if has risk:1; then gh pr edit "$PR" --repo "$REPO" --remove-label risk:1; fi
+          elif ! has risk:1; then
+            gh pr edit "$PR" --repo "$REPO" --add-label risk:3
+          fi

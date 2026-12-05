@@ -1,0 +1,81 @@
+# Etiquetas de nivel de riesgo. Fuente de verdad del mapa: docs/RISK.md.
+# Si cambia el mapa, cambiar este archivo en el mismo PR.
+# El labeler pone una etiqueta por regla que coincide; el workflow deja solo la
+# más alta (3 > 2 > 1). Un archivo que no está en este mapa no suma etiqueta: si
+# ningún archivo del PR coincide, el workflow pone risk:3 (RISK.md: «ante la duda,
+# el más alto»). Los paths con paréntesis, como (app), se cubren con comodines.
+
+risk:3:
+  - changed-files:
+      - any-glob-to-any-file:
+          # Aprobación obligatoria (datos y seguridad)
+          - supabase/migrations/**
+          - supabase/tests/**
+          - sql/schema/**
+          - supabase/config.toml
+          - front/src/proxy.ts
+          - front/src/lib/auth/**
+          - front/src/lib/supabase/**
+          - front/src/lib/audit/**
+          - front/src/app/**/*action*.ts
+          - front/.env.local.example
+          - prototype/.env.example
+          - front/scripts/**
+          - .gitignore
+          - front/.gitignore
+          # Sin aprobación obligatoria (entrega, entorno, contratos y config)
+          - supabase/functions/**
+          - front/package.json
+          - front/package-lock.json
+          - front/next.config.ts
+          - front/tsconfig.json
+          - front/eslint.config.mjs
+          - front/vitest.config.mts
+          - front/postcss.config.mjs
+          - front/playwright.config.ts
+          - front/stryker.config.json
+          - .github/workflows/**
+          - .github/labeler.yml
+          - .github/CODEOWNERS
+          - .claude/settings.json
+          - prototype/docker-compose.yml
+
+risk:2:
+  - changed-files:
+      - any-glob-to-any-file:
+          - front/src/lib/cotizar/**
+          - front/src/lib/pendientes/**
+          - front/src/lib/errores.ts
+          - front/src/lib/mercantil/**
+          - front/src/app/**
+          - front/src/components/cotizar/**
+          - front/src/components/pendientes/**
+          - front/src/components/auth/**
+          - front/e2e/**
+          - supabase/seed.sql
+          - supabase/templates/**
+          - CLAUDE.md
+          - front/CLAUDE.md
+          - AGENTS.md
+          - docs/politica-*.md
+          - docs/RISK.md
+          - docs/guia-*.md
+          - docs/specs/**
+          - docs/ADRs/**
+          - .github/pull_request_template.md
+
+risk:1:
+  - changed-files:
+      - any-glob-to-any-file:
+          - front/src/components/ui/**
+          - front/src/components/layout/**
+          - front/src/app/globals.css
+          - front/public/**
+          - front/README.md
+          - README.md
+          - docs/**
+          - prototype/**
+          - APIS/**
+          - skills/**
+          - .agents/**
+          - .grok/**
