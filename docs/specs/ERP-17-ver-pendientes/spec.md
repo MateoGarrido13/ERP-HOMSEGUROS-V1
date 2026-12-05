@@ -23,13 +23,14 @@ ERP-17 es **"Ver la bandeja de avisos y leads"**, es decir, ver pendientes (CU-0
 - `/pendientes` con la sección de avisos y la de leads, con contadores y estados vacíos.
 - Detalle de un aviso (datos, sin descripción editable) y de un lead (datos y descripción en lectura).
 - Lectura filtrada por PAS en el servidor.
-- Modelo de datos mínimo de `aviso` y `lead` para lectura y datos de ejemplo de desarrollo.
+- Paginación de cada lista: 5 por página en mobile, 10 en desktop (PA-2).
+- Tablas `aviso` y `lead` (migración de Supabase con RLS por PAS) y datos de ejemplo de desarrollo.
 
 **Fuera de alcance:**
 - Generar avisos y leads (tarea nocturna, CU-05b a 05e; transiciones en `TRANSICIONES.md`): acá se **consumen**.
 - Resolver, WhatsApp, editar descripción, enviar cotización, reactivar y descartar (otras US).
 - El modelo completo de cliente y póliza (CU-22 en adelante).
-- Qué ven el directivo y el administrativo en esta ruta (PA-3).
+- Pantalla `/red` y su listado de PAS (otra US): acá el directivo y el administrativo solo son redirigidos a `/red` (PA-3).
 
 ## 3. Componentes afectados
 
@@ -38,7 +39,9 @@ ERP-17 es **"Ver la bandeja de avisos y leads"**, es decir, ver pendientes (CU-0
 | Pantalla | `front/src/app/(app)/pendientes/page.tsx` | nueva (Server Component) |
 | Tablero | `front/src/components/pendientes/pending-board.tsx`, `lead-board.tsx` | nuevos (el detalle abierto/cerrado es estado de cliente) |
 | Tarjetas | `front/src/components/pendientes/notice-card.tsx`, `lead-card.tsx` | nuevos |
-| Repositorio | `front/src/lib/pendientes/repo.ts`, `repo.dev.ts` | nuevo (`PendientesRepo`) |
+| Repositorio | `front/src/lib/pendientes/repo.ts`, `repo.supabase.ts` | nuevo (`PendientesRepo`; el SDK de Supabase solo vive en `repo.supabase.ts`) |
+| Base de datos | `supabase/migrations/…_aviso_lead.sql`, `front/scripts/seed-supabase.mjs` | nuevo (tablas, RLS, datos de ejemplo) |
+| Paginador | `front/src/components/pendientes/pager.tsx` | nuevo |
 | Formato | `front/src/lib/pendientes/format.ts` | nuevo (contadores, días transcurridos, fechas) |
 | Tipos | `front/src/lib/pendientes/types.ts` | nuevo |
 
@@ -47,13 +50,14 @@ ERP-17 es **"Ver la bandeja de avisos y leads"**, es decir, ver pendientes (CU-0
 ### 4.1 Flujo
 
 1. El PAS llega a `/pendientes` al iniciar sesión (ERP-5) o desde el menú.
-2. La página llama `verifySession()` (rol debe ser `pas`; otro rol → redirige, ver PA-3).
+2. La página llama `verifySession()` (rol debe ser `pas`; directivo y administrativo → redirige a `/red`, PA-3).
 3. `PendientesRepo.avisosDe(pasId)` y `PendientesRepo.leadsDe(pasId)` devuelven solo registros con ese `pas_id`.
 4. La página muestra:
    - Título de sección con la cantidad: "1 aviso" / "N avisos" / "0 avisos".
-   - Una tarjeta por aviso: nombre y apellido, tipo de cobertura, fecha de importancia y tipo.
+   - Una tarjeta por aviso: `Cliente: Apellido, Nombre`, `N POLIZA: <número registrado en la compañía>`, tipo de cobertura, fecha de importancia y tipo. Más reciente primero.
    - Sección "Leads" con "1 lead" / "N leads" / "0 leads".
    - Una tarjeta por lead: origen, cliente, ramo, última modificación (`dd/mm/aaaa`) y días transcurridos.
+   - Cada lista pagina de a 5 (mobile) o 10 (desktop); el tamaño lo decide el ancho de pantalla en el cliente sobre los datos ya filtrados por PAS en el servidor.
 5. Al tocar una tarjeta se abre su detalle en lectura (una abierta a la vez, como el prototipo). Aviso: sus cuatro datos, sin descripción. Lead: sus datos y su descripción.
 6. Los botones de acción no existen en esta US (ver §2). Cuando se implementen las otras US se montan sobre este detalle.
 
@@ -63,8 +67,8 @@ La página no tiene ninguna Server Action ni ejecuta escrituras (CA-8).
 
 | Pantalla / componente | Estados | Comportamiento |
 |---|---|---|
-| Sección de avisos | cargando (esqueleto) · con datos · vacío · error | Vacío: "0 avisos" sin tarjetas. |
-| Sección de leads | cargando · con datos · vacío · error | Vacío: "0 leads" sin tarjetas. Cada sección es independiente: la falla de una no oculta la otra. |
+| Sección de avisos | cargando (esqueleto) · con datos · vacío · error | Vacío: "0 avisos", sin tarjetas y con el mensaje "No tenés avisos por ahora.". |
+| Sección de leads | cargando · con datos · vacío · error | Vacío: "0 leads", sin tarjetas y con el mensaje "No tenés leads por ahora.". Cada sección es independiente: la falla de una no oculta la otra. |
 | Tarjeta de aviso | cerrada · abierta | Abierta muestra el detalle de solo lectura. |
 | Tarjeta de lead | cerrada · abierta | Abierta muestra la descripción de solo lectura. |
 
@@ -77,22 +81,22 @@ La página no tiene ninguna Server Action ni ejecuta escrituras (CA-8).
 
 | Entidad | Campos (tipo) | Relaciones | Notas |
 |---|---|---|---|
-| `aviso` | `id` uuid, `pas_id` uuid, `cliente_nombre` texto, `cliente_apellido` texto, `cobertura` enum(`Hogar`,`Automotor`,`Integrales`), `tipo` enum(`pago-rechazado`,`cumpleanos`,`cotizacion-enviada`,`enviar-poliza`,`enviar-cupon`), `fecha_importancia` date | `pas_id` → `usuario.id` | Solo lectura acá. La fecha la fija el tipo (CU-05 RN_4) |
-| `lead` | `id` uuid, `pas_id` uuid, `cliente_nombre` texto, `ramo` texto, `origen` texto, `descripcion` texto, `actualizado_en` date | `pas_id` → `usuario.id` | `origen` p. ej. "Cotización enviada", "Retiró el bien" |
+| `aviso` | `id` uuid, `id_productor` uuid, `id_asegurado` int, `id_poliza` int, `cobertura` enum(`Hogar`,`Automotor`,`Integrales`), `tipo` enum(`pago-rechazado`,`cumpleanos`,`cotizacion-enviada`,`enviar-poliza`), `fecha_importancia` date | `id_productor` → `productor.id`; `id_asegurado` → `asegurado.id`; `id_poliza` → `poliza.id` | Solo lectura acá. La fecha la fija el tipo (CU-05 RN_4). El nombre sale de `asegurado` y el número de `poliza.numero_poliza` (el registrado en la compañía) |
+| `lead` | `id` uuid, `id_productor` uuid, `cliente_nombre` texto, `ramo` texto, `origen` texto, `descripcion` texto, `actualizado_en` date | `id_productor` → `productor.id` | `origen` p. ej. "Cotización enviada", "Retiró el bien". Un lead todavía no es cliente, por eso guarda el nombre como texto |
 
-- Los nombres de cliente se guardan acá como texto porque la entidad `cliente` no está especificada todavía (PA-4). Cuando exista, se reemplaza por una relación sin cambiar la pantalla (el repositorio devuelve el mismo tipo).
-- **Datos mock vs. reales:** `repo.dev.ts` devuelve los avisos y leads de ejemplo del prototipo asignados al PAS de ejemplo (ver épica 4.3). Datos ficticios únicamente. Los reales los generan los procesos de CU-05b a 05f / CU-08: esta US no los crea.
+- Los avisos se asocian a cliente y póliza por id (PA-4); `asegurado` y `poliza` ya existen en `sql/schema/schema.sql`. Las tablas `aviso` y `lead` **no existen todavía**: las crea la migración de esta US. RLS: un PAS lee solo filas con su `id_productor`.
+- **Datos de ejemplo vs. reales:** el seed de desarrollo (`seed-supabase.mjs`) carga avisos y leads ficticios del prototipo para al menos dos PAS, con sus asegurados y pólizas de ejemplo. Los reales los generan los procesos de CU-05b a 05e / CU-08: esta US no los crea.
 
 ### 4.4 Contratos
 
 ```ts
 interface PendientesRepo {
-  avisosDe(pasId: string): Promise<Aviso[]>
+  avisosDe(pasId: string): Promise<Aviso[]>  // incluye cliente { apellido, nombre } y numeroPoliza
   leadsDe(pasId: string): Promise<Lead[]>
 }
 ```
 - Solo el rol `pas` consulta; el `pasId` sale de la sesión y no de la URL ni de parámetros.
-- Orden: el orden en que vienen del repositorio. Hasta resolver PA-1, ordena por fecha de importancia ascendente (avisos) y por `actualizado_en` ascendente (leads), es decir, lo más viejo primero. Es un criterio provisorio.
+- Orden (PA-1): avisos por `fecha_importancia` descendente (más reciente arriba). Leads por `actualizado_en` descendente, mismo criterio (confirmado el 2026-11-25).
 
 ## 5. Reglas de negocio
 
@@ -110,15 +114,15 @@ interface PendientesRepo {
 
 | Situación | Comportamiento esperado |
 |---|---|
-| Sin avisos | "0 avisos", sin tarjetas; los leads se muestran igual. |
+| Sin avisos | "0 avisos" y el mensaje "No tenés avisos por ahora.", sin tarjetas; los leads se muestran igual. |
 | Sin leads | "0 leads", sin tarjetas. |
-| Sin avisos ni leads | Ambas secciones en cero, sin mensaje de error. |
+| Sin avisos ni leads | Ambas secciones en cero, cada una con su mensaje de vacío y sin mensaje de error. |
 | Lead modificado hoy / ayer / hace N días | "Cargado hoy" / "1 día transcurrido" / "N días transcurridos". |
 | Fecha futura en un lead (dato inconsistente) | Se trata como "Cargado hoy" y no se muestran días negativos. |
-| Rol distinto de PAS en la ruta | Redirige a su inicio (PA-3). |
+| Rol directivo o administrativo en la ruta | Redirige a `/red` (PA-3). |
 | Sin sesión | Redirige a `/`. |
 | Falla del repositorio en una sección | Mensaje "No pudimos cargar los avisos / leads. Probá de nuevo." en esa sección; la otra se muestra. |
-| Muchos registros | Sin paginación en esta US (PA-2). |
+| Muchos registros | Paginación de 5 (mobile) o 10 (desktop) por lista (PA-2). Los avisos no resueltos siguen figurando. |
 
 ## 7. Criterios de aceptación verificables
 
@@ -144,17 +148,17 @@ interface PendientesRepo {
 
 ## 9. Supuestos
 
-- [ ] SUP-1: Un aviso con tipo "Próxima renovación" no existe en esta etapa (CU-05 RN_3 lo excluye). → *confirmado por: ___*
-- [ ] SUP-2: Un cliente con varias coberturas figura en el aviso con un texto compuesto ("Automotor y Hogar", como el prototipo) y no se desglosa. → *confirmado por: ___*
-- [ ] SUP-3: Los días transcurridos se cuentan por día calendario en la zona horaria de Argentina. → *confirmado por: ___*
-- [ ] SUP-4: Toda la información se lee en cada carga; no se cachea entre usuarios. → *confirmado por: ___*
+- [x] SUP-1: Un aviso con tipo "Próxima renovación" no existe en esta etapa (CU-05 RN_3 lo excluye). → *confirmado por: revisión conjunta 2026-11-15 (implícito en el acta)*
+- [x] SUP-2: Un cliente con varias coberturas figura en el aviso con un texto compuesto ("Automotor y Hogar") y no se desglosa. → *confirmado por: revisión conjunta 2026-11-15 (implícito en el acta)*
+- [x] SUP-3: Los días transcurridos se cuentan por día calendario en la zona horaria de Argentina. → *confirmado por: revisión conjunta 2026-11-15 (implícito en el acta)*
+- [x] SUP-4: Toda la información se lee en cada carga; no se cachea entre usuarios. → *confirmado por: revisión conjunta 2026-11-15 (implícito en el acta)*
 
 ## 10. Preguntas abiertas
 
-- [ ] PA-1: Orden de cada lista (CU-05 SUP_1). El prototipo usa el orden de carga. → *quién decide: ___*
-- [ ] PA-2: Período en que figura cada aviso (CU-05 SUP_2), y por lo tanto qué avisos se consideran activos para listar. Hoy se listan todos los del PAS. ¿Hace falta paginar? → *quién decide: ___*
-- [ ] PA-3: ¿El directivo y el administrativo ven esta pantalla o solo el dashboard de la red? (CU-05 SUP_3). Se propone redirigirlos a `/red`. → *quién decide: ___*
-- [ ] PA-4: Modelo de `cliente`: define si `aviso` y `lead` referencian un cliente por id. Se resuelve con la spec de cartera (CU-22 a 25) y la decisión de base de datos (ERP-9). → *quién decide: ___*
+- [x] PA-1: Orden → avisos por fecha descendente (más reciente arriba). Sin columna previa que verificar: `aviso` no existía en el esquema. → *decidió: revisión conjunta 2026-11-15*
+- [x] PA-2: Los avisos no resueltos siguen figurando; paginación de 5 en mobile y 10 en desktop. → *decidió: revisión conjunta 2026-11-15*
+- [x] PA-3: Directivo y administrativo ven `/red` con el listado de PAS tras el login; en `/pendientes` se los redirige a `/red`. → *decidió: revisión conjunta 2026-11-15*
+- [x] PA-4: Avisos asociados a póliza y cliente por `id_asegurado` e `id_poliza`; se muestra `N POLIZA:` (número registrado en la compañía) y `Cliente: Apellido, Nombre`. → *decidió: revisión conjunta 2026-11-15*
 
 ## 11. Historial de cambios
 
@@ -162,3 +166,5 @@ interface PendientesRepo {
 |---|---|---|---|
 | 2026-10-31 | Versión inicial | | |
 | 2026-11-15 | Aprobada en revisión conjunta | PA-1 orden de avisos por fecha DESC (más reciente arriba; columna por verificar contra sql/schema/schema.sql); PA-2 avisos no resueltos siguen figurando, paginación mobile 5 / desktop 10; PA-3 directivo/administrativo ven /red con listado de PAS tras login; PA-4 avisos asociados a poliza y cliente con id_cliente e id_poliza; muestra 'N POLIZA:' y 'Cliente: [Apellido],[Nombre]', N POLIZA es el registrado en la compañía | |
+| 2026-11-25 | Se reconcilian secciones 2 a 6 y 9-10 con el acta del 15/11: orden DESC, paginación 5/10, redirección a `/red`, modelo con ids de cliente y póliza, repositorio sobre Supabase en vez de `repo.dev.ts`; se agregan CA-11 y CA-12 | Dejar la spec consistente antes de implementar | |
+| 2026-11-26 | Los estados vacíos muestran un mensaje ("No tenés avisos por ahora." / "No tenés leads por ahora.") además del contador en cero | Decisión de Yaco10 al implementar la spec de layout de escritorio: el Figma lo muestra en mobile y escritorio | |

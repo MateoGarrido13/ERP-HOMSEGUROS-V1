@@ -39,7 +39,7 @@ Los bloques 1a, 1b y 1c salen del paso 1. El 1a es una decisión del PAS ante la
 1c.2. **IR A (4)**
 
 `2. El PAS elige un cliente existente`
-2.1. El sistema muestra "Elegí el cliente" con los clientes almacenados del PAS, estén en Cartera, solo en Leads o en ninguna de las dos vistas: nombre y, por cada uno, el ramo y la localidad de su póliza, o la cantidad de pólizas si tiene más de una (*ALT SIN CLIENTES, *ALT CAMBIAR A CLIENTE NUEVO)
+2.1. El sistema muestra "Elegí el cliente" con los clientes almacenados del PAS, estén en Cartera, solo en Leads o en ninguna de las dos vistas: nombre y, por cada uno, el ramo de su póliza y la localidad del cliente (si la tiene cargada), o la cantidad de pólizas si tiene más de una (*ALT SIN CLIENTES, *ALT CAMBIAR A CLIENTE NUEVO)
 2.2. El PAS selecciona un cliente
 2.3. El sistema carga los datos de ese cliente en la cotización
 2.4. **IR A (7)**
@@ -62,23 +62,16 @@ Los bloques 1a, 1b y 1c salen del paso 1. El 1a es una decisión del PAS ante la
 5a.2. El sistema marca cada campo inválido, conserva lo escrito y no avanza
 5a.3. **IR A (4)**
 
-`5b. El sistema verifica que el documento informado no pertenezca a otro cliente`
+`5b. El sistema verifica que el documento informado no corresponda a otro cliente de este PAS`
 5b.1. El DNI o el CUIT corresponde a un cliente de este PAS (en Cartera, solo en Leads o persistido con `activa=false`)
 5b.2. El sistema informa la coincidencia y muestra ese cliente
-5b.3. El PAS elige usar ese cliente (*ALT CORREGIR DOCUMENTO, *ALT OTRO PAS)
+5b.3. El PAS elige usar ese cliente (*ALT CORREGIR DOCUMENTO)
 5b.4. El sistema asocia ese cliente a la cotización y no crea otro registro. El tipo y número de documento (DNI o CUIT) quedan en la cotización y se propagan a la carga del riesgo y a las consultas a las compañías
 5b.5. **IR A (7)**
 
 `5b.3. El PAS elige corregir el documento`
 5b.3.1. El PAS modifica el DNI o el CUIT
 5b.3.2. **IR A (4)**
-
-`5c. El DNI o el CUIT pertenece a un cliente de otro PAS`
-5c.1. El documento (DNI o CUIT) ya está asociado a otro productor de la red
-5c.2. El sistema informa que el asegurado ya está asociado a otro productor. No muestra ficha, nombre ni datos de contacto
-5c.3. El sistema no asocia el cliente ni permite cotizarlo
-5c.4. El PAS corrige el DNI o el CUIT, o abandona
-5c.5. **IR A (4)**
 
 *Postcondiciones*
 1. La cotización en curso queda asociada a un cliente: uno existente, o uno nuevo con los datos cargados
@@ -89,7 +82,7 @@ Los bloques 1a, 1b y 1c salen del paso 1. El 1a es una decisión del PAS ante la
 
 *Reglas de negocio asociadas*
 RN_1: Toda cotización tiene un cliente asegurado antes de consultar a las compañías o enviar la solicitud.
-RN_2: Un asegurado está asociado a un solo PAS a la vez. El documento es único en la red: DNI si es persona física, CUIT si es persona jurídica (organización, empresa u otra). Si ya existe en este PAS, se reutiliza (también con `activa=false`). Si existe en otro PAS, se avisa sin mostrar datos y no se cotiza (*ALT 5c). El tipo y el número de documento se propagan a lo largo de la cotización: cliente (este caso), riesgo (CU-17 / CU-17b) y consultas a las compañías. Formulación canónica de unicidad; CU-23 y CU-24 REF esta regla.
+RN_2: Cada cliente pertenece a un PAS. El documento es único por productor: DNI si es persona física, CUIT si es persona jurídica (organización, empresa u otra). Si ya existe en este PAS, se reutiliza (también con `activa=false`). Otro PAS puede tener cargado el mismo documento: son clientes distintos y no se ven entre sí (decisión de Yaco, 2026-11-30). El tipo y el número de documento se propagan a lo largo de la cotización: cliente (este caso), riesgo (CU-17 / CU-17b) y consultas a las compañías. Formulación canónica de unicidad; CU-23 y CU-24 REF esta regla.
 RN_3: El cliente puede ser persona física o jurídica (iteración 1). Si el tipo de documento es CUIT, el formulario pide un único campo "Razón social" (al menos 2 caracteres) en lugar de nombre y apellido; en cualquier otro caso pide nombre y apellido. Obligatorios: tipo y número de documento, nombre y apellido (o razón social), email válido y teléfono con al menos 8 números. El documento es obligatorio (REF cuestiones A5) y se valida según su tipo: DNI de 7 u 8 números, CUIT de 11. Los comentarios son opcionales. El DNI o el CUIT elegido acá es el que viaja con el cliente en las instancias siguientes.
 RN_4: El PAS elige entre los clientes almacenados de su cartera. Entran los que Cartera ya no muestra, incluidos los que solo figuran en Leads y los que tampoco figuran ahí. Leads es la última vista del PAS; no estar en Leads no los saca de esta lista (REF transicion-estados-bien.md).
 RN_9: Una vez enviada una cotización, el cliente se conserva en la base hasta que un administrativo lo borre. Ninguna operación del PAS lo elimina: solo deja de mostrarlo en sus vistas.
@@ -101,7 +94,7 @@ RN_8: Este caso es el mismo para los ramos habilitados de la iteración 1 (Autom
 *Supuestos a confirmar*
 SUP_1: Qué datos del titular exigen las compañías para cotizar (DNI o CUIT, fecha de nacimiento, otros). El documento ya es obligatorio para todos los clientes (REF RN_3, cuestiones A5). Falta confirmar qué otros datos del titular piden las compañías (fecha de nacimiento, otros).
 SUP_2: Resuelto en lo funcional (REF RN_6, cuestiones A4): si al cliente existente le faltan email o teléfono, se cotiza igual y no se completan en este caso. Pendiente: el prototipo solo trae nombre y apellido al elegir un cliente; debería traer también email, teléfono y documento, que el envío de la propuesta necesita (REF CU 14).
-SUP_3: Resuelto. DNI o CUIT de otro PAS: aviso sin datos, no se cotiza (REF RN_2, *ALT 5c). El mismo documento se propaga en las instancias siguientes.
+SUP_3: Resuelto. Dos PAS pueden tener cargado el mismo DNI o CUIT: cada uno tiene su cliente y no se ven (REF RN_2). El mismo documento se propaga en las instancias siguientes.
 SUP_4: Si el asegurado y el tomador son siempre la misma persona. El modelo de negocio los distingue y la propuesta nombra al tomador (REF CU 13).
 SUP_5: Resuelto en lo funcional (REF RN_3, cuestiones A3): la persona jurídica se carga con tipo de documento CUIT y un campo "Razón social". Alineados CU-23 y CU-24 y la validación de longitud por tipo de documento (paso 5a). Cómo cada API pide la razón social va en las specs de adapter.
 SUP_6: Si la lista de clientes existentes tiene búsqueda por nombre o DNI, como la de Cartera (REF CU-22-Cartera_Buscar_y_Filtrar_Clientes). El prototipo no la tiene.
@@ -114,7 +107,7 @@ SUP_10: Resuelto. Orden canónico: ramo → cliente → riesgo. El prototipo (au
 
 - La llegada desde un lead apunta a `CU-08d-Lead_Enviar_Cotizacion`. Se mantiene la llegada desde la recotización de una póliza (REF CU 11), que `main` había sacado del paso 1b.
 - "Elegí el cliente" lista los clientes almacenados del PAS, estén en Cartera, solo en Leads o en ninguna de las dos vistas. Si no hay ninguno almacenado, el PAS pasa a "Nuevo cliente".
-- RN_2: documento único en la red; un asegurado ↔ un PAS.
+- RN_2: documento único por productor; cada PAS tiene sus clientes.
 - RN_4: entran los que Cartera ya no muestra, incluidos los que solo figuran en Leads y los que tampoco figuran ahí. Leads es la última vista del PAS; no estar en Leads no los saca de esta lista.
 - RN_9: una vez enviada una cotización, el cliente se conserva en la base hasta que un administrativo lo borre. Ninguna operación del PAS lo elimina.
 - SUP_7: el caso en el que el administrativo borra al cliente no está escrito. Hasta ese borrado, el PAS no puede hacerlo desaparecer.

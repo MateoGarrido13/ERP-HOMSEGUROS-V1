@@ -16,8 +16,7 @@ El prototipo (`/cotizar/riesgo` → `/cotizar/asegurado`) queda desalineado; no 
 CU-10 `RN_8` cita CU-17 / CU-17b, no CU-18.
 
 ### A2. Unicidad del documento
-**Canónico:** un asegurado está asociado a un solo PAS a la vez. El documento es único en la red.  
-Si el PAS B informa un DNI de un cliente del PAS A, el sistema avisa que ya está asociado a otro productor, **sin mostrar ficha ni datos**, y no permite cotizarlo.
+**Canónico:** cada cliente pertenece a un PAS y el documento es único por productor. Dos PAS pueden tener cargado el mismo DNI o CUIT: son clientes distintos y no se ven entre sí (decisión de Yaco, 2026-11-30; antes era único en la red).
 
 ### A6. Cuándo entra a Cartera
 **Canónico:** al enviar la propuesta (CU-14) el cliente se persiste con `activa=false` (no se muestra en Cartera).  

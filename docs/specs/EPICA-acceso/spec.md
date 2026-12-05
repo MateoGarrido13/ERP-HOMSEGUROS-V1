@@ -8,7 +8,7 @@
 | **Tipo** | Datos/backend · Pantalla/UI |
 | **Estado** | Aprobada |
 | **Autor** | Yaco10 con IA |
-| **Revisor** | Yaco10 (autoaprobada, proyecto individual) |
+| **Revisor** | Yaco10 (autoaprobada; revisión posterior del equipo pendiente) |
 | **Fecha** | 2026-10-31 (aprobada 2026-11-13) |
 
 ## 1. Contexto y objetivo
@@ -112,11 +112,11 @@ Interfaz que implementa `provider.supabase.ts` sobre `@supabase/supabase-js` / `
 interface AuthProvider {
   signIn(email, password, recordar?): Promise<{ ok: true; usuario } | { ok: false; motivo: 'credenciales' | 'inactiva' | 'servicio' }>
   validateSession(): Promise<{ usuarioId } | null>      // supabase.auth.getUser()
-  destroySession(): Promise<void>                       // supabase.auth.signOut(), idempotente
-  requestPasswordReset(email): Promise<{ enviado: boolean }>
-  checkResetToken(token): Promise<'vigente' | 'vencido' | 'usado' | 'invalido'>
-  resetPassword(token, nueva): Promise<'ok' | 'enlace-invalido' | 'igual-a-la-anterior'>
-  changePassword(usuarioId, actual, nueva): Promise<'ok' | 'actual-incorrecta' | 'igual-a-la-anterior'>
+  destroySession(): Promise<void>                       // supabase.auth.signOut({ scope: 'local' }): solo este dispositivo (ERP-8 PA-1), idempotente
+  requestPasswordReset(email): Promise<{ enviado: boolean }>  // supabase.auth.resetPasswordForEmail; nunca revela si el email existe
+  checkResetToken(token): Promise<'vigente' | 'vencido' | 'usado' | 'invalido'>  // hoy solo valida la forma ('vigente' | 'invalido'): verifyOtp gasta el enlace, la vigencia real se ve al guardar (ERP-6 SUP-5)
+  resetPassword(token, nueva): Promise<{ ok: true; usuarioId; rol } | { ok: false; motivo: 'enlace-invalido' | 'igual-a-la-anterior' | 'politica' | 'servicio' }>  // devuelve quién cambió la contraseña para auditar (la sesión de recuperación ya se cerró); también comprueba que la cuenta esté activa (ERP-6 SUP-4)
+  changePassword(usuarioId, actual, nueva): Promise<'ok' | 'actual-incorrecta' | 'igual-a-la-anterior' | 'politica' | 'servicio'>  // supabase.auth.updateUser({ password })
 }
 interface UsuarioRepo   { porId(id); actualizarPerfil(id, { nombre, telefono }) }
 interface AuditoriaRepo { registrar(usuarioId, rol, accion) }
@@ -220,3 +220,4 @@ interface AuditoriaRepo { registrar(usuarioId, rol, accion) }
 | 2026-11-13 | `AuthProvider.signIn` gana un tercer parámetro `recordar` (checkbox "Recordarme" de ERP-5, visto en Figma y no documentado hasta ahora): controla si la cookie de sesión persiste o es de sesión del navegador. Se actualiza 4.4. | Revisión contra Figma de la pantalla de login de ERP-5 | |
 | 2026-11-13 | Se agrega y se resuelve PA-9: al implementar T-4 (migración de ERP-5) se encontró que `usuario.matricula` (esta épica) y `productor.matricula_ssn` (`sql/schema/schema.sql`) representan lo mismo, y que `usuario.apellido`/`usuario.dni` de cartera no están contemplados en el modelo 4.3 de esta épica. Se resuelve: sin `matricula` en `usuario` (se lee de `productor.matricula_ssn`); `apellido`/`dni` obligatorios para los tres roles; `nombre` de la épica se compone de `nombre` + `apellido`. Se actualiza 4.3. | Spec incompleta detectada durante la implementación; decisión tomada por el humano antes de seguir | |
 | 2026-11-13 | Se actualiza §4.4 (Contratos): `requestPasswordReset`, `checkResetToken`, `resetPassword` y `changePassword` se implementan temporalmente en `provider.dev.ts` (tokens en memoria, TTL 24h, enlace por consola) hasta que ERP-9 defina el proveedor real (PA-1). Se rechaza Supabase Auth nativo para estos métodos por limitaciones de `verifyOtp` (requiere email+token, consume el token, sin TTL controlado, depende de correo real). `signIn`, `validateSession` y `destroySession` siguen en `provider.supabase.ts` (Supabase Auth). Ver ADR-001. | Alinear la épica con la decisión de implementación de ERP-6 | |
+| 2026-11-25 | Se actualiza el contrato 4.4 de `AuthProvider` con lo implementado en ERP-6 y ERP-8 (`destroySession` local, `resetPassword` con resultado rico, `checkResetToken` solo de forma) | Reflejar las limitaciones de Supabase Auth halladas al implementar | |

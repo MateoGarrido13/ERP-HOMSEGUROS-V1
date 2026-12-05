@@ -9,6 +9,7 @@
   --foreground: #0b0f14;
   --hom-color-primary: #0f7f86;
   --hom-color-primary-deep: #0c6570;
+  --hom-color-primary-pressed: #0a4e58;
   --hom-color-focus: #1fc1c1;
   --hom-color-title: #0b0f14;
   --hom-color-slate: #3c4858;
@@ -24,6 +25,33 @@
   --hom-color-field-line: #c5ccd4;
   --hom-color-stage: #f5f5f5;
   --hom-color-disabled: #eef0f3;
+  /* Menú lateral de escritorio (Figma, "PAS PC · Perfil · Ver"). */
+  --hom-color-nav: #f7fafa;
+  --hom-color-nav-active: #e5f2f2;
+  /* Panel de marca de las pantallas de acceso en escritorio. */
+  --hom-color-brand-panel: #ebf5f5;
+  /* Tokens de la alineación visual con el Figma (ERP-296): texto deshabilitado,
+     divisor sutil, fondo de marca suave y colores de estado de los badges.
+     Danger ya existe más arriba (`danger`, `danger-bg`, `danger-border`). */
+  --hom-color-disabled-fg: #9aa3af;
+  --hom-color-line-subtle: #eef0f3;
+  --hom-color-brand-subtle: #e8f8f6;
+  --hom-color-warning-bg: #fff6e5;
+  --hom-color-warning-border: #ffd27f;
+  --hom-color-warning-fg: #8a5a00;
+  --hom-color-warning-dot: #b7791f;
+  --hom-color-info-bg: #e8f3fc;
+  --hom-color-info-border: #9fcdf0;
+  --hom-color-info-fg: #0b5e92;
+  --hom-color-info-dot: #0f77b8;
+  --hom-color-success-bg: #ecf8f1;
+  --hom-color-success-border: #9bd8b5;
+  --hom-color-success-fg: #1b6b43;
+  --hom-color-success-dot: #2a9d63;
+  --hom-color-neutral-bg: #eef0f3;
+  --hom-color-neutral-border: #cbd1d9;
+  --hom-color-neutral-fg: #3c4858;
+  --hom-color-neutral-dot: #6f7a88;
 }
 
 @theme inline {
@@ -31,6 +59,7 @@
   --color-foreground: var(--foreground);
   --color-primary: var(--hom-color-primary);
   --color-primary-deep: var(--hom-color-primary-deep);
+  --color-primary-pressed: var(--hom-color-primary-pressed);
   --color-focus: var(--hom-color-focus);
   --color-title: var(--hom-color-title);
   --color-slate: var(--hom-color-slate);
@@ -46,12 +75,34 @@
   --color-field-line: var(--hom-color-field-line);
   --color-stage: var(--hom-color-stage);
   --color-disabled: var(--hom-color-disabled);
+  --color-nav: var(--hom-color-nav);
+  --color-nav-active: var(--hom-color-nav-active);
+  --color-brand-panel: var(--hom-color-brand-panel);
+  --color-disabled-fg: var(--hom-color-disabled-fg);
+  --color-line-subtle: var(--hom-color-line-subtle);
+  --color-brand-subtle: var(--hom-color-brand-subtle);
+  --color-warning-bg: var(--hom-color-warning-bg);
+  --color-warning-border: var(--hom-color-warning-border);
+  --color-warning-fg: var(--hom-color-warning-fg);
+  --color-warning-dot: var(--hom-color-warning-dot);
+  --color-info-bg: var(--hom-color-info-bg);
+  --color-info-border: var(--hom-color-info-border);
+  --color-info-fg: var(--hom-color-info-fg);
+  --color-info-dot: var(--hom-color-info-dot);
+  --color-success-bg: var(--hom-color-success-bg);
+  --color-success-border: var(--hom-color-success-border);
+  --color-success-fg: var(--hom-color-success-fg);
+  --color-success-dot: var(--hom-color-success-dot);
+  --color-neutral-bg: var(--hom-color-neutral-bg);
+  --color-neutral-border: var(--hom-color-neutral-border);
+  --color-neutral-fg: var(--hom-color-neutral-fg);
+  --color-neutral-dot: var(--hom-color-neutral-dot);
   --font-sans: var(--font-dm), "DM Sans", sans-serif;
   --radius-pill: 999px;
   --radius-card: 12px;
 }
 
 body {
-  background: var(--hom-color-stage);
+  background: #ffffff;
   color: var(--hom-color-title);
 }

@@ -18,7 +18,8 @@ export function LogoutButton() {
     const botones = () =>
       [...(dialogo?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
 
-    botones()[0]?.focus();
+    // El foco inicial va en Cancelar: la acción segura.
+    dialogo?.querySelector<HTMLButtonElement>("[data-foco-inicial]")?.focus();
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape" && !pendiente) {
@@ -55,13 +56,9 @@ export function LogoutButton() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setAbierto(true)}
-        className="text-sm font-medium text-danger"
-      >
+      <BrandButton variant="dangerGhost" onClick={() => setAbierto(true)} className="lg:w-auto lg:px-6">
         Cerrar sesión
-      </button>
+      </BrandButton>
       {abierto ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6">
           <div
@@ -69,26 +66,21 @@ export function LogoutButton() {
             role="dialog"
             aria-modal="true"
             aria-labelledby={tituloId}
-            className="w-full max-w-[390px] rounded-xl border border-danger-border bg-danger-bg p-4"
+            className="flex w-full max-w-sm flex-col gap-4 rounded-xl bg-white p-6 shadow-xl lg:max-w-md"
           >
-            <p id={tituloId} className="text-sm font-medium text-title">
+            <p id={tituloId} className="text-lg font-semibold text-title">
               ¿Querés cerrar la sesión?
             </p>
+            <BrandButton variant="danger" disabled={pendiente} onClick={confirmar}>
+              Cerrar sesión
+            </BrandButton>
             <BrandButton
-              variant="outline"
-              className="mt-3"
+              variant="secondary"
+              data-foco-inicial
               disabled={pendiente}
               onClick={() => setAbierto(false)}
             >
               Cancelar
-            </BrandButton>
-            <BrandButton
-              variant="danger"
-              className="mt-3"
-              disabled={pendiente}
-              onClick={confirmar}
-            >
-              Cerrar sesión
             </BrandButton>
           </div>
         </div>

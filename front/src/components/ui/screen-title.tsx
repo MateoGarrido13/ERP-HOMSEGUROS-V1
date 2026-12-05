@@ -10,10 +10,7 @@ interface ScreenTitleProps {
 export function ScreenTitle({ children, className }: ScreenTitleProps) {
   return (
     <h1
-      className={cn(
-        "font-sans text-[26px] leading-[34px] font-semibold tracking-[-0.4px] text-title",
-        className,
-      )}
+      className={cn("font-sans text-2xl font-semibold tracking-tight text-title", className)}
     >
       {children}
     </h1>
