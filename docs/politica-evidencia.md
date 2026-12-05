@@ -55,9 +55,33 @@ Las pruebas E2E se escriben con Playwright (`npm run e2e`, carpeta `front/e2e/`)
 
 La lista de flujos críticos se amplía cuando se acuerda, con un PR de documentos.
 
+### Quién corre el E2E y dónde queda la evidencia
+
+Por ahora el E2E lo corre el agente, en local, en los PR que él prepara. Es una decisión para esta etapa, con pocos flujos y pocas personas abriendo PR. Se puede cambiar al CI cuando haga falta (ver más abajo).
+
+1. Al preparar un PR, el agente decide si toca un flujo crítico y es nivel 2 o 3, y lo escribe en el PR con el motivo.
+2. Si es así, escribe o actualiza el test en `front/e2e/` y lo corre en local con Playwright.
+3. En el PR deja el comando exacto (por ejemplo `npm run e2e -- login.spec.ts`), el resultado y el enlace al video y al trace. El comando es lo que cuenta como evidencia: quien revisa puede correrlo y repetir el resultado. El texto del agente solo no alcanza.
+4. Quien revisa verifica que el criterio «toca un flujo crítico» esté bien juzgado y, si duda, corre el test.
+
+**Dónde se guardan el video y el trace.** En la rama `evidencia`, que no se mergea nunca a `main` y por eso no engorda su historial. Cada PR tiene su carpeta, `PR-<n>/<flujo>-<proyecto>/`, con `video.webm` y `trace.zip`. El PR enlaza esos archivos. La rama se crea la primera vez que hace falta y no se borra en la limpieza posterior al merge. Se puede podar cuando se acuerde.
+
+GitHub no deja que el agente adjunte un archivo directamente al PR, así que se enlaza. Si alguien quiere que el video se reproduzca dentro del PR, lo arrastra a mano al cuadro de texto.
+
+**Cuidado con los datos.** El repo es público y los videos y los trace quedan visibles. Los tests E2E usan solo datos de prueba. Nunca se suben credenciales reales, ni datos de clientes o de pólizas reales, ni variables de entorno.
+
+**Límites de esta decisión.**
+
+- Solo cubre los PR que prepara el agente. Un PR que abre otra persona sin el agente no pasa por este camino y debe cumplir la regla con su propio comando.
+- El agente se está verificando a sí mismo. Por eso el comando reproducible es obligatorio.
+- Necesita Supabase local para correr. Hasta el primer test real no se sabe si funciona.
+
+**Evolución al CI.** Se deja abierta la posibilidad de que el CI corra el E2E. Cuando se haga, el job se activa si el PR cambia `front/e2e/` o las carpetas de los flujos críticos, o si tiene la etiqueta `e2e`, y corre además en cada push a `main`. El video y el trace pasan a ser artefactos del run. El único check obligatorio de la rama protegida seguiría siendo `front`, para que un job omitido no bloquee un PR.
+
 ## Qué queda por decidir
 
 - **Primer test E2E.** `front/e2e/` está vacío, así que la configuración de Playwright todavía no se probó con un test real. El primero llega con la primera feature que toque un flujo crítico.
-- **CI y Playwright.** El CI (`.github/workflows/ci.yml`) no corre `npm run e2e` ni sube el reporte, el video y el trace como artefactos. Se agrega cuando exista el primer test.
+- **Rama `evidencia`.** Todavía no existe. Se crea con el primer video.
+- **CI y Playwright.** El CI (`.github/workflows/ci.yml`) no corre `npm run e2e` ni sube el reporte, el video y el trace como artefactos. Se agrega cuando se decida pasar el E2E al CI. Para eso hace falta definir la base de Supabase de pruebas.
 - **CI y mutation testing.** `npm run mutation` corre a mano. Falta decidir si el CI lo corre en los PR de nivel 3.
 - **Protección de rama.** Exigir el check `front` para mergear a `main` es una regla de GitHub que necesita permisos de administrador del repo. Hasta que se active, el check avisa pero no bloquea.
