@@ -94,7 +94,7 @@ El multicotizador se divide por la forma de cotizar el ramo:
 - **No masivo** (`no-masivo/`): no hay API de precio; el PAS carga una solicitud. Fuera de iteración 1 (CU-21: AP/ART y ramos sin API). El prototipo que manda Hogar a solicitud queda desalineado.
 - **Común** (raíz de `multicotizador/`): lo que ocurre igual en los dos: elegir ramo, cliente, guardar y retomar, propuesta con PDF, envío y cierre.
 
-Compañías con API directa: Mercantil Andina, Sancor Seguros, Zurich, La Segunda y Allianz. Las particularidades de cada API van en las specs, no en los casos de uso.
+Compañías con API directa: Mercantil Andina, Sancor Seguros, Zurich, La Segunda y Allianz. El conjunto no está cerrado: una compañía asociada futura con API entra al hub con el mismo contrato (`IProveedorACL`). Cómo se suma cada una: [`docs/integracion-proveedores-api.md`](../integracion-proveedores-api.md). Las particularidades de cada API van en las specs, no en los casos de uso. La Segunda, hasta que existan sus web services, sigue ADR-016 (listada, sin ACL que la llame).
 
 La columna "Absorbe" indica el número que tenía el caso en la versión anterior de esta lista.
 
