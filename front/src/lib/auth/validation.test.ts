@@ -55,25 +55,18 @@ const MENSAJE_POLITICA =
   "La contraseña tiene que tener al menos 8 caracteres, con un número, una mayúscula y una minúscula.";
 
 describe("passwordPolicyError", () => {
-  test("menos de 8 caracteres o sin número", () => {
-    expect(passwordPolicyError("corta1", "anterior")).toBe(
-      "La contraseña tiene que tener al menos 8 caracteres, una mayúscula, una minúscula y un número.",
-    );
-    expect(passwordPolicyError("sinnumeros", "anterior")).toBe(
-      "La contraseña tiene que tener al menos 8 caracteres, una mayúscula, una minúscula y un número.",
-    );
+  test("vacía", () => {
+    expect(passwordPolicyError("", "Anterior1")).toBe("Completá la contraseña nueva.");
   });
 
-  test("sin mayúscula", () => {
-    expect(passwordPolicyError("martin2027", "Martin2026")).toBe(
-      "La contraseña tiene que tener al menos 8 caracteres, una mayúscula, una minúscula y un número.",
-    );
+  test("menos de 8 caracteres", () => {
+    expect(passwordPolicyError("Corta1a", "Anterior1")).toBe(MENSAJE_POLITICA);
   });
 
-  test("sin minúscula", () => {
-    expect(passwordPolicyError("MARTIN2027", "Martin2026")).toBe(
-      "La contraseña tiene que tener al menos 8 caracteres, una mayúscula, una minúscula y un número.",
-    );
+  test("sin número, sin mayúscula o sin minúscula", () => {
+    expect(passwordPolicyError("Sinnumeros", "Anterior1")).toBe(MENSAJE_POLITICA);
+    expect(passwordPolicyError("martin2027", "Martin2026")).toBe(MENSAJE_POLITICA);
+    expect(passwordPolicyError("MARTIN2027", "Martin2026")).toBe(MENSAJE_POLITICA);
   });
 
   test("igual a la anterior", () => {

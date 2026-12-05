@@ -150,32 +150,48 @@ export class AuthProviderDev implements AuthProvider {
     return this.tokens.estado(token);
   }
 
-  async resetPassword(token: string, nueva: string): Promise<ResultadoReset> {
+  async resetPassword(
+    token: string,
+    nueva: string,
+    alCambiar?: (quien: { usuarioId: string; rol: Usuario["rol"] }) => Promise<void>,
+  ): Promise<ResultadoReset> {
     const email = this.tokens.emailDe(token);
     if (!email || this.tokens.estado(token) !== "vigente") {
-      return "enlace-invalido";
+      return { ok: false, motivo: "enlace-invalido" };
     }
 
     const admin = adminClient();
     const { data: fila, error: usuarioError } = await admin
       .from("usuario")
-      .select("id")
+      .select("id, rol")
       .eq("email", email)
-      .single<{ id: string }>();
+      .single<{ id: string; rol: Usuario["rol"] }>();
 
     if (usuarioError || !fila) {
-      return "enlace-invalido";
+      return { ok: false, motivo: "enlace-invalido" };
     }
 
     const { error: updateError } = await admin.auth.admin.updateUserById(fila.id, {
       password: nueva,
     });
     if (updateError) {
-      throw new Error("No se pudo actualizar la contraseña en Supabase Auth");
+      return { ok: false, motivo: "servicio" };
     }
 
     this.tokens.consumir(token);
-    return "ok";
+    try {
+      await alCambiar?.({ usuarioId: fila.id, rol: fila.rol });
+    } catch (error) {
+      console.error(
+        "[recuperacion]",
+        JSON.stringify({
+          evento: "recuperacion.alcambiar-fallo",
+          usuarioId: fila.id,
+          motivo: error instanceof Error ? error.message : "error",
+        }),
+      );
+    }
+    return { ok: true, usuarioId: fila.id, rol: fila.rol };
   }
 
   async changePassword(
