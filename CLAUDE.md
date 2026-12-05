@@ -36,6 +36,16 @@ La política completa se carga acá abajo; el detalle y lo pendiente están en `
 
 @docs/politica-evidencia.md
 
+## Riesgo
+
+El nivel de un cambio (1 bajo, 2 medio, 3 alto) se decide por los paths que toca. El mapa y las reglas de escalamiento están en `docs/RISK.md`: leerlo antes de clasificar y no duplicarlo acá.
+
+- Antes de abrir un PR, clasificar el cambio según `docs/RISK.md` y declarar el nivel con su motivo en la descripción.
+- Si el cambio toca paths de nivel 3, avisar antes de empezar a implementar y mostrar el plan.
+- Una carpeta o archivo que no está en el mapa se clasifica con Yaco antes de seguir; no se asigna solo.
+- Nunca ejecutar migraciones contra producción ni usar credenciales de producción. En nivel 3, se propone y lo ejecuta una persona.
+- No mergear: el agente deja el PR abierto y el merge lo decide una persona.
+
 ## Desarrollo spec-driven
 
 Trabajamos con spec y plan antes de implementar. Antes de redactar o ejecutar una spec o un plan, leer `docs/guia-spec-driven.md` (proceso y política de uso) y partir de los templates en `docs/templates/`. Las specs y planes viven en `docs/specs/ERP-<n>-<slug>/`.

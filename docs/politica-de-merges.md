@@ -5,7 +5,7 @@
 | **Estado** | Provisoria: vigente hasta hablarla con el resto del equipo |
 | **Acordada** | 2026-11-26 (Yaco10) |
 | **Autor** | Yaco10 con IA |
-| **Complementa** | [`guia-spec-driven.md`](guia-spec-driven.md) y [`politica-evidencia.md`](politica-evidencia.md) (qué cuenta como evidencia) |
+| **Complementa** | [`guia-spec-driven.md`](guia-spec-driven.md), [`politica-evidencia.md`](politica-evidencia.md) (qué cuenta como evidencia) y [`RISK.md`](RISK.md) (qué paths son de cada nivel) |
 
 ## Por qué existe
 
@@ -14,7 +14,7 @@ Esperar la aprobación de otra persona antes de mergear frena el avance (`main` 
 ## Regla vigente: revisión después del merge (salvo cambios críticos)
 
 1. **Cada trabajo va en su rama y entra por Pull Request.** No se hace push directo a `main`.
-2. **Quien abre el PR lo mergea** cuando se cumplen los chequeos de la sección siguiente. No se espera la aprobación previa de otra persona, **salvo que el cambio sea crítico** (ver «Cambios críticos: revisión previa obligatoria»).
+2. **El merge lo decide siempre una persona.** El agente (Claude) deja el PR abierto y nunca mergea. Cuando se cumplen los chequeos de la sección siguiente, una persona lo mergea sin esperar la aprobación previa de otra, **salvo que el cambio exija revisión previa** (ver «Cambios críticos: revisión previa obligatoria»).
 3. **Se mergea con merge commit**, no con squash, para conservar el historial por historia o por feature.
 4. **El PR lleva la descripción de la plantilla**, con la evidencia que exige la [política de evidencia](politica-evidencia.md): nivel de riesgo, mapa criterio -> evidencia y «Qué NO se verificó». Con eso, leerlo lleva minutos.
 5. **Después del merge se avisa al resto del equipo** con el enlace al PR. La revisión es posterior y opcional en tiempo: cuando la persona pueda, lo lee. Si encuentra algo, se corrige con un commit nuevo en una rama nueva.
@@ -30,7 +30,7 @@ Mientras el repo no tenga CI, los comandos se corren a mano en la rama del PR y 
 - [ ] Si hay pantallas: la evidencia reproducible de los criterios de aceptación de la spec (un test o un artefacto con captura, video o trace). La prueba manual en el navegador complementa y no reemplaza, y va con captura.
 - [ ] El PR no tiene choques con `main` (GitHub lo muestra como mergeable).
 - [ ] Si el PR modifica o debilita un test existente, tiene la aprobación de otra persona, aunque no sea crítico.
-- [ ] Si el cambio es crítico (ver la sección siguiente), además de la revisión independiente (por ejemplo la de Gentle AI) tiene la aprobación de otro integrante, y los hallazgos críticos están corregidos.
+- [ ] Si el cambio exige revisión previa (ítems 1 y 2 de la sección siguiente), además de la revisión independiente (por ejemplo la de Gentle AI) tiene la aprobación de otro integrante, y los hallazgos críticos están corregidos.
 
 ## Specs y planes: aprobación previa
 
@@ -57,9 +57,11 @@ Un PR crítico es de **nivel 3** de la [política de evidencia](politica-evidenc
 
 Para estos PR:
 
-- **No se mergea sin la aprobación de otro integrante del equipo.** Mientras tanto el PR espera; el resto de los PR sigue la regla general.
-- Quien abre el PR lo marca con la etiqueta `revisión-previa` y avisa al revisor, para que sepa cuáles mirar primero.
-- La descripción del PR indica qué ítem de la lista dispara la revisión previa.
+- **Ítems 1 y 2 (datos y seguridad): no se mergea sin la aprobación de otro integrante del equipo.** Mientras tanto el PR espera; el resto de los PR sigue la regla general.
+- **Ítems 3 a 6: no hace falta la aprobación previa.** El autor mergea con la evidencia del nivel 3 en el PR y avisa a la otra persona.
+- **Acuerdo técnico:** un cambio de los ítems 1 y 2 puede mergearse sin la revisión de la otra persona si ambos lo acuerdan. El acuerdo se anota en el PR, con quién lo dio y por qué.
+- Quien abre el PR lo marca con la etiqueta `revisión-previa` (en los seis ítems) y avisa al revisor, para que sepa cuáles mirar primero.
+- La descripción del PR indica qué ítem de la lista lo hace crítico. Los paths de cada nivel están en [`RISK.md`](RISK.md).
 - Si hay duda de si un cambio es crítico, se trata como crítico.
 - La aprobación la da una persona; una revisión automática no la reemplaza, y tampoco reemplaza la evidencia del nivel 3.
 - Mientras espera, se puede seguir trabajando en ramas que no dependan de ese PR (ver «Cuándo usar una rama de integración»).
@@ -87,7 +89,7 @@ Esta política se revisa cuando se hable con el resto del equipo. Alternativas q
 
 - **Revisión previa con plazo acordado:** quien revisa tiene, por ejemplo, 24 horas; si no contesta, se mergea.
 - **PRs apilados:** se sigue trabajando sin esperar, abriendo el siguiente PR contra la rama anterior en vez de `main`; implica reacomodar si se piden cambios.
-- **Revisión previa solo para lo difícil de deshacer:** ya incorporada para los cambios críticos (ver arriba); queda por acordar si las specs también entran.
+- **Revisión previa solo para lo difícil de deshacer:** ya incorporada para los ítems 1 y 2 (ver arriba); queda por acordar si las specs también entran.
 
 ## Historial de cambios
 
@@ -96,4 +98,5 @@ Esta política se revisa cuando se hable con el resto del equipo. Alternativas q
 | 2026-11-26 | Versión inicial, provisoria | Avanzar sin esperar revisión previa hasta hablarlo con el equipo |
 | 2026-11-26 | Revisión previa obligatoria para cambios críticos | La versión inicial permitía mergear sin que nadie viera cambios de datos, permisos o autenticación |
 | 2026-11-28 | Aprobación previa para specs y planes; tamaño máximo de PR; limpieza tras el merge; plantilla de PR | Hacer los PR más revisables y no dejar ramas ni worktrees viejos |
+| 2026-12-04 | El merge lo decide siempre una persona y el agente nunca mergea (se quita «quien abre el PR lo mergea»); la aprobación previa es obligatoria solo en los ítems 1 y 2, con excepción por acuerdo técnico; mapa de paths en `RISK.md` | Son dos personas, y la aprobación de otra vale donde el error no se deshace |
 | 2026-12-04 | Evidencia reproducible en lugar de prueba manual; check del CI obligatorio cuando exista; nivel 3 igual a crítico; aprobación para PR que tocan tests existentes | Alinear con la política de evidencia |

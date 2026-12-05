@@ -1,0 +1,39 @@
+# Paths de nivel 3 de docs/RISK.md. GitHub pide la revisión de ambos dueños.
+# El autor del PR no puede aprobar el suyo: la aprobación es siempre de la otra persona.
+# Hoy `main` no tiene protección de rama, así que esto solo avisa y no bloquea.
+# Si se activa «Require review from Code Owners», decidir antes si el requisito
+# vale para todo el nivel 3 o solo para los ítems 1 y 2 (docs/RISK.md).
+
+# Nivel 3 con aprobación obligatoria (datos y seguridad)
+/supabase/migrations/               @Yaco10 @MateoGarrido13
+/supabase/tests/                    @Yaco10 @MateoGarrido13
+/sql/schema/                        @Yaco10 @MateoGarrido13
+/supabase/config.toml               @Yaco10 @MateoGarrido13
+/front/src/proxy.ts                 @Yaco10 @MateoGarrido13
+/front/src/lib/auth/                @Yaco10 @MateoGarrido13
+/front/src/lib/supabase/            @Yaco10 @MateoGarrido13
+/front/src/lib/audit/               @Yaco10 @MateoGarrido13
+/front/src/app/(app)/perfil/actions.ts            @Yaco10 @MateoGarrido13
+/front/src/app/(app)/perfil/contrasena/actions.ts @Yaco10 @MateoGarrido13
+/front/src/app/(app)/perfil/logout-action.ts      @Yaco10 @MateoGarrido13
+/front/src/app/(publico)/actions.ts               @Yaco10 @MateoGarrido13
+/front/src/app/(publico)/recuperar/actions.ts     @Yaco10 @MateoGarrido13
+/front/.env.local.example           @Yaco10 @MateoGarrido13
+/front/scripts/                     @Yaco10 @MateoGarrido13
+/.gitignore                         @Yaco10 @MateoGarrido13
+/front/.gitignore                   @Yaco10 @MateoGarrido13
+
+# Nivel 3 sin aprobación obligatoria (entrega, entorno, contratos y config)
+/supabase/functions/                @Yaco10 @MateoGarrido13
+/front/package.json                 @Yaco10 @MateoGarrido13
+/front/package-lock.json            @Yaco10 @MateoGarrido13
+/front/next.config.ts               @Yaco10 @MateoGarrido13
+/front/tsconfig.json                @Yaco10 @MateoGarrido13
+/front/eslint.config.mjs            @Yaco10 @MateoGarrido13
+/front/vitest.config.mts            @Yaco10 @MateoGarrido13
+/front/postcss.config.mjs           @Yaco10 @MateoGarrido13
+/front/playwright.config.ts         @Yaco10 @MateoGarrido13
+/front/stryker.config.json          @Yaco10 @MateoGarrido13
+/.github/workflows/                 @Yaco10 @MateoGarrido13
+/.github/CODEOWNERS                 @Yaco10 @MateoGarrido13
+/.claude/settings.json              @Yaco10 @MateoGarrido13
