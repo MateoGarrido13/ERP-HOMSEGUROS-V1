@@ -1,64 +1,79 @@
-// Handler HTTP con validación del DTO — esqueleto
-// Paso 03 de la cadena PLAN_ESTILO_ARQUITECTONICO
-// Rechaza métodos != POST (405), parsea JSON (400), valida forma (400), responde 501 si válido.
+// Handler HTTP: validación DTO (ADR-007) + dispatch por ramo + composición por request.
+// Envelope ADR-005. El flujo de cotización no usa Not Implemented.
 
-import { AppError } from "../_shared/types.ts";
+import {
+  CotizacionCanonica,
+  SolicitudCotizacion,
+} from "../_shared/types.ts";
+import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
+import { HttpClient } from "../_shared/httpClient.ts";
+import { Orquestador } from "./orquestador.ts";
+import { ServicioAutomotor, ServicioHogar } from "./servicio.ts";
+import { ProvMercantilAndinaACL } from "./acl/mappers/prov_mercantil_andina.ts";
 
 const RAMOS = new Set(["automotor", "hogar"]);
 const COBERTURAS = new Set(["terceros", "terceros_completo", "todo_riesgo"]);
 const TIPOS_PROPIEDAD = new Set(["casa", "departamento", "consorcio", "comercio"]);
 
-function json(status: number, payload: unknown): Response {
+export interface CotizarPuerto {
+  cotizar(solicitud: SolicitudCotizacion): Promise<CotizacionCanonica[]>;
+}
+
+export interface HandleCotizarDeps {
+  automotor?: CotizarPuerto;
+  hogar?: CotizarPuerto;
+}
+
+function json(status: number, payload: unknown, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...extraHeaders },
   });
 }
 
-function errorDe(message: string, code: string): Response {
-  const error = new AppError(message, code);
-  return json(400, { error: error.message, code: error.code });
+function errorDe(status: number, code: string, extraHeaders?: Record<string, string>): Response {
+  return json(status, { error: { code } }, extraHeaders);
 }
 
-function esRegistro(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
-function clavesPermitidas(value: Record<string, unknown>, permitidas: readonly string[]): boolean {
-  return Object.keys(value).every((clave) => permitidas.includes(clave));
+function clavesPermitidas(valor: Record<string, unknown>, permitidas: readonly string[]): boolean {
+  return Object.keys(valor).every((clave) => permitidas.includes(clave));
 }
 
-function esTexto(value: unknown): value is string {
-  return typeof value === "string";
+function esTexto(valor: unknown): valor is string {
+  return typeof valor === "string";
 }
 
-function esNumero(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
+function esNumero(valor: unknown): valor is number {
+  return typeof valor === "number" && Number.isFinite(valor);
 }
 
-function conductorValido(value: unknown): boolean {
-  if (!esRegistro(value) || !clavesPermitidas(value, ["dni", "fechaNacimiento"])) return false;
-  return esTexto(value.dni) && esTexto(value.fechaNacimiento);
+function conductorValido(valor: unknown): boolean {
+  if (!esRegistro(valor) || !clavesPermitidas(valor, ["dni", "fechaNacimiento"])) return false;
+  return esTexto(valor.dni) && esTexto(valor.fechaNacimiento);
 }
 
-function vehiculoValido(value: unknown): boolean {
-  if (!esRegistro(value) || !clavesPermitidas(value, ["marca", "modelo", "anio", "patente"])) {
+function vehiculoValido(valor: unknown): boolean {
+  if (!esRegistro(valor) || !clavesPermitidas(valor, ["marca", "modelo", "anio", "patente"])) {
     return false;
   }
-  return esTexto(value.marca) && esTexto(value.modelo) && esNumero(value.anio) && esTexto(value.patente);
+  return esTexto(valor.marca) && esTexto(valor.modelo) && esNumero(valor.anio) && esTexto(valor.patente);
 }
 
-function inmuebleValido(value: unknown): boolean {
-  if (!esRegistro(value) || !clavesPermitidas(value, ["direccion", "tipoPropiedad", "anioConstruccion"])) {
+function inmuebleValido(valor: unknown): boolean {
+  if (!esRegistro(valor) || !clavesPermitidas(valor, ["direccion", "tipoPropiedad", "anioConstruccion"])) {
     return false;
   }
-  if (!esTexto(value.direccion) || typeof value.tipoPropiedad !== "string" || !TIPOS_PROPIEDAD.has(value.tipoPropiedad)) {
+  if (!esTexto(valor.direccion) || typeof valor.tipoPropiedad !== "string" || !TIPOS_PROPIEDAD.has(valor.tipoPropiedad)) {
     return false;
   }
-  return value.anioConstruccion === undefined || esNumero(value.anioConstruccion);
+  return valor.anioConstruccion === undefined || esNumero(valor.anioConstruccion);
 }
 
-function solicitudValida(body: unknown): boolean {
+function solicitudValida(body: unknown): body is SolicitudCotizacion {
   if (!esRegistro(body) || !clavesPermitidas(body, ["ramo", "conductor", "coberturaDeseada", "vehiculo", "inmueble"])) {
     return false;
   }
@@ -70,21 +85,43 @@ function solicitudValida(body: unknown): boolean {
   return true;
 }
 
-export async function handleCotizar(req: Request): Promise<Response> {
+export function aclsAutomotorPorDefecto(http: HttpClient): ProvMercantilAndinaACL[] {
+  return [new ProvMercantilAndinaACL(http)];
+}
+
+function servicioAutomotorPorDefecto(): CotizarPuerto {
+  const baseUrl = Deno.env.get("MERCANTIL_API_BASE") ?? "https://apidev.mercantilandina.com.ar";
+  const http = new HttpClient(baseUrl, getOrCreateCB("prov_mercantil_andina"));
+  return new ServicioAutomotor(new Orquestador(aclsAutomotorPorDefecto(http)));
+}
+
+function servicioHogarPorDefecto(): CotizarPuerto {
+  return new ServicioHogar(new Orquestador([]));
+}
+
+export async function handleCotizar(
+  req: Request,
+  deps: HandleCotizarDeps = {}
+): Promise<Response> {
   if (req.method !== "POST") {
-    return json(405, { error: "method not allowed" });
+    return errorDe(405, "METODO_NO_PERMITIDO", { allow: "POST" });
   }
 
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return errorDe("body invalido", "BODY_INVALIDO");
+    return errorDe(400, "BODY_INVALIDO");
   }
 
   if (!solicitudValida(body)) {
-    return errorDe("solicitud invalida", "SOLICITUD_INVALIDA");
+    return errorDe(400, "SOLICITUD_INVALIDA");
   }
 
-  return json(501, { error: "not implemented" });
+  const servicio = body.ramo === "automotor"
+    ? (deps.automotor ?? servicioAutomotorPorDefecto())
+    : (deps.hogar ?? servicioHogarPorDefecto());
+
+  const cotizaciones = await servicio.cotizar(body);
+  return json(200, cotizaciones);
 }

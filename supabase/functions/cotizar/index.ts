@@ -1,23 +1,43 @@
-// Entry point de la Edge Function — cotizar
-// Paso 01 de la cadena PLAN_ESTILO_ARQUITECTONICO
-// Importa serve de Deno std y expone el handler de Deno.
+// Entry point de la Edge Function — cotizar (ADR-005)
 
-// @ts-ignore — handler.ts aún no existe, se descomentará en el paso 03
 import { handleCotizar } from "./handler.ts";
+
+function origenCors(): Record<string, string> {
+  const origen = Deno.env.get("CORS_ORIGIN");
+  if (!origen || origen === "*") return {};
+  return { "access-control-allow-origin": origen };
+}
+
+function json(status: number, payload: unknown, extraHeaders?: Record<string, string>): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json", ...origenCors(), ...extraHeaders },
+  });
+}
+
+function conCors(res: Response): Response {
+  const extra = origenCors();
+  const keys = Object.keys(extra);
+  if (keys.length === 0) return res;
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(extra)) headers.set(k, v);
+  return new Response(res.body, { status: res.status, headers });
+}
+
+function esRutaCotizar(pathname: string): boolean {
+  return pathname === "/cotizar" || pathname.endsWith("/cotizar");
+}
 
 export default async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url);
 
-  if (req.method === "POST" && url.pathname === "/cotizar") {
-    return handleCotizar(req);
+  if (!esRutaCotizar(url.pathname)) {
+    return json(404, { error: { code: "RUTA_NO_ENCONTRADA" } });
   }
 
-  return new Response(JSON.stringify({ error: "not found" }), {
-    status: 404,
-    headers: { "content-type": "application/json" },
-  });
-}
+  if (req.method !== "POST") {
+    return json(405, { error: { code: "METODO_NO_PERMITIDO" } }, { allow: "POST" });
+  }
 
-// Deno.serve(handler) — descomentar cuando se despliegue en Supabase Edge Functions
-// import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-// serve(handler);
+  return conCors(await handleCotizar(req));
+}

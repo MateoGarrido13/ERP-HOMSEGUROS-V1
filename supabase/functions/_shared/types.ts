@@ -36,8 +36,9 @@ export interface CotizacionCanonica {
   estimado: boolean;      // true si es stub/mock/esqueleto; false si es aseguradora real
 }
 
-// Interfaz de ACL por proveedor
+// Interfaz de ACL por proveedor (proveedorId: SUP-9, no constructor.name)
 export interface IProveedorACL {
+  readonly proveedorId: string;
   cotizar(solicitud: SolicitudCotizacion, signal: AbortSignal): Promise<CotizacionCanonica[]>;
 }
 
