@@ -1,54 +1,25 @@
-/**
- * Servicio de dominio para cotizaciones (prompt 04, ADR-011, ADR-001).
- *
- * Responsabilidades:
- * - Orquestar el flujo de cotización: recibir SolicitudCotizacion, delegar al Orquestador (fan-out).
- * - NO conoce SupabaseClient ni SQL (ADR-011: capa de Servicios no sabe de BD).
- * - Recibe un puerto de repository para persistencia (interfaz, // TODO diferido).
- * - NO conoce ACLs concretas ni proveedores (solo por medio del Orquestador).
- */
+// Servicio de dominio — esqueleto
+// Paso 04 de la cadena PLAN_ESTILO_ARQUITECTONICO
+// Delegada en Orquestador; no importa mappers ni conoce proveedores.
 
-import type { CotizacionCanonica, SolicitudCotizacion } from "../_shared/types.ts";
-
-/**
- * Puerto de repository para persistencia de cotizaciones.
- * La implementación concreta (con SupabaseClient) vive en la capa de Acceso a Datos.
- */
-export interface ICotizacionRepository {
-  registrarCotizaciones(
-    solicitud: SolicitudCotizacion,
-    cotizaciones: CotizacionCanonica[]
-  ): Promise<void>;
-}
-
-/**
- * Implementación stub del repository (persistencia diferida).
- */
-export class CotizacionRepositoryStub implements ICotizacionRepository {
-  async registrarCotizaciones(): Promise<void> {
-    // TODO ADR-011: implementar persistencia real en capa de Acceso a Datos.
-    return;
-  }
-}
+import { SolicitudCotizacion, CotizacionCanonica } from "../_shared/types.ts";
+import { Orquestador } from "./orquestador.ts";
 
 export class ServicioCotizacion {
-  private readonly repository: ICotizacionRepository;
+  supabase: unknown; // SupabaseClient — guardado para persistencia diferida
+  orquestador: Orquestador;
 
-  constructor(repository?: ICotizacionRepository) {
-    this.repository = repository ?? new CotizacionRepositoryStub();
+  constructor(supabase: unknown, orquestador: Orquestador) {
+    this.supabase = supabase;
+    this.orquestador = orquestador;
   }
 
-  async cotizar(
-    solicitud: SolicitudCotizacion,
-    cotizarEnParalelo: (
-      solicitud: SolicitudCotizacion
-    ) => Promise<CotizacionCanonica[]>
-  ): Promise<CotizacionCanonica[]> {
-    const cotizaciones = await cotizarEnParalelo(solicitud);
+  async cotizar(solicitud: SolicitudCotizacion): Promise<CotizacionCanonica[]> {
+    // Delegar en orquestador.cotizarEnParalelo
+    return this.orquestador.cotizarEnParalelo(solicitud);
+  }
 
-    // TODO ADR-011: persistir resultados una vez definido el repository concreto.
-    await this.repository.registrarCotizaciones(solicitud, cotizaciones);
-
-    return cotizaciones;
+  private async registrarCotizaciones(): Promise<void> {
+    // TODO persistencia diferida — no ejecutado en v1
   }
 }

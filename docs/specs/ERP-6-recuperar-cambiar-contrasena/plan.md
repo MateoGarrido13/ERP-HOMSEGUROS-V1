@@ -14,6 +14,10 @@ Se completa el proveedor Supabase (`provider.supabase.ts`) con recuperación y c
 
 ## 2. Antes de empezar
 
+- [x] Spec de ERP-6 en estado `Aprobada`, sin supuestos ni preguntas abiertas (SUP-1 a SUP-3 y PA-1 a PA-4 cerrados 2026-11-13).
+- [x] Rama creada: `erp-6-recuperar-cambiar-contrasena`
+- [x] **ERP-5 completado** (proveedor, sesión, DAL, layouts, componentes base).
+- [x] PA-1 conocida: proveedor Supabase Auth (ERP-5), vigencia de enlace 24h, sin límite de pedidos, sin cierre de otras sesiones.
 - [x] Spec de ERP-6 en estado `Aprobada`, sin supuestos ni preguntas abiertas (reconciliada el 2026-11-25).
 - [x] Rama creada desde `main`: `erp-6-recuperar-cambiar-contrasena`. La rama remota actual tiene un proveedor `provider.dev.ts` descartado por la spec: se rebasa/recrea desde `main` y solo se rescata `validation.ts` y su test si sirven.
 - [x] **ERP-5 completado** (proveedor Supabase, sesión, DAL, layouts, componentes base).
@@ -130,9 +134,4 @@ Se completa el proveedor Supabase (`provider.supabase.ts`) con recuperación y c
 
 | Fecha | Tarea | Nota |
 |---|---|---|
-| 2026-11-25 | T-1 | Política 8 + dígito + mayúscula + minúscula en `validation.ts` (`passwordPolicyError`, `nuevaContrasenaErrors`); `npx vitest run` → 19 tests de validación OK. Mensaje con el texto de la spec 4.2. Se había partido de la política vieja ("8 + número") y de la numeración vieja del plan: ajustado. |
-| 2026-11-25 | T-2 | `config.toml`: `otp_expiry=86400`, `minimum_password_length=8`, `password_requirements="lower_upper_letters_digits"`, redirects `/recuperar/nueva`, plantilla `supabase/templates/recovery.html` (`{{ .RedirectTo }}?token={{ .TokenHash }}`). Sin restart del stack (compartido): prueba con Mailpit pendiente hasta que el orquestador reinicie Supabase. |
-| 2026-11-25 | T-3 | `AuthProviderSupabase`: `resetPasswordForEmail`, `verifyOtp`+`updateUser`, `changePassword` (reautentica con cliente sin cookies). `npx vitest run` → 35 tests OK (16 del proveedor, con cliente simulado). `resetPassword` devuelve `{ok,usuarioId,rol}` (ampliación de la épica 4.4, para auditar). `checkResetToken` solo valida la forma: `verifyOtp` consume el enlace. Cuenta suspendida: se rechaza al guardar; el correo sí sale (no hay consulta anónima a `usuario`). |
-| 2026-11-25 | T-4 a T-8 | Acciones, `/recuperar`, `/recuperar/nueva`, `/perfil/contrasena` y aviso de éxito en `/`. `npx tsc --noEmit`, `npm run lint` (0 errores) y `npm run build` OK. Acceso "Cambiar contraseña" desde Perfil: pendiente (ERP-7 construye `perfil/page.tsx`). |
-| 2026-11-25 | T-9 | Botón deshabilitado al enviar, foco en errores, `Referrer-Policy: no-referrer` (metadata y `proxy.ts`), token solo en campo oculto, nunca logueado. Falta revisión manual de logs/teclado. |
-| 2026-11-26 | Fix CA-12 | La auditoría del restablecimiento por enlace se escribía con la sesión ya cerrada y la RLS la rechazaba. `resetPassword(token, nueva, alCambiar)` audita antes de cerrar la sesión de recuperación. Tests: 3 en `provider.supabase.test.ts` y 3 en `recuperar/actions.test.ts`; recorrido de CA-1 a CA-12 en el navegador OK | |
+| 2026-11-13 | T-2 | `provider.dev.ts` creado con `TokenResetStore` (tokens en memoria, TTL 24h, SUP-3, enlace por consola). Tests en `provider.dev.test.ts`: 6 tests pasando (vigente, invalido, usado, vencido, invalida previo, consumir devuelve email). `tsc` y `eslint` sin errores. |
