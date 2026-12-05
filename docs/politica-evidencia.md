@@ -33,15 +33,31 @@ Un PR de solo documentos es nivel 1: el mapa criterio -> prueba no aplica y «Qu
 ## Nivel 3: evidencia extra
 
 - **Mutation testing** con Stryker (`npm run mutation`). El puntaje no puede bajar del umbral `thresholds.break` de `front/stryker.config.json` (60 %). El 2026-12-04 midió entre 64,8 % y 65,9 % sobre `src/lib/auth/`; varía de una corrida a otra, por eso el umbral queda por debajo.
-- **Reporte de seguridad** con CodeQL, cuando esté configurado.
+- **Reporte de seguridad** con CodeQL (`.github/workflows/codeql.yml`). Corre en cada PR y los hallazgos quedan en la pestaña Security de GitHub.
 - Dry-run de la migración, si aplica.
 
 ## Quién verifica
 
 En nivel 1 y 2, quien abre el PR lo mergea y quien revisa después lee primero «Qué NO se verificó». El nivel 3 sigue con revisión previa de otra persona.
 
+## Pruebas E2E
+
+Las pruebas E2E se escriben con Playwright (`npm run e2e`, carpeta `front/e2e/`) y recorren el flujo en un navegador real, en escritorio y mobile. La configuración guarda trace, video y captura de cada test.
+
+**Flujos críticos.** Son los que, si se rompen, dejan a una persona sin poder trabajar o exponen datos:
+
+- Iniciar sesión.
+- Cerrar sesión.
+- Recuperar o cambiar la contraseña.
+- Todo flujo que lea o escriba datos de clientes o pólizas.
+
+**Cuándo un PR necesita E2E.** Cuando es de nivel 2 o 3 y toca un flujo crítico. El PR agrega o actualiza el test E2E de ese flujo, y el mapa criterio -> evidencia lo enlaza. Un PR que no toca un flujo crítico lleva sus tests normales y no necesita E2E.
+
+La lista de flujos críticos se amplía cuando se acuerda, con un PR de documentos.
+
 ## Qué queda por decidir
 
-- **CI.** El repo no tiene `.github/workflows/`, así que «artefacto del CI» todavía no existe. Hasta que haya CI, la evidencia reproducible es un comando que se corre a mano y su salida pegada en el PR.
-- **Playwright para E2E**, con video y trace como artefactos del CI, sujeto a los flujos críticos que se marquen.
-- **CodeQL.** El repo es público, así que se puede usar. Falta configurar el workflow.
+- **Primer test E2E.** `front/e2e/` está vacío, así que la configuración de Playwright todavía no se probó con un test real. El primero llega con la primera feature que toque un flujo crítico.
+- **CI y Playwright.** El CI (`.github/workflows/ci.yml`) no corre `npm run e2e` ni sube el reporte, el video y el trace como artefactos. Se agrega cuando exista el primer test.
+- **CI y mutation testing.** `npm run mutation` corre a mano. Falta decidir si el CI lo corre en los PR de nivel 3.
+- **Protección de rama.** Exigir el check `front` para mergear a `main` es una regla de GitHub que necesita permisos de administrador del repo. Hasta que se active, el check avisa pero no bloquea.
