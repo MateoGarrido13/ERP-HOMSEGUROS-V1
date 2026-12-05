@@ -9,7 +9,8 @@
 | **Estado** | Aprobada |
 | **Autor** | Yaco10 con IA |
 | **Revisor** | — |
-| **Fecha** | 2026-10-31 (aprobada 2026-11-15) |
+| **Fecha** | 2026-10-31 |
+| **Fecha de aprobación** | 2026-11-13 |
 
 ## 1. Contexto y objetivo
 

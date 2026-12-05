@@ -1,102 +1,64 @@
-/**
- * Contratos canónicos del hub de aseguradoras (Supabase Edge Functions / Deno).
- *
- * Arraigado en: ADR-001 (modelo canónico único), ADR-002 (ACL + Aggregator),
- * ADR-004 (Edge Functions hub), ADR-005 (layout y contrato HTTP),
- * ADR-008 (modelo extensible por ramo), ADR-009 (CB esqueleto con logs),
- * ADR-010 (sanitización PII), ADR-012 (marcador de estimado).
- *
- * Este archivo es la única fuente de verdad para los contratos entre capas
- * del hub. Ningún archivo de implementación debe redefinir estos tipos.
- */
+// Tipos canónicos y contratos entre capas — HOM SEGUROS
+// Paso 02 de la cadena PLAN_ESTILO_ARQUITECTONICO
+// Este archivo es la fuente de verdad de contratos entre capas.
 
-export type Ramo = "AU" | "HO" | "CO" | "CC";
-
-export type CoberturaDeseada = "terceros" | "terceros_completo" | "todo_riesgo";
-
-export interface Conductor {
-  dni: string;
-  fechaNacimiento: string; // ISO 8601
-}
-
-export interface Vehiculo {
-  marca: string;
-  modelo: string;
-  anio: number;
-  patente: string;
-}
-
-export interface Inmueble {
-  direccion: string;
-  tipoPropiedad: "casa" | "departamento" | "consorcio" | "comercio";
-  anioConstruccion?: number;
-}
-
-/**
- * Entrada canónica. Discriminated union por ramo (ADR-008, opción 2).
- * El handler valida condicionalmente según `ramo` (ADR-007).
- */
+// Entrada canónica (ramo: automotorr | hogar)
 export interface SolicitudCotizacion {
-  ramo: Ramo;
-  conductor: Conductor;
-  coberturaDeseada: CoberturaDeseada;
-  vehiculo?: Vehiculo;
-  inmueble?: Inmueble;
+  ramo: "automotor" | "hogar";
+  conductor: {
+    dni: string;
+    fechaNacimiento: string; // ISO 8601
+  };
+  coberturaDeseada: "terceros" | "terceros_completo" | "todo_riesgo";
+  vehiculo?: {
+    marca: string;
+    modelo: string;
+    anio: number;
+    patente: string;
+  };
+  inmueble?: {
+    direccion: string;
+    tipoPropiedad: "casa" | "departamento" | "consorcio" | "comercio";
+    anioConstruccion?: number;
+  };
 }
 
-/**
- * Salida canónica, una por proveedor. Estable para comparación (CU-18).
- * Campo `estimado` para distinguir stubs/mock de cotizaciones reales (ADR-012).
- * `error` contiene solo texto seguro para el usuario, sin PII (ADR-010).
- */
+// Salida canónica (uno o más planes por proveedor)
 export interface CotizacionCanonica {
   proveedorId: string;
-  prima: number; // en ARS
+  prima: number;          // en ARS; 0 si "No disponible" (mockeado)
   moneda: "ARS" | "USD";
-  cobertura: string;
-  vigenciaDesde: string; // ISO 8601
-  vigenciaHasta: string; // ISO 8601
+  cobertura: string;      // descripción normalizada del plan
+  vigenciaDesde: string;  // ISO 8601
+  vigenciaHasta: string;
   urlDetalle?: string;
-  error?: string;
-  estimado?: boolean;
+  error?: string;         // presente si el proveedor falló o es "No disponible"
+  estimado: boolean;      // true si es stub/mock/esqueleto; false si es aseguradora real
 }
 
-/**
- * Interfaz de la Capa Anticorrupción por proveedor.
- * El Orquestador solo conoce esta interfaz; no sabe de proveedores concretos.
- */
+// Interfaz de ACL por proveedor
 export interface IProveedorACL {
-  cotizar(
-    solicitud: SolicitudCotizacion,
-    signal: AbortSignal
-  ): Promise<CotizacionCanonica>;
+  cotizar(solicitud: SolicitudCotizacion, signal: AbortSignal): Promise<CotizacionCanonica[]>;
 }
 
-/**
- * Interfaz del Circuit Breaker por proveedor.
- * ADR-003: implementación diferida. v1 es esqueleto sin trip.
- * ADR-009: recordSuccess/recordFailure emiten logs estructurados.
- */
+// Interfaz de Circuit Breaker
 export interface ICircuitBreaker {
-  proveedorId: string;
   isOpen(): boolean;
   recordSuccess(): void;
   recordFailure(): void;
 }
 
+// Opciones de Circuit Breaker
 export interface CircuitBreakerOpciones {
   umbralFallas: number;
   ventanaMs: number;
   tiempoRecuperacionMs: number;
 }
 
-/**
- * Error tipado para el hub. `code` nunca expone rutas internas ni stack.
- */
+// Error tipado de la aplicación
 export class AppError extends Error {
   readonly code: string;
-
-  constructor(code: string, message: string) {
+  constructor(message: string, code: string) {
     super(message);
     this.name = "AppError";
     this.code = code;
