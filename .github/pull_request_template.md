@@ -10,11 +10,18 @@
 
 ## Nivel de riesgo
 
-<!-- Política: docs/politica-evidencia.md. Si dudás, el más alto. -->
+<!-- Mapa de paths: docs/RISK.md. El nivel es el más alto de los archivos que toca. Si dudás, el más alto. Evidencia por nivel: docs/politica-evidencia.md. -->
 
 - [ ] 1
 - [ ] 2
-- [ ] 3
+- [ ] 3 (ítem crítico: 1 datos · 2 seguridad · 3 contratos · 4 concurrencia · 5 entrega/entorno · 6 sin red de seguridad; etiqueta `revisión-previa`)
+
+Por qué este nivel:
+
+<!-- Solo en nivel 3 con ítem 1 o 2. Marcá una: -->
+
+- [ ] Aprobación de otra persona antes de mergear
+- [ ] Acuerdo técnico sin revisión de la otra persona (quién lo dio y por qué):
 
 ## Mapa criterio -> evidencia
 
@@ -53,10 +60,5 @@
 ## Tamaño
 
 ~<n> líneas de diff (máximo ~400, sin lockfiles ni generados). Si pasa, por qué:
-
-## ¿Es crítico?
-
-- [ ] No
-- [ ] Sí, ítem: <!-- 1 datos · 2 seguridad · 3 contratos · 4 concurrencia · 5 entrega/entorno · 6 sin red de seguridad --> (etiqueta `revisión-previa` y aprobación de otro integrante antes de mergear)
 
 ## Para tener en cuenta

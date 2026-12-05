@@ -5,7 +5,7 @@
 | **Estado** | Provisoria: vigente hasta hablarla con el resto del equipo |
 | **Acordada** | 2026-12-04 (Yaco10) |
 | **Autor** | Yaco10 con IA |
-| **Complementa** | [`politica-de-merges.md`](politica-de-merges.md) (cuándo se mergea) y [`politica-jira.md`](politica-jira.md) (cómo se registra el trabajo) |
+| **Complementa** | [`RISK.md`](RISK.md) (qué paths son de cada nivel), [`politica-de-merges.md`](politica-de-merges.md) (cuándo se mergea) y [`politica-jira.md`](politica-jira.md) (cómo se registra el trabajo) |
 
 ## Por qué existe
 
@@ -24,11 +24,11 @@ Hoy un PR dice «prueba manual en el navegador» y no deja nada que otra persona
 
 ## Niveles de riesgo
 
-- **Nivel 3:** cualquier ítem crítico de la [política de merges](politica-de-merges.md) (1 a 6), más pagos y datos de usuarios. Es lo mismo que «¿Es crítico? Sí» y lleva la etiqueta `revisión-previa`.
+- **Nivel 3:** cualquier ítem crítico de la [política de merges](politica-de-merges.md) (1 a 6), más pagos y datos de usuarios. Es lo mismo que «crítico» y lleva la etiqueta `revisión-previa`.
 - **Nivel 2:** cambio de comportamiento sin ítem crítico, con un test que lo cubre.
 - **Nivel 1:** documentos, textos y estilo, sin cambio de comportamiento.
 
-Un PR de solo documentos es nivel 1: el mapa criterio -> prueba no aplica y «Qué NO se verificó» se completa igual.
+El nivel de un PR es el más alto de los paths que toca, según el mapa de [`RISK.md`](RISK.md). Un PR de solo documentos es nivel 1, salvo los que fijan reglas del equipo o del agente (ahí rige `RISK.md`): el mapa criterio -> prueba no aplica y «Qué NO se verificó» se completa igual.
 
 ## Nivel 3: evidencia extra
 
@@ -38,7 +38,7 @@ Un PR de solo documentos es nivel 1: el mapa criterio -> prueba no aplica y «Qu
 
 ## Quién verifica
 
-En nivel 1 y 2, quien abre el PR lo mergea y quien revisa después lee primero «Qué NO se verificó». El nivel 3 sigue con revisión previa de otra persona.
+El merge lo decide siempre una persona; el agente deja el PR abierto y no mergea. En nivel 1 y 2 no se espera aprobación previa, y quien revisa después lee primero «Qué NO se verificó». En nivel 3, la aprobación previa de otra persona es obligatoria en los ítems 1 y 2 de la política de merges, con excepción por acuerdo técnico anotado en el PR (ver [`RISK.md`](RISK.md)).
 
 ## Pruebas E2E
 
