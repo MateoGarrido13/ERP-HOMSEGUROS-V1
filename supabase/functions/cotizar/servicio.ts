@@ -1,35 +1,19 @@
-// Servicios de dominio por ramo. Delegación al Orquestador; no importan mappers.
-// ADR-011: el servicio no recibe el cliente de base. Persistencia diferida vía puerto.
+// Servicio de dominio — paso 04
+// Una sola clase; el ramo viaja en SolicitudCotizacion. No importa mappers.
+// supabase se guarda para persistencia diferida; cotizar no lo usa (ADR-011).
 
 import { SolicitudCotizacion, CotizacionCanonica } from "../_shared/types.ts";
 import { Orquestador } from "./orquestador.ts";
 
-export interface ICotizacionRepository {
-  registrarCotizaciones(
-    solicitud: SolicitudCotizacion,
-    cotizaciones: CotizacionCanonica[]
-  ): Promise<void>;
-}
+export type SupabaseClient = unknown;
 
-export class CotizacionRepositoryStub implements ICotizacionRepository {
-  async registrarCotizaciones(
-    _solicitud: SolicitudCotizacion,
-    _cotizaciones: CotizacionCanonica[]
-  ): Promise<void> {
-    // TODO persistencia diferida — no ejecutado en v1
-  }
-}
-
-export class ServicioAutomotor {
+export class ServicioCotizacion {
+  supabase: SupabaseClient;
   orquestador: Orquestador;
-  repository: ICotizacionRepository;
 
-  constructor(
-    orquestador: Orquestador,
-    repository: ICotizacionRepository = new CotizacionRepositoryStub()
-  ) {
+  constructor(supabase: SupabaseClient, orquestador: Orquestador) {
+    this.supabase = supabase;
     this.orquestador = orquestador;
-    this.repository = repository;
   }
 
   async cotizar(solicitud: SolicitudCotizacion): Promise<CotizacionCanonica[]> {
@@ -40,30 +24,6 @@ export class ServicioAutomotor {
     _solicitud: SolicitudCotizacion,
     _cotizaciones: CotizacionCanonica[]
   ): Promise<void> {
-    // TODO persistencia diferida — no ejecutado en v1
-  }
-}
-
-export class ServicioHogar {
-  orquestador: Orquestador;
-  repository: ICotizacionRepository;
-
-  constructor(
-    orquestador: Orquestador,
-    repository: ICotizacionRepository = new CotizacionRepositoryStub()
-  ) {
-    this.orquestador = orquestador;
-    this.repository = repository;
-  }
-
-  async cotizar(solicitud: SolicitudCotizacion): Promise<CotizacionCanonica[]> {
-    return this.orquestador.cotizarEnParalelo(solicitud);
-  }
-
-  private async registrarCotizaciones(
-    _solicitud: SolicitudCotizacion,
-    _cotizaciones: CotizacionCanonica[]
-  ): Promise<void> {
-    // TODO persistencia diferida — no ejecutado en v1
+    // TODO persistencia diferida
   }
 }

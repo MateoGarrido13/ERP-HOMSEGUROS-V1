@@ -1,4 +1,4 @@
-// Handler HTTP: validación DTO (ADR-007) + dispatch por ramo + composición por request.
+// Handler HTTP: validación DTO (ADR-007) + un ServicioCotizacion por request.
 // Envelope ADR-005. El flujo de cotización no usa Not Implemented.
 
 import {
@@ -8,7 +8,7 @@ import {
 import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import { HttpClient } from "../_shared/httpClient.ts";
 import { Orquestador } from "./orquestador.ts";
-import { ServicioAutomotor, ServicioHogar } from "./servicio.ts";
+import { ServicioCotizacion } from "./servicio.ts";
 import { ProvMercantilAndinaACL } from "./acl/mappers/prov_mercantil_andina.ts";
 
 const RAMOS = new Set(["automotor", "hogar"]);
@@ -20,8 +20,7 @@ export interface CotizarPuerto {
 }
 
 export interface HandleCotizarDeps {
-  automotor?: CotizarPuerto;
-  hogar?: CotizarPuerto;
+  servicio?: CotizarPuerto;
 }
 
 function json(status: number, payload: unknown, extraHeaders?: Record<string, string>): Response {
@@ -89,14 +88,10 @@ export function aclsAutomotorPorDefecto(http: HttpClient): ProvMercantilAndinaAC
   return [new ProvMercantilAndinaACL(http)];
 }
 
-function servicioAutomotorPorDefecto(): CotizarPuerto {
+function servicioPorDefecto(): CotizarPuerto {
   const baseUrl = Deno.env.get("MERCANTIL_API_BASE") ?? "https://apidev.mercantilandina.com.ar";
   const http = new HttpClient(baseUrl, getOrCreateCB("prov_mercantil_andina"));
-  return new ServicioAutomotor(new Orquestador(aclsAutomotorPorDefecto(http)));
-}
-
-function servicioHogarPorDefecto(): CotizarPuerto {
-  return new ServicioHogar(new Orquestador([]));
+  return new ServicioCotizacion(null, new Orquestador(aclsAutomotorPorDefecto(http)));
 }
 
 export async function handleCotizar(
@@ -118,10 +113,7 @@ export async function handleCotizar(
     return errorDe(400, "SOLICITUD_INVALIDA");
   }
 
-  const servicio = body.ramo === "automotor"
-    ? (deps.automotor ?? servicioAutomotorPorDefecto())
-    : (deps.hogar ?? servicioHogarPorDefecto());
-
+  const servicio = deps.servicio ?? servicioPorDefecto();
   const cotizaciones = await servicio.cotizar(body);
   return json(200, cotizaciones);
 }

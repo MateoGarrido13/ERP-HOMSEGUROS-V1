@@ -40,7 +40,7 @@ Deno.test("JSON inválido responde 400 BODY_INVALIDO", async () => {
 Deno.test("forma inválida responde 400 SOLICITUD_INVALIDA sin invocar servicio (CA-18)", async () => {
   let llamado = false;
   const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
-  const res = await handleCotizar(post({ ramo: "vida" }), { automotor: spy, hogar: spy });
+  const res = await handleCotizar(post({ ramo: "vida" }), { servicio: spy });
   assertEquals(res.status, 400);
   assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
   assertEquals(llamado, false);
@@ -57,7 +57,7 @@ Deno.test("automotor válido con puerto inyectado responde 200 y no 501", async 
     estimado: false,
   };
   const res = await handleCotizar(post(solicitudAuto), {
-    automotor: { cotizar: () => Promise.resolve([plan]) },
+    servicio: { cotizar: () => Promise.resolve([plan]) },
   });
   assertEquals(res.status, 200);
   assertEquals(await res.json(), [plan]);
@@ -71,7 +71,7 @@ Deno.test("hogar válido con lista vacía inyectada responde 200 []", async () =
     inmueble: { direccion: "Calle 1", tipoPropiedad: "casa" },
   };
   const res = await handleCotizar(post(solicitudHogar), {
-    hogar: { cotizar: () => Promise.resolve([]) },
+    servicio: { cotizar: () => Promise.resolve([]) },
   });
   assertEquals(res.status, 200);
   assertEquals(await res.json(), []);
@@ -83,11 +83,19 @@ Deno.test("lista de ACLs automotor por defecto es solo Mercantil (CA-15)", () =>
   assertEquals(lista[0].proveedorId, "prov_mercantil_andina");
 });
 
-Deno.test("handler y servicio no mencionan SupabaseClient (CA-19)", async () => {
-  const handlerSrc = await Deno.readTextFile(new URL("./handler.ts", import.meta.url));
+Deno.test("un solo ServicioCotizacion; cotizar no usa supabase (paso 04)", async () => {
   const servicioSrc = await Deno.readTextFile(new URL("./servicio.ts", import.meta.url));
-  assertEquals(handlerSrc.includes("SupabaseClient"), false);
-  assertEquals(servicioSrc.includes("SupabaseClient"), false);
+  const handlerSrc = await Deno.readTextFile(new URL("./handler.ts", import.meta.url));
+  assertEquals(servicioSrc.includes("class ServicioCotizacion"), true);
+  assertEquals(servicioSrc.includes("ServicioAutomotor"), false);
+  assertEquals(servicioSrc.includes("ServicioHogar"), false);
+  assertEquals(handlerSrc.includes("ServicioAutomotor"), false);
+  assertEquals(handlerSrc.includes("ServicioHogar"), false);
+  const cotizar = servicioSrc.slice(
+    servicioSrc.indexOf("async cotizar"),
+    servicioSrc.indexOf("private async registrarCotizaciones"),
+  );
+  assertEquals(cotizar.includes("this.supabase"), false);
 });
 
 Deno.test("handler no contiene 501 ni NOT_IMPLEMENTED (CA-14)", async () => {
