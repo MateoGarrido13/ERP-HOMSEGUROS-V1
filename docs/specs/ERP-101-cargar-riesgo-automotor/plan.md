@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Spec** | [`spec.md`](spec.md) (versión revisada: 2026-12-04; pendiente de aprobación) |
+| **Spec** | [`spec.md`](spec.md) (aprobada el 2026-12-06) |
 | **US** | ERP-101 |
-| **Estado** | Borrador |
+| **Estado** | Aprobado (2026-12-06) |
 | **Autor** | Yaco con IA |
-| **Revisor** | Pendiente |
+| **Revisor** | Yaco |
 
 ## TL;DR
 
@@ -25,7 +25,7 @@ Primero la lógica pura, porque es lo que más se prueba y lo que los componente
 
 ## 2. Antes de empezar
 
-- [ ] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas (hoy sin pendientes, falta tu aprobación).
+- [x] Spec en estado `Aprobada`, sin supuestos ni preguntas abiertas (aprobada por Yaco el 2026-12-06, PR #40).
 - [x] ERP-101 en curso en Jira (2026-12-03).
 - [x] ERP-89 mergeado en `main` (PR #37). Su código es la base: `estado.ts`, `ClientesRepo`, `proximo-paso`.
 - [x] Consistencia con Figma: los 28 frames existen y los aprobaste (2026-12-04). Ver 3.1.
@@ -172,3 +172,5 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | Fecha | Tarea | Nota |
 |---|---|---|
 | 2026-12-04 | Plan | Versión inicial, escrita sobre la spec sin pendientes |
+| 2026-12-06 | Aprobación | Spec y plan aprobados por Yaco al mergear el PR #40 |
+| 2026-12-06 | T-2 | Desvío. El plan decía que los tests de ERP-89 pasarían sin cambios. No fue así: con `vehiculo` obligatorio en `EstadoCotizacion`, 4 aserciones de `estado.test.ts` y 8 fixtures de 4 archivos de test dejaron de compilar o de pasar. Se les agregó `vehiculo: null`, sin cambiar lo que verifican. Archivos extra tocados: `cliente-preseleccionado.test.tsx`, `datos-asegurado.test.tsx`, `proximo-paso.test.tsx` |
