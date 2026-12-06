@@ -6,9 +6,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
-import type { VehiculoDecodificado } from "../../lib/cotizar/decodificador";
 import type { ClienteCotizacion } from "../../lib/cotizar/estado";
-import { CargarVehiculo, ERROR_PATENTE, VistaCargarVehiculo, type EtapaVehiculo } from "./cargar-vehiculo";
+import { CargarVehiculo, ERROR_PATENTE, VistaCargarVehiculo } from "./cargar-vehiculo";
 import { CotizacionProvider } from "./cotizacion-provider";
 
 const CLIENTE: ClienteCotizacion = { id: "c1", nombre: "Andrés Molina", tipoDocumento: "DNI", numeroDocumento: "30123456" };
@@ -18,7 +17,6 @@ const vista = (cambios: Partial<Parameters<typeof VistaCargarVehiculo>[0]> = {})
   renderToStaticMarkup(
     <VistaCargarVehiculo
       ramo="Automotor"
-      etapa={{ tipo: "patente" }}
       patente=""
       decodificando={false}
       onCambiarPatente={nada}
@@ -59,26 +57,6 @@ describe("VistaCargarVehiculo, etapa de patente (CA-2)", () => {
 
   it("sin decodificar, «Continuar» está habilitado", () => {
     expect(vista()).not.toMatch(/<button[^>]*disabled=""[^>]*>Continuar<\/button>/);
-  });
-});
-
-describe("VistaCargarVehiculo, paso a la etapa 2 (CA-3, CA-4)", () => {
-  const etapa = (decodificado: VehiculoDecodificado | null): EtapaVehiculo => ({
-    tipo: "formulario",
-    patente: "AA111AA",
-    decodificado,
-  });
-
-  it("con datos decodificados los muestra", () => {
-    const h = vista({ etapa: etapa({ marca: "Chevrolet", modelo: "Onix 1.2 LT", anio: 2021 }) });
-    expect(h).toContain("AA111AA");
-    expect(h).toContain("Chevrolet Onix 1.2 LT 2021");
-  });
-
-  it("sin decodificar no muestra error de falla, solo avisa que no pudo", () => {
-    const h = vista({ etapa: etapa(null) });
-    expect(h).toContain("No pudimos decodificar el vehículo.");
-    expect(h).not.toContain('role="alert"');
   });
 });
 

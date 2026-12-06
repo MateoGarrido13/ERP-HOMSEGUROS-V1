@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { esPatenteValida, normalizarPatente, validarVehiculo, type DatosFormularioVehiculo } from "./vehiculo";
+import {
+  esPatenteValida,
+  normalizarPatente,
+  resolverFormularioVehiculo,
+  validarVehiculo,
+  type DatosFormularioVehiculo,
+  type ValoresFormularioVehiculo,
+} from "./vehiculo";
 
 const ANIO_ACTUAL = 2026;
 
@@ -86,5 +93,55 @@ describe("validarVehiculo (CA-8)", () => {
       ANIO_ACTUAL,
     );
     expect(Object.keys(errores).sort()).toEqual(["anio", "codigoPostal", "marca", "modelo", "patente", "sumaAsegurada"]);
+  });
+});
+
+describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
+  const VALORES: ValoresFormularioVehiculo = {
+    marca: "  Chevrolet ",
+    modelo: "Onix 1.2 LT",
+    anio: " 2021",
+    codigoPostal: "1425",
+    sumaAsegurada: "1500000",
+    uso: "particular",
+    gnc: false,
+    ceroKm: false,
+  };
+
+  it("con todo válido arma el vehículo con la patente normalizada y los números ya convertidos", () => {
+    expect(resolverFormularioVehiculo("aa111aa", VALORES, ANIO_ACTUAL)).toEqual({
+      tipo: "valido",
+      vehiculo: {
+        patente: "AA111AA",
+        marca: "Chevrolet",
+        modelo: "Onix 1.2 LT",
+        anio: 2021,
+        codigoPostal: "1425",
+        uso: "particular",
+        gnc: false,
+        ceroKm: false,
+        sumaAsegurada: 1500000,
+      },
+    });
+  });
+
+  it("conserva uso comercial, GNC y 0 km", () => {
+    const r = resolverFormularioVehiculo("AAA111", { ...VALORES, uso: "comercial", gnc: true, ceroKm: true }, ANIO_ACTUAL);
+    expect(r.tipo === "valido" && r.vehiculo).toMatchObject({ uso: "comercial", gnc: true, ceroKm: true });
+  });
+
+  it("con varios campos inválidos devuelve todos los errores a la vez y no arma el vehículo", () => {
+    const r = resolverFormularioVehiculo(
+      "AAA111",
+      { ...VALORES, marca: "", modelo: "", anio: "1975", codigoPostal: "123", sumaAsegurada: "50000" },
+      ANIO_ACTUAL,
+    );
+    expect(r.tipo).toBe("invalido");
+    expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "codigoPostal", "marca", "modelo", "sumaAsegurada"]);
+  });
+
+  it("con el decodificador sin datos, marca, modelo y año vacíos se marcan sin otro error", () => {
+    const r = resolverFormularioVehiculo("AAA111", { ...VALORES, marca: "", modelo: "", anio: "" }, ANIO_ACTUAL);
+    expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "marca", "modelo"]);
   });
 });

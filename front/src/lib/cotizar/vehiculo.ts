@@ -75,3 +75,40 @@ export function validarVehiculo(datos: DatosFormularioVehiculo, anioActual: numb
 
   return errores;
 }
+
+// Lo que el formulario del vehículo guarda además de la patente.
+export interface ValoresFormularioVehiculo extends Omit<DatosFormularioVehiculo, "patente"> {
+  uso: UsoVehiculo;
+  gnc: boolean;
+  ceroKm: boolean;
+}
+
+export type ResultadoFormularioVehiculo =
+  | { tipo: "invalido"; errores: ErroresVehiculo }
+  | { tipo: "valido"; vehiculo: VehiculoCotizacion };
+
+// Lo que pasa al tocar «Calcular cotización» (CU-17 paso 6): valida todos los
+// campos a la vez y, con todo válido, arma el vehículo que se guarda en la
+// cotización. No consulta a ninguna compañía (RN-7).
+export function resolverFormularioVehiculo(
+  patente: string,
+  valores: ValoresFormularioVehiculo,
+  anioActual: number,
+): ResultadoFormularioVehiculo {
+  const errores = validarVehiculo({ ...valores, patente }, anioActual);
+  if (Object.keys(errores).length > 0) return { tipo: "invalido", errores };
+  return {
+    tipo: "valido",
+    vehiculo: {
+      patente: normalizarPatente(patente),
+      marca: valores.marca.trim(),
+      modelo: valores.modelo.trim(),
+      anio: Number(valores.anio.trim()),
+      codigoPostal: valores.codigoPostal.trim(),
+      uso: valores.uso,
+      gnc: valores.gnc,
+      ceroKm: valores.ceroKm,
+      sumaAsegurada: Number(valores.sumaAsegurada.trim()),
+    },
+  };
+}
