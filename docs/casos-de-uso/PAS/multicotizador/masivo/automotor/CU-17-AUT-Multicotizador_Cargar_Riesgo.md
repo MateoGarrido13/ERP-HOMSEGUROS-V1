@@ -51,7 +51,7 @@
 
 `4a. El PAS vuelve atrás`
 4a.1. El PAS selecciona "Volver" antes de tocar "Calcular cotización"
-4a.2. El sistema abre la pantalla 1 de este flujo, dentro de `/cotizar`: muestra todos los ramos para cotizar (REF CU-09-Multicotizador_Elegir_Ramo)
+4a.2. El sistema abre «Datos del asegurado», la pantalla anterior de este flujo, con el cliente asociado conservado (REF CU-10-Multicotizador_Seleccionar_o_Crear_Cliente)
 4a.3. No se recuperan los campos que el PAS había cargado en el formulario del bien. Retrocedió sin tocar "Calcular cotización"
 4a.4. **FIN**
 
@@ -75,7 +75,7 @@ R.4. **IR A (4)**
 *Postcondiciones*
 1. La cotización queda con los datos del vehículo cargados: patente, marca, modelo/línea, año, código postal, uso, GNC, si es 0&nbsp;km y suma asegurada
 2. El sistema pasa a comparar las cotizaciones de las compañías con esos datos (REF CU-18-AUT)
-3. Si el PAS volvió atrás sin tocar "Calcular cotización", queda en la pantalla 1 de `/cotizar` (todos los ramos) y no se recuperan los campos del formulario del bien (REF 4a, CU-09)
+3. Si el PAS volvió atrás sin tocar "Calcular cotización", queda en «Datos del asegurado» con el cliente conservado y no se recuperan los campos del formulario del bien (REF 4a, CU-10)
 4. Las compañías se consultan en este caso, en paralelo, recién después de que el PAS selecciona "Calcular cotización" y todos los campos obligatorios pasan la validación. Antes de ese botón no se consulta a ninguna compañía
 5. El cliente de la cotización no se modifica por cargar el riesgo (REF CU-10)
 
@@ -92,7 +92,7 @@ RN_9: Si la cotización viene de una recotización (REF CU-11), los datos del ve
 RN_10: Cargar el riesgo no se audita, porque todavía no hay ninguna cotización de precio ni propuesta; la auditoría empieza a partir de generar la propuesta (REF CU-13 RN_4, CU 51).
 RN_11: Algunos proveedores solo dejan recotizar un automotor con póliza vigente (activa) si quien intenta recotizar es el PAS que emitió esa póliza. Si quien intenta recotizar no es ese PAS, esos proveedores no devuelven cotización (REF 6.b, CU-11).
 RN_12: Si ningún proveedor devuelve cotización, el PAS permanece en el mismo formulario de carga de datos del bien, con los campos ya autocompletados, y ve el mensaje «El vehículo posee pólizas vigentes» (REF 6.a.a). No vuelve a la página de inicio.
-RN_13: "Volver" antes de tocar "Calcular cotización" abre la pantalla 1 de `/cotizar`, con todos los ramos (REF CU-09). No se recuperan los campos del formulario del bien (REF 4a). Si el PAS vuelve después de que las compañías ya cotizaron, el formulario muestra los campos que cargó y esos datos persisten en la caché de ese cliente (REF CU-18 RN_12, 4b).
+RN_13: "Volver" antes de tocar "Calcular cotización" abre «Datos del asegurado» con el cliente conservado (REF CU-10). No se recuperan los campos del formulario del bien (REF 4a). Si el PAS vuelve después de que las compañías ya cotizaron, el formulario muestra los campos que cargó y esos datos persisten en la caché de ese cliente (REF CU-18 RN_12, 4b).
 RN_14: Si hay una póliza vigente registrada en el sistema que está referida al vehículo (por su patente) y su PAS a cargo es otro productor, el sistema no deja cotizar y no lanza la consulta a las compañías (*ALT 2b). Cuentan solo las pólizas registradas en el sistema; no se intenta ver las que existan en las compañías (para esas, REF 6.a y RN_11). Si la póliza vigente es del propio PAS, puede recotizar (REF 6.b, RN_11, CU-11). El chequeo responde solo si hay o no una póliza vigente de otro productor, sin devolver datos de la póliza ni del otro productor, y con el mismo mensaje y el mismo tiempo ante cualquier patente. Como un PAS podría probar patentes para saber cuáles están aseguradas por otros, el riesgo está asumido (decisión de Yaco, confirmada con Mateo, 2026-12-01). Para Hogar, Consorcio y Comercio se define qué identifica al mismo bien cuando esos ramos se habiliten (seguimiento: ERP-306).
 
 *Riesgo registrado*

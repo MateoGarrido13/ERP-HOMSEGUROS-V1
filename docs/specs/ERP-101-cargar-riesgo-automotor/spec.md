@@ -1,0 +1,234 @@
+# Spec: Cargar el riesgo de Automotor (ERP-101)
+
+| | |
+|---|---|
+| **US** | ERP-101 · https://garridomateosys.atlassian.net/browse/ERP-101 |
+| **Épica** | Multicotizador (ERP-238, feature `F-multicotizador-auto`, ver `docs/specs/INDEX.md`) |
+| **CU origen** | CU-17 `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-17-AUT-Multicotizador_Cargar_Riesgo.md` |
+| **Tipo** | Pantalla/UI |
+| **Estado** | Borrador |
+| **Autor** | Yaco con IA |
+| **Revisor** | Pendiente |
+| **Fecha** | 2026-12-03 |
+| **Figma** | Archivo `dqM3vmFc3i8F3FyKIqiXvD`. Wireframes en la página «Wireframes · PAS» (`17:2`) y alta fidelidad en «Alta fidelidad» (`1:5`). IDs en 4.2. |
+
+## TL;DR
+
+- Esta US agrega la pantalla donde el PAS carga el vehículo, entre «Datos del asegurado» (ERP-89) y la comparación (ERP-104).
+- Sigue el criterio de aceptación de Jira, no el paso 7 del CU: «Calcular cotización» valida, guarda los datos en la cotización en curso y pasa a una pantalla provisoria. No se consulta a ninguna compañía (ERP-104 lo hace).
+- La decodificación de patente es una interfaz con implementación de ejemplo (un vehículo fijo). Se cambia por el servicio real sin tocar las pantallas (SUP-1).
+- Cambiar la patente después de decodificar conserva lo que el PAS ya corrigió (SUP-2). «Uso» es un solo campo (SUP-6).
+- El bloqueo por póliza vigente de otro PAS (CU-17 `2b`, RN_14) no entra acá: lo implementa ERP-306, que toca datos y seguridad (PA-3, resuelta).
+- «Volver» abre «Datos del asegurado» con el cliente conservado. El CU-17 se corrigió en el mismo cambio (PA-2, resuelta).
+- Los 28 frames de Figma están dibujados y Yaco los aprobó el 2026-12-04, con un cambio: un solo «Volver», el botón de abajo (PA-1, resuelta).
+
+## 1. Contexto y objetivo
+
+Hoy el flujo de cotizar termina en una pantalla provisoria «Cliente elegido» (ERP-87/89). Falta el paso del CU-17: cargar los datos del vehículo para poder comparar cotizaciones. La spec referencia el CU y no lo repite.
+
+**Objetivo:** que el PAS, con un cliente ya asociado a una cotización de Automotor, cargue y valide los datos del vehículo, y que queden en la cotización en curso sin consultar a ninguna compañía.
+
+## 2. Alcance
+
+**Dentro:**
+- Pantalla «Cargá el vehículo» en dos etapas dentro de una misma ruta: patente, y luego el formulario del vehículo.
+- Validación de patente argentina (vieja o Mercosur), año, código postal y suma asegurada.
+- Decodificación de la patente detrás de una interfaz, con implementación de ejemplo.
+- Guardar los datos del vehículo en el estado de la cotización en curso (solo sesión, como en ERP-89).
+- «Volver» descarta los datos del vehículo y conserva el cliente.
+- Cambiar el destino de «Cotizar ahora», «Confirmar cliente» y «Usar este cliente» de ERP-89: pasan a la pantalla del vehículo.
+- Reemplazar el contenido de la pantalla provisoria «próximo paso»: resume el cliente y el vehículo, y avisa que la comparación viene después.
+
+**Fuera de alcance:**
+- Consultar a las compañías y comparar (CU-18, ERP-104). El botón «Calcular cotización» no dispara ninguna consulta.
+- Bloqueo por póliza vigente de otro PAS (CU-17 `2b`, RN_14, y `6.a`/`6.b`): ERP-306 (PA-3).
+- Precarga desde una póliza vigente (CU-11, ERP-91): esta spec solo deja el formulario capaz de recibir datos iniciales.
+- Hogar, Consorcio y Comercio (CU-17b, ERP-102).
+- Guardar y retomar (CU-12, ERP-93) y el volver desde la comparación (CU-17 `4b`): se pospone hasta que exista ERP-104.
+- Auditoría: cargar el riesgo no se audita (CU-17 RN_10).
+- Servicio real de decodificación (padrón de vehículos) y cualquier migración de base.
+
+## 3. Componentes afectados
+
+| Qué | Dónde | Cambio |
+|---|---|---|
+| Pantalla | `front/src/app/(app)/cotizar/vehiculo/page.tsx` | nueva; verifica la sesión como `proximo-paso/page.tsx` |
+| Componente | `front/src/components/cotizar/cargar-vehiculo.tsx` | nuevo: etapa de patente y formulario |
+| Estado | `front/src/lib/cotizar/estado.ts` | modificado: `vehiculo` en el estado y acciones `cargarVehiculo` y `quitarVehiculo` |
+| Validaciones | `front/src/lib/cotizar/vehiculo.ts` | nuevo: tipos, normalización de patente y reglas de campo |
+| Decodificación | `front/src/lib/cotizar/decodificador.ts`, `decodificador.ejemplo.ts`, `index.ts` | nuevos e `index.ts` modificado: interfaz `DecodificadorPatente`, implementación de ejemplo, punto único de entrada (mismo patrón que `ClientesRepo`) |
+| Navegación de ERP-89 | `cliente-preseleccionado.tsx`, `formulario-cliente.tsx`, `lista-clientes.tsx` | modificados: el destino pasa de `/cotizar/proximo-paso` a `/cotizar/vehiculo` |
+| Pantalla provisoria | `front/src/components/cotizar/proximo-paso.tsx` | modificado: resumen de cliente y vehículo |
+
+No hay cambios de base de datos ni de Supabase. El acceso a la decodificación pasa solo por la interfaz de `front/src/lib/cotizar/` (regla de `CLAUDE.md`).
+
+## 4. Diseño
+
+El estado de la cotización en curso suma el vehículo. Cada ramo tiene un solo riesgo, y el riesgo depende del cliente: cambiar de cliente o de ramo lo borra.
+
+```ts
+interface VehiculoCotizacion {
+  patente: string;            // normalizada: mayúsculas, sin espacios
+  marca: string;
+  modelo: string;             // "modelo/línea" del CU
+  anio: number;
+  codigoPostal: string;
+  uso: "particular" | "comercial";
+  gnc: boolean;
+  ceroKm: boolean;
+  sumaAsegurada: number;      // en pesos
+}
+```
+
+La validación ocurre una sola vez, en el formulario, que es donde entra el dato. `cargarVehiculo` recibe un vehículo ya validado y el reducer no lo vuelve a validar. El resultado del decodificador se acepta solo si trae marca, modelo y año completos; si no, cuenta como `null`.
+
+Transiciones del estado:
+- `cargarVehiculo`: guarda el vehículo. Conserva ramo y cliente.
+- `quitarVehiculo`: lo borra. Conserva ramo y cliente.
+- `elegirCliente`, `quitarCliente` y `elegirRamo`: dejan `vehiculo` en `null`.
+
+Decodificación:
+
+```ts
+interface VehiculoDecodificado { marca: string; modelo: string; anio: number }
+interface DecodificadorPatente {
+  decodificar(patente: string): Promise<VehiculoDecodificado | null>;
+}
+```
+
+`null` significa que no se pudo decodificar. La implementación de ejemplo devuelve un vehículo fijo para cualquier patente válida (como el prototipo, `decodedRisk`). El servicio real se enchufa cambiando solo `index.ts`.
+
+### 4.1 Flujo
+
+1. Desde ERP-89 el PAS llega a `/cotizar/vehiculo` con ramo y cliente. Sin cliente, la pantalla vuelve a «Datos del asegurado» (igual que `proximo-paso`).
+2. Etapa 1. Título «Cargá el vehículo». El PAS ingresa la patente y toca «Continuar». Si el formato no es válido, se marca el campo, se conserva lo escrito y no avanza (CU-17 `2a`).
+3. El sistema decodifica. Si devuelve datos, completa marca, modelo/línea y año; si devuelve `null` o falla, los deja vacíos y el flujo sigue igual (CU-17 `3a`). Una falla del decodificador no muestra error.
+4. Etapa 2. El PAS revisa y corrige marca, modelo/línea y año, y completa código postal, uso, GNC, 0 km y suma asegurada.
+5. «Calcular cotización» valida todos los campos. Si alguno es inválido, los marca todos, conserva lo escrito y no avanza (CU-17 `6a`).
+6. Con todo válido, `cargarVehiculo` guarda los datos y navega a `/cotizar/proximo-paso`. No se llama a ninguna compañía.
+7. «Volver» (en cualquiera de las etapas) ejecuta `quitarVehiculo`, descarta lo escrito y navega a `/cotizar/asegurado` («Datos del asegurado»), con el cliente conservado (PA-2).
+
+Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Cambiar patente», que vuelve a la etapa 1. Al confirmar otra patente se decodifica de nuevo. Marca, modelo/línea y año se reemplazan solo si están vacíos o todavía iguales al valor decodificado anterior; los que el PAS corrigió se conservan. Código postal, uso, GNC, 0 km y suma asegurada se conservan siempre.
+
+### 4.2 Pantallas y estados
+
+| Pantalla / componente | Estados | Mobile | Escritorio |
+|---|---|---|---|
+| Etapa 1, patente | inicial; patente inválida; decodificando (botón deshabilitado) | columna única | contenido de ancho fijo, como las pantallas de ERP-89 |
+| Etapa 2, formulario | inicial con datos decodificados; inicial con campos vacíos (no decodificó); con errores de campo | columna única | contenido de ancho fijo |
+| Próximo paso (provisoria) | cliente y vehículo cargados | columna única | contenido de ancho fijo |
+
+- Navegación de entrada: `/cotizar/asegurado` y sus pantallas hijas. De salida: `/cotizar/proximo-paso` y `/cotizar/asegurado` para «Volver».
+- Validaciones (campo → regla → mensaje). Los mensajes coinciden con los frames de Figma:
+
+| Campo | Regla | Mensaje |
+|---|---|---|
+| Patente | 3 letras y 3 números (vieja) o 2 letras, 3 números y 2 letras (Mercosur), sin distinguir mayúsculas; se recortan los espacios | "La patente no tiene un formato válido" |
+| Marca | obligatoria | "Campo obligatorio" |
+| Modelo/línea | obligatorio | "Campo obligatorio" |
+| Año | 4 números entre 1980 y el año siguiente al actual | "Ingresá un año de 4 números entre 1980 y {año siguiente}" |
+| Código postal | 4 números | "El código postal debe tener 4 números" |
+| Suma asegurada | número mayor o igual a 100000 | "La suma asegurada mínima es $100.000" |
+| Uso | desplegable con «Particular» y «Comercial»; «Particular» por defecto | sin mensaje |
+| GNC, 0 km | interruptores, apagados por defecto | sin mensaje |
+
+- Textos fijos: títulos «Cargá el vehículo» y «Cliente elegido», botones «Continuar», «Calcular cotización», «Volver» y «Cambiar patente». «Calcular cotización» es el texto del CU aunque en este corte no calcula; la pantalla provisoria lo aclara.
+- Placeholders de Figma: Patente «AAA111 o AA111AA»; Año y Código postal «4 números»; Suma asegurada «Mínimo $100.000»; Marca «Ej: Fiat»; Modelo/línea «Ej: Cronos 1.3».
+- Un solo «Volver», el botón de abajo. No hay enlace «‹ Volver» arriba del título (decisión de Yaco, 2026-12-04; el resto del flujo sí lo tiene).
+- Pantalla provisoria, texto de Figma: título «Cliente elegido», nombre del cliente, resumen con Patente, Vehículo, Código postal, Uso, GNC, 0 km y Suma asegurada, y la leyenda «Los datos del vehículo quedaron cargados. La comparación de cotizaciones viene en el próximo paso, que todavía no está disponible.»
+- Referencia de diseño, archivo `dqM3vmFc3i8F3FyKIqiXvD`, base `https://www.figma.com/design/dqM3vmFc3i8F3FyKIqiXvD/`, se agrega `?node-id=<id con guion>`. Secciones nuevas: wireframes mobile `171:2` y escritorio `172:2` (página `17:2`); alta fidelidad mobile `174:1460` y escritorio `175:1793` (página `1:5`). Frames, en el orden wireframe mobile, wireframe escritorio, alta fidelidad mobile y alta fidelidad escritorio:
+  - Patente (inicial): `171:3`, `172:3`, `174:1461`, `175:1794`
+  - Patente (inválida): `171:70`, `172:83`, `174:1535`, `175:1872`
+  - Patente (decodificando): `171:138`, `172:164`, `174:1609`, `175:1950`
+  - Datos decodificados: `171:205`, `172:244`, `174:1683`, `175:2028`
+  - Datos sin decodificar: `171:310`, `172:362`, `174:1800`, `175:2149`
+  - Errores de validación: `171:415`, `172:480`, `174:1917`, `175:2270`
+  - Próximo paso (provisoria): `171:525`, `172:603`, `174:2034`, `175:2391`
+- Diferencias menores respecto del diseño: en el wireframe de escritorio el error del año ocupa dos líneas; en la alta fidelidad de escritorio el ícono de «Pendientes» sale en verde porque viene así del frame vecino `123:1591`. Los frames usan datos de ejemplo (vehículo del prototipo y cliente Andrés Molina).
+
+## 5. Reglas de negocio
+
+| # | Regla | Origen |
+|---|---|---|
+| RN-1 | Solo se carga el riesgo de una cotización de Automotor que ya tiene cliente asociado. | CU-17 RN_1, ERP-101 |
+| RN-2 | La patente debe tener formato argentino (vieja o Mercosur) antes de decodificarse. | CU-17 RN_2 |
+| RN-3 | La decodificación completa marca, modelo/línea y año; el PAS puede corregirlos. Si no decodifica, los completa a mano. | CU-17 RN_3, RN_4 |
+| RN-4 | Año válido: 4 números, entre 1980 y el año siguiente al actual. | CU-17 RN_5 |
+| RN-5 | Código postal válido: 4 números. | CU-17 RN_6 |
+| RN-6 | Suma asegurada válida: mayor o igual a $100.000. | CU-17 RN_7 |
+| RN-7 | No se consulta a ninguna compañía en este paso y el cliente no se modifica. | ERP-101, CU-17 postcondición 5 |
+| RN-8 | Cargar el riesgo no se audita. | CU-17 RN_10 |
+| RN-9 | «Volver» descarta patente y datos del vehículo y conserva el cliente. | ERP-101 |
+
+## 6. Casos borde y manejo de errores
+
+| Situación | Comportamiento esperado |
+|---|---|
+| Datos vacíos | Se marca cada campo obligatorio vacío y no se avanza. |
+| Datos inválidos | Se marca cada campo inválido, se conserva lo escrito y no se avanza. |
+| Usuario sin permiso | El rol de red no entra a `/cotizar` (ya lo resuelve el layout de ERP-87). |
+| Sin cliente (acceso directo o recarga) | La pantalla vuelve a «Datos del asegurado». |
+| Sin ramo (recarga a mitad del flujo) | Redirige a «Elegí la cobertura» (ya lo resuelve el layout). |
+| Falla o timeout del decodificador | Igual que «no decodifica»: campos vacíos, flujo normal y sin mensaje de error. |
+| Decodificación lenta | El botón «Continuar» queda deshabilitado mientras decodifica, para evitar el doble envío. |
+| Doble toque en «Calcular cotización» | La segunda pulsación no repite la navegación. |
+| Patente con minúsculas o espacios al borde | Se normaliza antes de validar y de decodificar. |
+| Cambiar la patente tras decodificar | Ver SUP-2 en 4.1. |
+
+## 7. Criterios de aceptación verificables
+
+- [ ] CA-1: Sin cliente asociado, `/cotizar/vehiculo` redirige a «Datos del asegurado» y no muestra el formulario.
+- [ ] CA-2: Una patente con formato inválido marca el campo, conserva lo escrito y no pasa a la etapa 2. Acepta `AAA111` y `AA111AA`, con o sin minúsculas.
+- [ ] CA-3: Con patente válida, la etapa 2 muestra marca, modelo/línea y año decodificados, y el PAS puede cambiarlos.
+- [ ] CA-4: Si el decodificador devuelve `null` o falla, la etapa 2 muestra marca, modelo/línea y año vacíos, sin mensaje de error, y el flujo sigue.
+- [ ] CA-5: Año fuera de 1980 al año siguiente al actual, o con menos o más de 4 números, se marca inválido y no avanza.
+- [ ] CA-6: Código postal que no tiene 4 números se marca inválido y no avanza.
+- [ ] CA-7: Suma asegurada menor a $100.000 se marca inválida y no avanza. $100.000 exactos es válida.
+- [ ] CA-8: Con varios campos inválidos, «Calcular cotización» los marca a todos a la vez.
+- [ ] CA-9: Con todo válido, los datos quedan en el estado de la cotización (patente normalizada, marca, modelo/línea, año, código postal, uso, GNC, 0 km y suma) y se navega a la pantalla provisoria, que muestra cliente y vehículo.
+- [ ] CA-10: No se llama a ninguna compañía ni a ninguna función de Supabase al cargar el riesgo, y el cliente de la cotización no cambia.
+- [ ] CA-11: «Volver» deja `vehiculo` en `null`, conserva el cliente y navega a `/cotizar/asegurado`.
+- [ ] CA-12: Cambiar la patente después de decodificar conserva marca, modelo/línea y año que el PAS corrigió, y conserva código postal, uso, GNC, 0 km y suma.
+- [ ] CA-13: «Uso» es un solo campo, con «Particular» por defecto.
+- [ ] CA-14: Elegir otro cliente o cambiar de ramo borra el vehículo cargado.
+- [ ] CA-15: «Cotizar ahora», «Confirmar cliente» y «Usar este cliente» llevan a `/cotizar/vehiculo`.
+- [ ] CA-16: A 390, 768, 1024 y 1440 px la pantalla no scrollea en horizontal, y desde 1024 px se ve con el menú lateral.
+- [ ] CA-17: Los datos del vehículo no se escriben en base ni en almacenamiento del navegador; recargar la pantalla los pierde.
+
+## 8. Decisiones descartadas
+
+| Alternativa | Por qué no |
+|---|---|
+| Que «Calcular cotización» consulte a las compañías, como dice el paso 7 del CU | El criterio de aceptación de Jira dice que no se consulta a ninguna en este paso. La consulta y la comparación son ERP-104. |
+| Incluir el bloqueo por póliza vigente de otro PAS | Toca datos y seguridad (una función con permisos elevados) y tiene su propio ticket, ERP-306, con revisión independiente. |
+| Dos pantallas con rutas separadas para patente y formulario | La etapa de patente es un solo campo y el flujo necesita conservar lo cargado al volver. Una ruta con dos etapas evita estado compartido entre páginas. |
+| Reiniciar el formulario al cambiar la patente | Haría perder lo que el PAS ya corrigió a mano (SUP-2). |
+| Copiar el interruptor «Comercial» y el campo «Uso» del prototipo | Son el mismo dato. Se deja un solo campo (SUP-6). |
+| Persistir el vehículo en base | Guardar y retomar (CU-12) está diferido; ERP-89 también deja la cotización solo en sesión. |
+| Catálogo de marcas y modelos | No existe fuente de datos; marca y modelo/línea son texto. |
+
+## 9. Supuestos
+
+- [x] SUP-1: La decodificación queda simulada con un vehículo fijo, detrás de la interfaz `DecodificadorPatente` (CU-17 SUP_1) → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-2: Cambiar la patente tras decodificar conserva lo que el PAS corrigió y lo cargado en los demás campos (CU-17 SUP_2) → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-3: Este corte pide solo los campos que lista el CU. Si una compañía exige más datos (por ejemplo la antigüedad de la licencia), se agrega cuando se conecte la consulta (CU-17 SUP_3) → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-4: El código postal queda como dato del vehículo; no se usa para tarifa regional en este corte (CU-17 SUP_5) → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-5: «Uso» es un solo campo (CU-17 SUP_6) → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-6: Los datos del vehículo viven solo en la sesión, como el cliente en ERP-89; no se persisten → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-7: La patente se normaliza solo con recorte de espacios y mayúsculas. No se aceptan guiones ni espacios internos → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-8: La suma asegurada se carga en pesos, como número entero de solo dígitos → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-9: Marca y modelo/línea son texto libre porque no hay catálogo → *confirmado por: Yaco, 2026-12-03*
+
+## 10. Preguntas abiertas
+
+- [x] PA-1: Faltaba el diseño de «Cargá el vehículo» en Figma. Un subagente dibujó los 28 frames (7 pantallas, wireframe y alta fidelidad, mobile y escritorio) con el sistema de diseño y los frames vecinos. Yaco los revisó y los aprobó con un cambio: se quita el enlace «‹ Volver» de arriba y queda solo el botón «Volver» de abajo → *decidió: Yaco, 2026-12-04*
+- [x] PA-2: Destino de «Volver». El CU-17 `4a.2` mandaba a la pantalla 1 de `/cotizar` (todos los ramos), pero el criterio de Jira dice que se conserva el cliente, y elegir un ramo borra el cliente (ERP-87 RN-3). Se vuelve a «Datos del asegurado», que es la pantalla anterior y conserva el cliente. El CU-17 se corrigió en el mismo cambio (4a.2, postcondición 3 y RN_13) → *decidió: Yaco, 2026-12-03, siguiendo la recomendación*
+- [x] PA-3: El bloqueo por póliza vigente de otro PAS (CU-17 `2b`, RN_14) queda en ERP-306 y ERP-101 no lo incluye. ERP-306 lo implementa sobre el paso de la patente de esta pantalla → *decidió: Yaco, 2026-12-03*
+
+## 11. Historial de cambios
+
+| Fecha | Cambio | Motivo | PR |
+|---|---|---|---|
+| 2026-12-03 | Versión inicial | Arranque de ERP-101 | |
+| 2026-12-03 | Resueltas PA-2 y PA-3. CU-17 corregido (4a.2, postcondición 3, RN_13) | Decisión de Yaco | |
+| 2026-12-04 | Resueltos SUP-6 a SUP-9 y PA-1. Se enlazan los 28 frames de Figma | Decisión de Yaco | |
