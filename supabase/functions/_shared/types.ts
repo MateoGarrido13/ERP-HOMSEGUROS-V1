@@ -2,7 +2,7 @@
 // Paso 02 de la cadena PLAN_ESTILO_ARQUITECTONICO
 // Este archivo es la fuente de verdad de contratos entre capas.
 
-// Entrada canónica (ramo: automotorr | hogar)
+// Entrada canónica (ramo: automotor | hogar)
 export interface SolicitudCotizacion {
   ramo: "automotor" | "hogar";
   conductor: {
@@ -21,6 +21,11 @@ export interface SolicitudCotizacion {
     tipoPropiedad: "casa" | "departamento" | "consorcio" | "comercio";
     anioConstruccion?: number;
   };
+  codigoPostal?: string;
+  uso?: "particular" | "comercial";
+  gnc?: boolean;
+  ceroKm?: boolean;
+  sumaAsegurada?: number;
 }
 
 // Salida canónica (uno o más planes por proveedor)
@@ -59,9 +64,11 @@ export interface CircuitBreakerOpciones {
 // Error tipado de la aplicación
 export class AppError extends Error {
   readonly code: string;
-  constructor(message: string, code: string) {
+  readonly httpStatus?: number;
+  constructor(message: string, code: string, httpStatus?: number) {
     super(message);
     this.name = "AppError";
     this.code = code;
+    this.httpStatus = httpStatus;
   }
 }

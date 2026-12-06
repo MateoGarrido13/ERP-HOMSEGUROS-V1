@@ -104,6 +104,53 @@ Deno.test("handler no contiene 501 ni NOT_IMPLEMENTED (CA-14)", async () => {
   assertEquals(handlerSrc.includes("NOT_IMPLEMENTED"), false);
 });
 
+Deno.test("automotor sin vehiculo responde 400 sin invocar servicio", async () => {
+  let llamado = false;
+  const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+  const { vehiculo: _, ...sinVehiculo } = solicitudAuto;
+  const res = await handleCotizar(post(sinVehiculo), { servicio: spy });
+  assertEquals(res.status, 400);
+  assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
+  assertEquals(llamado, false);
+});
+
+Deno.test("propiedad extra responde 400 SOLICITUD_INVALIDA", async () => {
+  let llamado = false;
+  const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+  const res = await handleCotizar(post({ ...solicitudAuto, extra: true }), { servicio: spy });
+  assertEquals(res.status, 400);
+  assertEquals(llamado, false);
+});
+
+Deno.test("campos opcionales canónicos llegan al servicio", async () => {
+  let recibido: SolicitudCotizacion | undefined;
+  const conOpcionales = {
+    ...solicitudAuto,
+    codigoPostal: "7000",
+    uso: "particular" as const,
+    gnc: false,
+    ceroKm: false,
+    sumaAsegurada: 1_000_000,
+  };
+  const res = await handleCotizar(post(conOpcionales), {
+    servicio: {
+      cotizar: (s) => {
+        recibido = s;
+        return Promise.resolve([]);
+      },
+    },
+  });
+  assertEquals(res.status, 200);
+  assertEquals(recibido?.codigoPostal, "7000");
+  assertEquals(recibido?.uso, "particular");
+  assertEquals(recibido?.gnc, false);
+});
+
+Deno.test("handler no hardcodea apidev de Mercantil", async () => {
+  const handlerSrc = await Deno.readTextFile(new URL("./handler.ts", import.meta.url));
+  assertEquals(handlerSrc.includes("apidev.mercantilandina"), false);
+});
+
 Deno.test("index no usa CORS * (CA-28)", async () => {
   const indexSrc = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(indexSrc.includes("access-control-allow-origin: *"), false);

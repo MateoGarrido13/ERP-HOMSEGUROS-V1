@@ -8,3 +8,6 @@
 docs/secuencia-circuit-breaker.svg
 # Notas locales de integración (no versionar)
 docs_integracion/
+
+# Análisis local de inconsistencias (no versionar)
+inconsistencias_241.md

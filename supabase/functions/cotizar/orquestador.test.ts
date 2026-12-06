@@ -67,7 +67,7 @@ Deno.test("un rechazo no tumba al resto y usa proveedorId", async () => {
   assertEquals(out[1].proveedorId, "prov_falla");
   assertEquals(out[1].estimado, true);
   assertEquals(out[1].prima, 0);
-  assertEquals(out[1].error, "timeout proveedor");
+  assertEquals(out[1].error, "proveedor no disponible");
 });
 
 class AclCuelga implements IProveedorACL {
@@ -94,5 +94,6 @@ Deno.test({
     const lento = out.find((p) => p.proveedorId === "prov_lento");
     assertEquals(lento?.estimado, true);
     assertEquals(lento?.prima, 0);
+    assertEquals(lento?.error, "sin respuesta del proveedor");
   },
 });
