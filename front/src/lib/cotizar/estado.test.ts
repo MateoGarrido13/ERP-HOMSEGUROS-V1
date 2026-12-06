@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { estadoInicial, reducirCotizacion, rutaDeRedireccion, type ClienteCotizacion } from "./estado";
+import type { VehiculoCotizacion } from "./vehiculo";
 
 const CLIENTE: ClienteCotizacion = {
   id: "c1",
@@ -13,28 +14,28 @@ const CLIENTE: ClienteCotizacion = {
 
 describe("estado de la cotización en curso", () => {
   it("arranca sin ramo ni cliente", () => {
-    expect(estadoInicial).toEqual({ ramo: null, cliente: null });
+    expect(estadoInicial).toEqual({ ramo: null, cliente: null, vehiculo: null });
   });
 
   it("elegir un ramo empieza una cotización de cero (descarta el cliente)", () => {
-    const conCliente = reducirCotizacion({ ramo: "automotor", cliente: null }, { tipo: "elegirCliente", cliente: CLIENTE });
+    const conCliente = reducirCotizacion({ ramo: "automotor", cliente: null, vehiculo: null }, { tipo: "elegirCliente", cliente: CLIENTE });
     const nuevo = reducirCotizacion(conCliente, { tipo: "elegirRamo", ramo: "automotor" });
-    expect(nuevo).toEqual({ ramo: "automotor", cliente: null });
+    expect(nuevo).toEqual({ ramo: "automotor", cliente: null, vehiculo: null });
   });
 
   it("elegir un cliente lo asocia a la cotización sin tocar el ramo", () => {
-    const e = reducirCotizacion({ ramo: "automotor", cliente: null }, { tipo: "elegirCliente", cliente: CLIENTE });
-    expect(e).toEqual({ ramo: "automotor", cliente: CLIENTE });
+    const e = reducirCotizacion({ ramo: "automotor", cliente: null, vehiculo: null }, { tipo: "elegirCliente", cliente: CLIENTE });
+    expect(e).toEqual({ ramo: "automotor", cliente: CLIENTE, vehiculo: null });
   });
 
   it("descartar deja la cotización vacía (RN-5)", () => {
-    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE }, { tipo: "descartar" });
+    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE, vehiculo: null }, { tipo: "descartar" });
     expect(e).toEqual(estadoInicial);
   });
 
   it("un cliente existente puede no tener email ni teléfono (RN-10)", () => {
     const sinContacto: ClienteCotizacion = { id: "c2", nombre: "Sofía Ruiz", tipoDocumento: "DNI", numeroDocumento: "28111222" };
-    const e = reducirCotizacion({ ramo: "automotor", cliente: null }, { tipo: "elegirCliente", cliente: sinContacto });
+    const e = reducirCotizacion({ ramo: "automotor", cliente: null, vehiculo: null }, { tipo: "elegirCliente", cliente: sinContacto });
     expect(e.cliente).toEqual(sinContacto);
   });
 });
@@ -63,7 +64,49 @@ describe("rutaDeRedireccion", () => {
 
 describe("quitarCliente", () => {
   it("saca al cliente y conserva el ramo", () => {
-    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE }, { tipo: "quitarCliente" });
-    expect(e).toEqual({ ramo: "automotor", cliente: null });
+    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE, vehiculo: null }, { tipo: "quitarCliente" });
+    expect(e).toEqual({ ramo: "automotor", cliente: null, vehiculo: null });
+  });
+});
+
+const VEHICULO: VehiculoCotizacion = {
+  patente: "AA111AA",
+  marca: "Toyota",
+  modelo: "Corolla",
+  anio: 2020,
+  codigoPostal: "1425",
+  uso: "particular",
+  gnc: false,
+  ceroKm: false,
+  sumaAsegurada: 1500000,
+};
+
+describe("vehículo de la cotización (ERP-101, CA-9, CA-11, CA-14, CA-17)", () => {
+  const conVehiculo = { ramo: "automotor" as const, cliente: CLIENTE, vehiculo: VEHICULO };
+
+  it("cargar el vehículo lo guarda y conserva ramo y cliente", () => {
+    const e = reducirCotizacion({ ramo: "automotor", cliente: CLIENTE, vehiculo: null }, { tipo: "cargarVehiculo", vehiculo: VEHICULO });
+    expect(e).toEqual(conVehiculo);
+  });
+
+  it("quitar el vehículo conserva ramo y cliente", () => {
+    expect(reducirCotizacion(conVehiculo, { tipo: "quitarVehiculo" })).toEqual({ ramo: "automotor", cliente: CLIENTE, vehiculo: null });
+  });
+
+  it("elegir otro cliente borra el vehículo", () => {
+    const otro = { ...CLIENTE, id: "c2", nombre: "Lucía Paz" };
+    expect(reducirCotizacion(conVehiculo, { tipo: "elegirCliente", cliente: otro })).toEqual({ ramo: "automotor", cliente: otro, vehiculo: null });
+  });
+
+  it("sacar el cliente borra el vehículo", () => {
+    expect(reducirCotizacion(conVehiculo, { tipo: "quitarCliente" })).toEqual({ ramo: "automotor", cliente: null, vehiculo: null });
+  });
+
+  it("elegir un ramo empieza de cero y borra el vehículo", () => {
+    expect(reducirCotizacion(conVehiculo, { tipo: "elegirRamo", ramo: "automotor" })).toEqual({ ramo: "automotor", cliente: null, vehiculo: null });
+  });
+
+  it("descartar la cotización borra el vehículo", () => {
+    expect(reducirCotizacion(conVehiculo, { tipo: "descartar" })).toEqual(estadoInicial);
   });
 });

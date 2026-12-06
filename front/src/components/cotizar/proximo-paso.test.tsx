@@ -11,7 +11,7 @@ import { ProximoPaso } from "./proximo-paso";
 
 const html = (cliente: { nombre: string; tipoDocumento: string; numeroDocumento: string } | null) =>
   renderToStaticMarkup(
-    <CotizacionProvider inicial={{ ramo: "automotor", cliente }}>
+    <CotizacionProvider inicial={{ ramo: "automotor", cliente, vehiculo: null }}>
       <ProximoPaso />
     </CotizacionProvider>,
   );

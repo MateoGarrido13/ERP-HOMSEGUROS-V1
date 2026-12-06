@@ -6,9 +6,9 @@
 | **Épica** | Multicotizador (ERP-238, feature `F-multicotizador-auto`, ver `docs/specs/INDEX.md`) |
 | **CU origen** | CU-17 `docs/casos-de-uso/PAS/multicotizador/masivo/automotor/CU-17-AUT-Multicotizador_Cargar_Riesgo.md` |
 | **Tipo** | Pantalla/UI |
-| **Estado** | Borrador |
+| **Estado** | Aprobada (2026-12-06) |
 | **Autor** | Yaco con IA |
-| **Revisor** | Pendiente |
+| **Revisor** | Yaco |
 | **Fecha** | 2026-12-03 |
 | **Figma** | Archivo `dqM3vmFc3i8F3FyKIqiXvD`. Wireframes en la página «Wireframes · PAS» (`17:2`) y alta fidelidad en «Alta fidelidad» (`1:5`). IDs en 4.2. |
 
