@@ -53,7 +53,7 @@ Hoy el PAS no tiene forma de empezar una cotización: no existe la pestaña "Cot
 | Componentes de UI | `front/src/components/cotizar/` (`selector-ramo`, `opcion-asegurado`, `formulario-cliente`, `lista-clientes`, `aviso-documento`, `cliente-preseleccionado`, `proximo-paso`) | nuevos |
 | Estado de la cotización en curso | `front/src/lib/cotizar/estado.ts` (contexto de cliente en memoria) | nuevo |
 | Validaciones | `front/src/lib/cotizar/validaciones.ts` (documento por tipo, email, teléfono, razón social) | nuevo |
-| Acceso a datos | `front/src/lib/cotizar/clientes.ts` (interfaz `ClientesRepo`), `clientes.supabase.ts` (implementación), `index.ts` (punto único) | nuevo; mismo patrón que `front/src/lib/pendientes/` |
+| Acceso a datos | `front/src/lib/cotizar/clientes.ts` (interfaz `ClientesRepo`), `clientes.supabase.ts` (implementación, solo servidor), `clientes.acciones.ts` (Server Actions con `verifySession` y rol PAS), `clientes.remoto.ts` (`ClientesRepo` para componentes de cliente, llama a las acciones), `clientes.mapeo.ts` (filas a tipos de la interfaz), `index.ts` (punto único) | nuevo; mismo patrón que `front/src/lib/pendientes/`, más las acciones porque las pantallas son componentes de cliente (decisión de Yaco, 2026-12-04: la consulta se arma en el servidor, sección 8) |
 | Datos | Migración de `asegurado` (columnas, normalización del documento y unicidad por productor) | nueva, **riesgo alto (migración sobre una tabla con datos); diseñada en 4.3, sin escribir**; las migraciones son la fuente de verdad del esquema y `docs/sql/schema/schema.sql` no se actualiza (ver 11) |
 | Diseño | Figma, archivo `dqM3vmFc3i8F3FyKIqiXvD` | wireframes y alta fidelidad ya creados (4.2) |
 
