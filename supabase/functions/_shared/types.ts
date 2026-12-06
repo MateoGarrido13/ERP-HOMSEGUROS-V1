@@ -21,6 +21,11 @@ export interface SolicitudCotizacion {
     tipoPropiedad: "casa" | "departamento" | "consorcio" | "comercio";
     anioConstruccion?: number;
   };
+  codigoPostal?: string;
+  uso?: "particular" | "comercial";
+  gnc?: boolean;
+  ceroKm?: boolean;
+  sumaAsegurada?: number;
 }
 
 // Salida canónica (uno o más planes por proveedor)
@@ -59,9 +64,11 @@ export interface CircuitBreakerOpciones {
 // Error tipado de la aplicación
 export class AppError extends Error {
   readonly code: string;
-  constructor(message: string, code: string) {
+  readonly httpStatus?: number;
+  constructor(message: string, code: string, httpStatus?: number) {
     super(message);
     this.name = "AppError";
     this.code = code;
+    this.httpStatus = httpStatus;
   }
 }
