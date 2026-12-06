@@ -1,22 +1,161 @@
-// ACL Prov_Mercantil_Andina — flujo real (paso 06a)
-// Documentación de supuesto: APIS/MercantilAndina/REQUEST-COTIZAR-AUTO.md
-// Localidad y vehículo son pasos opcionales (GET); en v1 se resuelven con valores por defecto
-// porque la solicitud canónica aún no trae código postal. Solo se usa HttpClient.post.
+// ACL Prov_Mercantil_Andina — ERP-241
+// Wire: APIS/MercantilAndina/REQUEST-COTIZAR-AUTO.md
+// Solo HttpClient. Sin imports de otros mappers.
 
 import {
+  AppError,
   CotizacionCanonica,
   IProveedorACL,
   SolicitudCotizacion,
 } from "../../../_shared/types.ts";
 import { HttpClient } from "../../../_shared/httpClient.ts";
 
-// Cache de JWT por worker (~1 hora)
-let tokenCache: { access_token: string; expiraEn: number } | null = null;
+const PROVEEDOR_ID = "prov_mercantil_andina";
+const MARGEN_RENOVACION_MS = 60_000;
 
-const USO_MAP: Record<string, number> = { particular: 1, comercial: 2 };
+const ERROR = {
+  ramo: "ramo no soportado por el proveedor",
+  postal: "falta el código postal",
+  noDisponible: "proveedor no disponible",
+  localidad: "localidad no encontrada",
+  vehiculo: "vehículo no encontrado",
+  sinRespuesta: "sin respuesta del proveedor",
+} as const;
+
+interface TokenCache {
+  access_token: string;
+  expiraEn: number;
+}
+
+interface ConfigMercantil {
+  subscriptionKey: string;
+  clientId: string;
+  username: string;
+  password: string;
+  grantType: string;
+  productorId: number;
+  comision: number;
+  bonificacion: number;
+}
+
+interface LocalidadWire {
+  id?: number;
+  nombre?: string;
+  codigo_postal?: number;
+}
+
+interface VehiculoWire {
+  infoauto?: number;
+}
+
+interface ResultadoPlan {
+  texto?: string;
+  producto?: string;
+  desglose?: { total?: { prema?: number; iva?: number; premio?: number } };
+  error?: string;
+}
+
+interface RespuestaCotizacion {
+  id?: number;
+  resultado?: ResultadoPlan[];
+  fecha_cotizacion?: string;
+}
+
+let tokenCache: TokenCache | null = null;
+let renovacionEnVuelo: Promise<string> | null = null;
+let nowMs = () => Date.now();
+
+export function resetMercantilTokenCacheForTests(): void {
+  tokenCache = null;
+  renovacionEnVuelo = null;
+}
+
+export function setMercantilNowForTests(fn: () => number): void {
+  nowMs = fn;
+}
+
+function errorItem(error: string): CotizacionCanonica[] {
+  return [
+    {
+      proveedorId: PROVEEDOR_ID,
+      prima: 0,
+      moneda: "ARS",
+      cobertura: "",
+      vigenciaDesde: "",
+      vigenciaHasta: "",
+      error,
+      estimado: true,
+    },
+  ];
+}
+
+function leerEnv(nombre: string): string | undefined {
+  const valor = Deno.env.get(nombre);
+  if (valor === undefined || valor === "") return undefined;
+  return valor;
+}
+
+function leerNumero(nombre: string, defecto?: number): number | undefined {
+  const crudo = leerEnv(nombre);
+  if (crudo === undefined) return defecto;
+  const n = Number(crudo);
+  if (!Number.isFinite(n)) return undefined;
+  return n;
+}
+
+function leerConfig(): ConfigMercantil | "invalida" {
+  const subscriptionKey = leerEnv("MERCANTIL_SUBSCRIPTION_KEY");
+  const clientId = leerEnv("MERCANTIL_CLIENT_ID");
+  const username = leerEnv("MERCANTIL_USERNAME");
+  const password = leerEnv("MERCANTIL_PASSWORD");
+  const apiBase = leerEnv("MERCANTIL_API_BASE");
+  const productorId = leerNumero("MERCANTIL_PRODUCTOR_ID");
+  const comision = leerNumero("MERCANTIL_COMISION", 10);
+  const bonificacion = leerNumero("MERCANTIL_BONIFICACION", 10);
+  const grantType = leerEnv("MERCANTIL_GRANT_TYPE") ?? "password";
+  if (
+    !subscriptionKey ||
+    !clientId ||
+    !username ||
+    !password ||
+    !apiBase ||
+    productorId === undefined ||
+    comision === undefined ||
+    bonificacion === undefined
+  ) {
+    return "invalida";
+  }
+  return {
+    subscriptionKey,
+    clientId,
+    username,
+    password,
+    grantType,
+    productorId,
+    comision,
+    bonificacion,
+  };
+}
+
+function cabecerasAuth(config: ConfigMercantil, token?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Ocp-Apim-Subscription-Key": config.subscriptionKey,
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+function mapearError(err: unknown): string {
+  if (err instanceof AppError && err.code === "ABORTED") return ERROR.sinRespuesta;
+  return ERROR.noDisponible;
+}
+
+function es401(err: unknown): boolean {
+  return err instanceof AppError && err.httpStatus === 401;
+}
 
 export class ProvMercantilAndinaACL implements IProveedorACL {
-  readonly proveedorId = "prov_mercantil_andina";
+  readonly proveedorId = PROVEEDOR_ID;
   httpClient: HttpClient;
 
   constructor(httpClient: HttpClient) {
@@ -25,124 +164,203 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
 
   async cotizar(
     solicitud: SolicitudCotizacion,
-    signal: AbortSignal
+    signal: AbortSignal,
   ): Promise<CotizacionCanonica[]> {
     try {
-      const token = await this.obtenerJWT(signal);
+      if (solicitud.ramo !== "automotor" || !solicitud.vehiculo) {
+        return errorItem(ERROR.ramo);
+      }
+      if (!solicitud.codigoPostal) {
+        return errorItem(ERROR.postal);
+      }
+      const config = leerConfig();
+      if (config === "invalida") {
+        return errorItem(ERROR.noDisponible);
+      }
 
-      const request = this.toProveedorRequest(solicitud);
-      const response = await this.httpClient.post<RespuestaCotizacion>(
-        "/cotizaciones/v2/auto",
-        request,
-        signal
+      const token = await this.obtenerJWT(config, signal);
+      const localidad = await this.buscarLocalidad(config, token, solicitud.codigoPostal, signal);
+      if (!localidad) return errorItem(ERROR.localidad);
+
+      const infoauto = await this.buscarInfoauto(
+        config,
+        token,
+        solicitud.vehiculo,
+        signal,
       );
+      if (infoauto === undefined) return errorItem(ERROR.vehiculo);
 
-      const resultado = response.resultado ?? [];
-      return resultado.map((plan) => this.toCanonical(plan, response));
-    } catch (error) {
-      return [
-        {
-          proveedorId: "prov_mercantil_andina",
-          prima: 0,
-          moneda: "ARS",
-          cobertura: "",
-          vigenciaDesde: "",
-          vigenciaHasta: "",
-          error: error instanceof Error ? error.message : String(error),
-          estimado: true,
-        },
-      ];
+      const request = this.toProveedorRequest(solicitud, config, localidad, infoauto);
+      try {
+        return await this.cotizarConToken(config, token, request, signal);
+      } catch (err) {
+        if (!es401(err) || !tokenCache) throw err;
+        tokenCache = null;
+        const nuevo = await this.obtenerJWT(config, signal);
+        return await this.cotizarConToken(config, nuevo, request, signal);
+      }
+    } catch (err) {
+      return errorItem(mapearError(err));
     }
   }
 
-  private async obtenerJWT(signal: AbortSignal): Promise<string> {
-    const ahora = Date.now();
-    if (tokenCache && ahora < tokenCache.expiraEn) {
+  private async cotizarConToken(
+    config: ConfigMercantil,
+    token: string,
+    request: unknown,
+    signal: AbortSignal,
+  ): Promise<CotizacionCanonica[]> {
+    const response = await this.httpClient.post<RespuestaCotizacion>(
+      "/cotizaciones/v2/auto",
+      request,
+      signal,
+      cabecerasAuth(config, token),
+    );
+    const resultado = response.resultado ?? [];
+    if (resultado.length === 0) {
+      return errorItem(ERROR.noDisponible);
+    }
+    return resultado.map((plan) => this.toCanonical(plan, response));
+  }
+
+  private async obtenerJWT(config: ConfigMercantil, signal: AbortSignal): Promise<string> {
+    const ahora = nowMs();
+    if (tokenCache && ahora < tokenCache.expiraEn - MARGEN_RENOVACION_MS) {
       return tokenCache.access_token;
     }
+    if (renovacionEnVuelo) return renovacionEnVuelo;
 
-    const credenciales = {
-      client_id: Deno.env.get("MERCANTIL_CLIENT_ID") ?? "",
-      username: Deno.env.get("MERCANTIL_USERNAME") ?? "",
-      password: Deno.env.get("MERCANTIL_PASSWORD") ?? "",
-      grant_type: "client_credentials",
-      "Ocp-Apim-Subscription-Key": Deno.env.get("MERCANTIL_SUBSCRIPTION_KEY") ?? "",
-    };
+    renovacionEnVuelo = this.pedirToken(config, signal).finally(() => {
+      renovacionEnVuelo = null;
+    });
+    return renovacionEnVuelo;
+  }
 
-    const response = await this.httpClient.post<{ access_token: string; expires_in?: number }>(
+  private async pedirToken(config: ConfigMercantil, signal: AbortSignal): Promise<string> {
+    const body = new URLSearchParams({
+      client_id: config.clientId,
+      username: config.username,
+      password: config.password,
+      grant_type: config.grantType,
+    }).toString();
+
+    const response = await this.httpClient.post<{ access_token?: string; expires_in?: number }>(
       "/credenciales/v2/",
-      credenciales,
-      signal
+      body,
+      signal,
+      {
+        ...cabecerasAuth(config),
+        "content-type": "application/x-www-form-urlencoded",
+      },
     );
 
-    const expiraEn =
-      ahora + ((response.expires_in ?? 3600) * 1000) - 60_000; // margen 1 minuto
-    tokenCache = { access_token: response.access_token, expiraEn };
+    if (!response.access_token) {
+      throw new AppError("token ausente", "TOKEN_PROVEEDOR");
+    }
+
+    const expiresInS = response.expires_in ?? 3600;
+    tokenCache = {
+      access_token: response.access_token,
+      expiraEn: nowMs() + expiresInS * 1000,
+    };
     return response.access_token;
   }
 
-  private toProveedorRequest(solicitud: SolicitudCotizacion): unknown {
-    const uso = solicitud.vehiculo ? "particular" : "comercial";
+  private async buscarLocalidad(
+    config: ConfigMercantil,
+    token: string,
+    codigoPostal: string,
+    signal: AbortSignal,
+  ): Promise<LocalidadWire | undefined> {
+    const path = `/generales/v1/localidades?q=${encodeURIComponent(codigoPostal)}`;
+    const lista = await this.httpClient.get<LocalidadWire[]>(
+      path,
+      signal,
+      cabecerasAuth(config, token),
+    );
+    if (!Array.isArray(lista) || lista.length === 0) return undefined;
+    console.log(
+      JSON.stringify({
+        proveedorId: PROVEEDOR_ID,
+        codigoPostal,
+        localidades: lista.length,
+      }),
+    );
+    return lista[0];
+  }
+
+  private async buscarInfoauto(
+    config: ConfigMercantil,
+    token: string,
+    vehiculo: NonNullable<SolicitudCotizacion["vehiculo"]>,
+    signal: AbortSignal,
+  ): Promise<number | undefined> {
+    const q = `${vehiculo.marca} ${vehiculo.modelo}`;
+    const path =
+      `/vehiculos/v1/?q=${encodeURIComponent(q)}&anio=${encodeURIComponent(String(vehiculo.anio))}&tipo=AUTO`;
+    const lista = await this.httpClient.get<VehiculoWire[]>(
+      path,
+      signal,
+      cabecerasAuth(config, token),
+    );
+    const primero = Array.isArray(lista) ? lista[0] : undefined;
+    if (!primero || typeof primero.infoauto !== "number") return undefined;
+    return primero.infoauto;
+  }
+
+  private toProveedorRequest(
+    solicitud: SolicitudCotizacion,
+    config: ConfigMercantil,
+    localidad: LocalidadWire,
+    infoauto: number,
+  ): unknown {
+    const uso = solicitud.uso === "comercial" ? 2 : 1;
+    const cp = Number(solicitud.codigoPostal);
     return {
       localidad: {
-        codigo_postal: 0,
-        id: 0,
+        codigo_postal: Number.isFinite(cp) ? cp : localidad.codigo_postal ?? 0,
+        id: localidad.id ?? 0,
       },
       vehiculo: {
-        infoauto: 0,
+        infoauto,
         anio: solicitud.vehiculo?.anio ?? 0,
-        uso: USO_MAP[uso] ?? 1,
-        gnc: false,
+        uso,
+        gnc: solicitud.gnc ?? false,
         rastreo: 0,
       },
-      comision: 0,
-      bonificacion: 0,
-      periodo: 12,
+      comision: config.comision,
+      bonificacion: config.bonificacion,
+      periodo: 1,
       cuotas: 1,
-      pago: { tipo_pago: "tarjeta" },
+      pago: { tipo_pago: "C" },
       ajuste_suma: 0,
-      iva: 0,
+      iva: 5,
       desglose: true,
-      productor: { id: 0 },
+      productor: { id: config.productorId },
     };
   }
 
-  private toCanonical(
-    plan: ResultadoPlan,
-    response: RespuestaCotizacion
-  ): CotizacionCanonica {
+  private toCanonical(plan: ResultadoPlan, response: RespuestaCotizacion): CotizacionCanonica {
     const desde = response.fecha_cotizacion ?? "";
     return {
-      proveedorId: "prov_mercantil_andina",
-      prima: plan.desglose?.total?.prema ?? 0,
+      proveedorId: PROVEEDOR_ID,
+      prima: plan.desglose?.total?.premio ?? 0,
       moneda: "ARS",
       cobertura: plan.texto ?? plan.producto ?? "",
       vigenciaDesde: desde,
       vigenciaHasta: this.calcularVigenciaHasta(desde),
-      error: plan.error ?? undefined,
       estimado: false,
     };
   }
 
   private calcularVigenciaHasta(desde: string): string {
-    // Supuesto simple: un año desde la fecha de cotización
     const base = desde ? new Date(desde) : new Date();
-    base.setFullYear(base.getFullYear() + 1);
+    if (Number.isNaN(base.getTime())) {
+      const fallback = new Date();
+      fallback.setUTCMonth(fallback.getUTCMonth() + 1);
+      return fallback.toISOString();
+    }
+    base.setUTCMonth(base.getUTCMonth() + 1);
     return base.toISOString();
   }
-}
-
-interface RespuestaCotizacion {
-  id: number;
-  resultado?: Array<ResultadoPlan>;
-  fecha_cotizacion?: string;
-}
-
-interface ResultadoPlan {
-  texto: string;
-  producto: string;
-  desglose?: { total: { prema: number; iva: number; premio: number } };
-  error?: string;
-  franquicia?: number;
-  codigo_producto?: number;
 }

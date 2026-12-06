@@ -2,7 +2,7 @@
 // Paso 02 de la cadena PLAN_ESTILO_ARQUITECTONICO
 // Este archivo es la fuente de verdad de contratos entre capas.
 
-// Entrada canónica (ramo: automotorr | hogar)
+// Entrada canónica (ramo: automotor | hogar)
 export interface SolicitudCotizacion {
   ramo: "automotor" | "hogar";
   conductor: {

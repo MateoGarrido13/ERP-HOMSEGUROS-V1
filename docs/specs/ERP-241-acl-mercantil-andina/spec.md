@@ -16,6 +16,8 @@
 > - **Riesgo ALTO:** credenciales de un tercero, contratos que consume el front y endpoint sin JWT. No se despliega a un entorno expuesto hasta ERP-300.
 > - **Supuestos aceptados abiertos:** SUP-4, SUP-14, SUP-15 y SUP-17 (valores propuestos; ver «Riesgos aceptados»).
 > - **Pendiente fuera de la spec:** ERP-300 (JWT), ERP-301 (credenciales versionadas), ERP-302 a ERP-305 (confirmaciones).
+>
+> **Desvío 2026-12-06 (ERP-241):** el canónico vigente en `main` usa `ramo: "automotor" | "hogar"`, no `"AU"`. El ACL cotiza solo `automotor`. No se despliega a un entorno expuesto hasta ERP-244 (env en el proyecto) y ERP-300 (JWT PAS). El handler de ERP-242 sigue sin aceptar `codigoPostal` en el body HTTP; el ACL sí lo consume cuando llega (tests / corte posterior del handler).
 
 > Fuentes de este borrador: criterios de aceptación leídos de Jira (ERP-241, 242, 243, 244, vía conector Atlassian el 2026-11-26), ADR-002, 004, 005, 006, 007, 008, 009, 010, 011, 012, 014, 015, el código de `supabase/functions/` en `origin/main@585052d` y los materiales de `front/src/lib/mercantil/` y `APIS/MercantilAndina/`. Donde Jira, ADR y código discrepan se **frenó y se registró** como pregunta abierta; no se decidió.
 
@@ -32,7 +34,7 @@ Esta spec fija el diseño para que `POST /cotizar` devuelva cotizaciones reales 
 ## 2. Alcance
 
 **Dentro:**
-- `ProvMercantilAndinaACL` real, solo ramo Automotor (`ramo: "AU"`), con el flujo token → (localidad) → vehículo → cotizar (ERP-241).
+- `ProvMercantilAndinaACL` real, solo ramo Automotor (`ramo: "automotor"`; la spec original decía `"AU"`), con el flujo token → (localidad) → vehículo → cotizar (ERP-241).
 - Conexión de `POST /cotizar`: handler → `ServicioCotizacion` → `Orquestador` → lista de ACLs **con solo Mercantil Andina**, y eliminación del `501` del flujo normal (ERP-242). *Diferencia con Jira ERP-242*, que pide además los ACL mock de Sancor, Zurich y Allianz: quedan fuera por decisión del usuario (PA-10, resuelta); Jira debería ajustarse.
 - CORS: el origen permitido sale de una variable de entorno, sin `*` (ADR-005, ADR-007; PA-9). El nombre de la variable se define en el plan.
 - Ajustes mínimos a contratos compartidos necesarios para lo anterior: `IProveedorACL.cotizar` devuelve `Promise<CotizacionCanonica[]>`; `CotizacionCanonica.estimado: boolean` obligatorio (ADR-015); `SolicitudCotizacion` incorpora campos **opcionales** `codigoPostal`, `uso`, `gnc`, `ceroKm` y `sumaAsegurada` (PA-1, PA-2; aditivo, no rompe al front); aplanado de arrays en el orquestador; el error de `HttpClient` expone el status HTTP (PA-11); correcciones de import/uso de `AppError` en `httpClient.ts` y `handler.ts` (ver «Brechas verificadas»).
@@ -322,20 +324,20 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 ## 7. Criterios de aceptación verificables
 
 ERP-241 (ACL):
-- [ ] CA-1: `deno check supabase/functions/cotizar/acl/mappers/prov_mercantil_andina.ts` compila sin errores.
-- [ ] CA-2: `ProvMercantilAndinaACL implements IProveedorACL` y `cotizar(solicitud, signal)` devuelve `Promise<CotizacionCanonica[]>`.
-- [ ] CA-3: con token vigente, dos llamadas consecutivas a `cotizar` hacen un único `POST /credenciales/v2/` (test con `HttpClient` falso).
-- [ ] CA-4: el token se renueva cuando está vencido o faltan 60 s o menos para su vencimiento (test con reloj controlado), y no antes.
-- [ ] CA-5: las credenciales y la configuración se leen con `Deno.env.get` dentro de `cotizar`; importar el módulo sin variables definidas no lanza; con una variable obligatoria faltante `cotizar` devuelve un elemento de error sin lanzar.
-- [ ] CA-6: el ACL recibe `HttpClient` por constructor y no invoca `fetch` ni crea clientes propios.
-- [ ] CA-7: dado un `resultado[]` de N planes, `cotizar` devuelve exactamente N elementos, cada uno con `proveedorId: "prov_mercantil_andina"` y `estimado: false`.
-- [ ] CA-8: si falla cualquier etapa (token, localidad, vehículo, cotizar, mapeo), `cotizar` devuelve un único elemento con `prima: 0`, `estimado: true` y `error` definido, y no relanza.
-- [ ] CA-9: `error` nunca contiene la URL base, un path del proveedor, el token, la clave de suscripción, usuario/contraseña ni DNI/patente/fecha de nacimiento (ADR-010).
-- [ ] CA-10: `toProveedorRequest` y `toCanonical` no están exportados y el archivo no importa ningún otro archivo de `acl/mappers/`.
-- [ ] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<CP>`), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
+- [x] CA-1: `deno check supabase/functions/cotizar/acl/mappers/prov_mercantil_andina.ts` compila sin errores.
+- [x] CA-2: `ProvMercantilAndinaACL implements IProveedorACL` y `cotizar(solicitud, signal)` devuelve `Promise<CotizacionCanonica[]>`.
+- [x] CA-3: con token vigente, dos llamadas consecutivas a `cotizar` hacen un único `POST /credenciales/v2/` (test con `HttpClient` falso).
+- [x] CA-4: el token se renueva cuando está vencido o faltan 60 s o menos para su vencimiento (test con reloj controlado), y no antes.
+- [x] CA-5: las credenciales y la configuración se leen con `Deno.env.get` dentro de `cotizar`; importar el módulo sin variables definidas no lanza; con una variable obligatoria faltante `cotizar` devuelve un elemento de error sin lanzar.
+- [x] CA-6: el ACL recibe `HttpClient` por constructor y no invoca `fetch` ni crea clientes propios.
+- [x] CA-7: dado un `resultado[]` de N planes, `cotizar` devuelve exactamente N elementos, cada uno con `proveedorId: "prov_mercantil_andina"` y `estimado: false`.
+- [x] CA-8: si falla cualquier etapa (token, localidad, vehículo, cotizar, mapeo), `cotizar` devuelve un único elemento con `prima: 0`, `estimado: true` y `error` definido, y no relanza.
+- [x] CA-9: `error` nunca contiene la URL base, un path del proveedor, el token, la clave de suscripción, usuario/contraseña ni DNI/patente/fecha de nacimiento (ADR-010).
+- [x] CA-10: `toProveedorRequest` y `toCanonical` no están exportados y el archivo no importa ningún otro archivo de `acl/mappers/`.
+- [x] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<CP>`), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
 - [x] CA-12: `prima` = `desglose.total.premio` (premio mensual asumido, SUP-17, PA-3) y `cobertura` desde `texto` (o `producto`) de cada plan; se devuelven todos los planes. `vigenciaDesde` = `fecha_cotizacion` y `vigenciaHasta` = `vigenciaDesde` + 1 mes (PA-4).
-- [ ] CA-26 (decisión confirmada por: Yaco, 2026-11-26): sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
-- [ ] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
+- [x] CA-26 (decisión confirmada por: Yaco, 2026-11-26): sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
+- [x] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
 
 ERP-242 (handler y cableado):
 - [ ] CA-13: `POST /cotizar` con body válido devuelve `200` y un array JSON de `CotizacionCanonica[]` plano.
@@ -349,8 +351,8 @@ ERP-242 (handler y cableado):
 - [ ] CA-28: el origen CORS sale de una variable de entorno y `index.ts` no responde `access-control-allow-origin: *` (PA-9; ADR-005/ADR-007).
 
 ERP-243 (tests):
-- [ ] CA-21: existe `prov_mercantil_andina.test.ts` bajo `supabase/functions/cotizar/acl/mappers/` con los casos de éxito, falla y cache de token.
-- [ ] CA-22: `deno test` del archivo pasa sin errores y sin ninguna llamada de red real (un `fetch` real hace fallar el test).
+- [x] CA-21: existe `prov_mercantil_andina_test.ts` (convención Deno `_test.ts`) bajo `supabase/functions/cotizar/acl/mappers/` con los casos de éxito, falla y cache de token.
+- [x] CA-22: `deno test` del archivo pasa sin errores y sin ninguna llamada de red real (un `fetch` real hace fallar el test).
 
 ERP-244 (variables):
 - [ ] CA-23: las variables obligatorias de §4.4 figuran configuradas por nombre en el despliegue de Edge Functions (verificación por nombres, sin exponer valores).
