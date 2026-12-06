@@ -21,7 +21,7 @@ const COMPLETO: ClienteCotizacion = {
 };
 
 const dentro = (ui: React.ReactNode, cliente: ClienteCotizacion | null = null) =>
-  renderToStaticMarkup(<CotizacionProvider inicial={{ ramo: "automotor", cliente }}>{ui}</CotizacionProvider>);
+  renderToStaticMarkup(<CotizacionProvider inicial={{ ramo: "automotor", cliente, vehiculo: null }}>{ui}</CotizacionProvider>);
 
 describe("ClientePreseleccionado (CA-22)", () => {
   it("muestra nombre y apellido, documento, email y teléfono con los botones del contrato", () => {

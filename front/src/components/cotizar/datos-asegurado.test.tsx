@@ -11,7 +11,7 @@ import { DatosAsegurado } from "./datos-asegurado";
 
 const html = () =>
   renderToStaticMarkup(
-    <CotizacionProvider inicial={{ ramo: "automotor", cliente: null }}>
+    <CotizacionProvider inicial={{ ramo: "automotor", cliente: null, vehiculo: null }}>
       <DatosAsegurado />
     </CotizacionProvider>,
   );

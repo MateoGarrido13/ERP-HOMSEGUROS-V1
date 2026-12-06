@@ -4,6 +4,8 @@
 // diferido). Este módulo es puro: el componente que lo guarda en React está
 // en `components/cotizar/cotizacion-provider.tsx`.
 
+import type { VehiculoCotizacion } from "./vehiculo";
+
 // Hoy solo Automotor está habilitado (SUP-2); se amplía cuando se habiliten más ramos.
 export type RamoCotizacion = "automotor";
 
@@ -22,26 +24,35 @@ export interface ClienteCotizacion {
 export interface EstadoCotizacion {
   ramo: RamoCotizacion | null;
   cliente: ClienteCotizacion | null;
+  // El riesgo depende del cliente: cambiar de cliente o de ramo lo borra (ERP-101).
+  vehiculo: VehiculoCotizacion | null;
 }
 
 export type AccionCotizacion =
   | { tipo: "elegirRamo"; ramo: RamoCotizacion }
   | { tipo: "elegirCliente"; cliente: ClienteCotizacion }
   | { tipo: "quitarCliente" }
+  | { tipo: "cargarVehiculo"; vehiculo: VehiculoCotizacion }
+  | { tipo: "quitarVehiculo" }
   | { tipo: "descartar" };
 
-export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null };
+export const estadoInicial: EstadoCotizacion = { ramo: null, cliente: null, vehiculo: null };
 
 export function reducirCotizacion(estado: EstadoCotizacion, accion: AccionCotizacion): EstadoCotizacion {
   switch (accion.tipo) {
     // Cada cotización es de un solo ramo: elegir uno empieza de cero (RN-3, RN-5).
     case "elegirRamo":
-      return { ramo: accion.ramo, cliente: null };
+      return { ramo: accion.ramo, cliente: null, vehiculo: null };
     case "elegirCliente":
-      return { ...estado, cliente: accion.cliente };
+      return { ...estado, cliente: accion.cliente, vehiculo: null };
     // "Elegir otro cliente" y "Volver" desde el próximo paso: el ramo sigue.
     case "quitarCliente":
-      return { ...estado, cliente: null };
+      return { ...estado, cliente: null, vehiculo: null };
+    // `cargarVehiculo` recibe un vehículo ya validado por el formulario.
+    case "cargarVehiculo":
+      return { ...estado, vehiculo: accion.vehiculo };
+    case "quitarVehiculo":
+      return { ...estado, vehiculo: null };
     case "descartar":
       return estadoInicial;
   }
