@@ -93,7 +93,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
   - **Cubre:** CA-3, CA-4 (lado de la lógica), SUP-1
   - **Verificación:** unit. El ejemplo devuelve el vehículo fijo para una patente válida. Un resultado incompleto cuenta como `null`. `clientesRepo` sigue exportándose igual.
 
-- [ ] **T-4 – Armar la ruta y la etapa de patente** (rebanada 2)
+- [x] **T-4 – Armar la ruta y la etapa de patente** (rebanada 2)
   - **Qué:** `/cotizar/vehiculo` con verificación de sesión como `proximo-paso/page.tsx`, redirección a `/cotizar/asegurado` si no hay cliente, campo Patente, validación de formato, «Continuar» deshabilitado mientras decodifica, y «Volver» que ejecuta `quitarVehiculo` y navega a `/cotizar/asegurado`. Al decodificar, pasa a la etapa 2 con los datos o vacíos; la etapa 2 queda como marcador hasta la rebanada 3.
   - **Archivos:** `front/src/app/(app)/cotizar/vehiculo/page.tsx` (nuevo), `front/src/components/cotizar/cargar-vehiculo.tsx` (nuevo), `front/src/components/cotizar/cargar-vehiculo.test.tsx` (nuevo)
   - **Depende de:** T-2, T-3
@@ -176,3 +176,4 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-06 | T-2 | Desvío. El plan decía que los tests de ERP-89 pasarían sin cambios. No fue así: con `vehiculo` obligatorio en `EstadoCotizacion`, 4 aserciones de `estado.test.ts` y 8 fixtures de 4 archivos de test dejaron de compilar o de pasar. Se les agregó `vehiculo: null`, sin cambiar lo que verifican. Archivos extra tocados: `cliente-preseleccionado.test.tsx`, `datos-asegurado.test.tsx`, `proximo-paso.test.tsx` |
 | 2026-12-06 | T-3 | Se agregó `procesarPatente` en `decodificador.ts`, que no figuraba en el plan: reúne la validación de formato, la normalización y la decodificación en una función pura que se prueba con un doble |
 | 2026-12-06 | Rebanada 2 | Se parte en dos PR apilados porque T-3 y T-4 juntos daban ~500 líneas, sobre las ~400 que fija `docs/RISK.md`: `erp-101-vehiculo-decodificador` (T-3) y `erp-101-vehiculo-patente` (T-4, apilada sobre la primera) |
+| 2026-12-06 | T-4 | El repo no tiene testing-library ni jsdom, así que las pruebas del componente son de vista pura (`VistaCargarVehiculo`, `renderToStaticMarkup`) y la lógica de «Continuar» está en `procesarPatente` (T-3). El comportamiento en el navegador se probó en vivo con Playwright contra el servidor de desarrollo, mobile y escritorio |
