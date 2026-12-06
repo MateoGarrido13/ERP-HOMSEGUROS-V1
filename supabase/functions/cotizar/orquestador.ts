@@ -24,9 +24,13 @@ function resultadoRechazado(proveedorId: string, motivo: string): CotizacionCano
   };
 }
 
+function esAborto(reason: unknown): boolean {
+  return reason instanceof Error && reason.name === "AbortError";
+}
+
 function mensajeRechazo(reason: unknown): string {
-  if (reason instanceof Error) return reason.message;
-  return String(reason ?? "proveedor no disponible");
+  if (esAborto(reason)) return "sin respuesta del proveedor";
+  return "proveedor no disponible";
 }
 
 function hastaAbortar<T>(promesa: Promise<T>, signal: AbortSignal): Promise<T> {

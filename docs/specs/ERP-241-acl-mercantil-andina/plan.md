@@ -97,3 +97,4 @@ Primero el cliente HTTP (sin eso el ACL no puede GET ni Bearer). Después campos
 |---|---|---|
 | 2026-12-06 | rama | Creada desde `origin/main` (`ee82a841`), no desde main local atrasado |
 | 2026-12-06 | T-1..T-3 | `deno check` ok; `deno test --allow-env` httpClient_test + mercantil_test: 17 passed; handler.test `--allow-env --allow-read`: 9 passed |
+| 2026-12-06 | inconsistencias | Handler: vehiculo obligatorio en automotor + opcionales canónicos; orquestador catálogo ADR-010; sin default apidev. Mocks Zurich/Sancor no se borran (ERP-242 / ERP-308). SUP-4/14/15/17 y PA-8/12 siguen en ERP-301–304. |

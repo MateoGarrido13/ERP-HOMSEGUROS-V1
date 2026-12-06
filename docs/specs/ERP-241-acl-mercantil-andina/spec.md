@@ -17,7 +17,7 @@
 > - **Supuestos aceptados abiertos:** SUP-4, SUP-14, SUP-15 y SUP-17 (valores propuestos; ver «Riesgos aceptados»).
 > - **Pendiente fuera de la spec:** ERP-300 (JWT), ERP-301 (credenciales versionadas), ERP-302 a ERP-305 (confirmaciones).
 >
-> **Desvío 2026-12-06 (ERP-241):** el canónico vigente en `main` usa `ramo: "automotor" | "hogar"`, no `"AU"`. El ACL cotiza solo `automotor`. No se despliega a un entorno expuesto hasta ERP-244 (env en el proyecto) y ERP-300 (JWT PAS). El handler de ERP-242 sigue sin aceptar `codigoPostal` en el body HTTP; el ACL sí lo consume cuando llega (tests / corte posterior del handler).
+> **Desvío 2026-12-06 (ERP-241):** el canónico vigente usa `ramo: "automotor" | "hogar"`, no `"AU"`. El ACL cotiza solo `automotor`. El handler exige `vehiculo` en automotor y deja pasar los opcionales `codigoPostal`, `uso`, `gnc`, `ceroKm` y `sumaAsegurada`. No se despliega a un entorno expuesto hasta ERP-244 y ERP-300. Los archivos ACL de Zurich/Sancor/Allianz/stub en disco vienen de ERP-242; la lista de producción sigue siendo solo Mercantil (CA-15).
 
 > Fuentes de este borrador: criterios de aceptación leídos de Jira (ERP-241, 242, 243, 244, vía conector Atlassian el 2026-11-26), ADR-002, 004, 005, 006, 007, 008, 009, 010, 011, 012, 014, 015, el código de `supabase/functions/` en `origin/main@585052d` y los materiales de `front/src/lib/mercantil/` y `APIS/MercantilAndina/`. Donde Jira, ADR y código discrepan se **frenó y se registró** como pregunta abierta; no se decidió.
 
@@ -85,7 +85,7 @@ Flujo de `POST /cotizar` (ERP-242):
 
 Flujo interno de `ProvMercantilAndinaACL.cotizar(solicitud, signal)` (ERP-241):
 
-1. Si `solicitud.ramo !== "AU"` o falta `vehiculo`: un elemento de error (SUP-12).
+1. Si `solicitud.ramo !== "automotor"` o falta `vehiculo`: un elemento de error (SUP-12).
 2. Lee la configuración con `Deno.env.get` **dentro de `cotizar`** (no al importar el módulo); si falta una variable obligatoria: un elemento de error, sin lanzar (ERP-244: «no falla por variable faltante»).
 3. Token: si hay JWT cacheado vigente, lo reutiliza; si no, `POST /credenciales/v2/` (§4.4).
 4. Localidad: con `solicitud.codigoPostal`, `GET /generales/v1/localidades?q=<CP>`; si devuelve varias, toma la primera y deja registro en el log (solo CP y cantidad de resultados, sin PII; SUP-14). Sin `codigoPostal` o sin resultados: elemento de error (PA-1, resuelta).
@@ -129,7 +129,7 @@ Content-Type: application/json
 Request (SolicitudCotizacion, ramo AU; datos sintéticos; los campos
 codigoPostal, uso, gnc, ceroKm y sumaAsegurada son OPCIONALES):
 {
-  "ramo": "AU",
+  "ramo": "automotor",
   "conductor": { "dni": "00000000-TEST", "fechaNacimiento": "1990-01-01" },
   "coberturaDeseada": "terceros_completo",
   "vehiculo": { "marca": "MARCA-TEST", "modelo": "MODELO-TEST", "anio": 2020, "patente": "AA000TEST" },
@@ -156,7 +156,7 @@ Errores:
   501 NOT_IMPLEMENTED: eliminado del flujo normal
 ```
 
-Reglas del handler (ADR-007): body máximo 64 KB medido sobre los bytes realmente leídos (no solo `Content-Length`); propiedades extra rechazadas; `ramo ∈ {AU,HO,CO,CC}`; `conductor.dni` y `fechaNacimiento` strings no vacíos; `coberturaDeseada ∈ {terceros, terceros_completo, todo_riesgo}` (case-sensitive); si `ramo === "AU"`, `vehiculo` obligatorio con `marca`, `modelo`, `patente` y `anio` entero (ADR-008: validación condicional por ramo). Los campos opcionales, si vienen, se validan por tipo estricto: `codigoPostal` string de 4 dígitos (CU-17 RN_6), `uso ∈ {particular, comercial}`, `gnc` y `ceroKm` booleanos, `sumaAsegurada` número finito. Agregarlos a la lista de ADR-007/ADR-008 requiere actualizar esos ADR. Rangos y formatos restantes de CU-17 (año 1980 a año siguiente, RN_5; patente argentina, RN_2; suma mínima, RN_7) **no** están en ADR-007 y no se agregan en esta spec (se validan en el front, CU-17 6a). Los errores de validación se distinguen de los internos (B-17).
+Reglas del handler (ADR-007): body máximo 64 KB medido sobre los bytes realmente leídos (no solo `Content-Length`); propiedades extra rechazadas; `ramo ∈ {automotor, hogar}` (canónico vigente; no `AU`/`HO`); `conductor.dni` y `fechaNacimiento` strings no vacíos; `coberturaDeseada ∈ {terceros, terceros_completo, todo_riesgo}` (case-sensitive); si `ramo === "automotor"`, `vehiculo` obligatorio con `marca`, `modelo`, `patente` y `anio` entero (ADR-008: validación condicional por ramo). Los campos opcionales, si vienen, se validan por tipo estricto: `codigoPostal` string de 4 dígitos (CU-17 RN_6), `uso ∈ {particular, comercial}`, `gnc` y `ceroKm` booleanos, `sumaAsegurada` número finito. Agregarlos a la lista de ADR-007/ADR-008 requiere actualizar esos ADR. Rangos y formatos restantes de CU-17 (año 1980 a año siguiente, RN_5; patente argentina, RN_2; suma mínima, RN_7) **no** están en ADR-007 y no se agregan en esta spec (se validan en el front, CU-17 6a). Los errores de validación se distinguen de los internos (B-17).
 
 #### Modelo canónico (ajustes)
 
@@ -340,15 +340,15 @@ ERP-241 (ACL):
 - [x] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
 
 ERP-242 (handler y cableado):
-- [ ] CA-13: `POST /cotizar` con body válido devuelve `200` y un array JSON de `CotizacionCanonica[]` plano.
-- [ ] CA-14: el `501 NOT_IMPLEMENTED` no existe en el flujo normal (el código `NOT_IMPLEMENTED` desaparece de `handler.ts`).
-- [ ] CA-15: el orquestador recibe como lista de ACLs solo `ProvMercantilAndinaACL` (PA-10); la respuesta contiene únicamente elementos con `proveedorId: "prov_mercantil_andina"`. *Corregido respecto del borrador y de Jira ERP-242 («Mercantil y los ACLs mockeados»).*
-- [ ] CA-16: con ACLs falsas en el test del orquestador, si un proveedor rechaza la respuesta conserva los elementos de los demás y agrega un único elemento de error con el `proveedorId` correcto, `estimado: true` y mensaje seguro (`Promise.allSettled`, nunca `Promise.all`); con solo Mercantil en producción, su rechazo produce un único elemento de error.
-- [ ] CA-17: una ACL que ignora la `AbortSignal` no hace que la respuesta supere ~4 s (`AbortController` global); los que respondieron antes se conservan.
-- [ ] CA-18: body inválido responde `400` con `{ "error": { "code": "SOLICITUD_INVALIDA" } }` sin invocar al servicio ni al orquestador.
-- [ ] CA-19: ni `handler.ts` ni `servicio.ts` importan ni instancian `SupabaseClient`; `ServicioCotizacion` se construye solo con un repository (stub).
-- [ ] CA-20: `deno check supabase/functions/cotizar/handler.ts` compila sin errores (subtarea ERP-254).
-- [ ] CA-28: el origen CORS sale de una variable de entorno y `index.ts` no responde `access-control-allow-origin: *` (PA-9; ADR-005/ADR-007).
+- [x] CA-13: `POST /cotizar` con body válido devuelve `200` y un array JSON de `CotizacionCanonica[]` plano.
+- [x] CA-14: el `501 NOT_IMPLEMENTED` no existe en el flujo normal (el código `NOT_IMPLEMENTED` desaparece de `handler.ts`).
+- [x] CA-15: el orquestador recibe como lista de ACLs solo `ProvMercantilAndinaACL` (PA-10); la respuesta contiene únicamente elementos con `proveedorId: "prov_mercantil_andina"`. *Archivos mapper de otras compañías en disco (ERP-242) no se registran en la lista de producción.*
+- [x] CA-16: con ACLs falsas en el test del orquestador, si un proveedor rechaza la respuesta conserva los elementos de los demás y agrega un único elemento de error con el `proveedorId` correcto, `estimado: true` y mensaje seguro (`Promise.allSettled`, nunca `Promise.all`); con solo Mercantil en producción, su rechazo produce un único elemento de error.
+- [x] CA-17: una ACL que ignora la `AbortSignal` no hace que la respuesta supere ~4 s (`AbortController` global); los que respondieron antes se conservan.
+- [x] CA-18: body inválido responde `400` con `{ "error": { "code": "SOLICITUD_INVALIDA" } }` sin invocar al servicio ni al orquestador.
+- [ ] CA-19: ni `handler.ts` ni `servicio.ts` importan ni instancian `SupabaseClient`; `ServicioCotizacion` se construye solo con un repository (stub). *Sigue el constructor `(supabase, orquestador)` del paso 04 con `supabase: unknown`; no se instancia un cliente real.*
+- [x] CA-20: `deno check supabase/functions/cotizar/handler.ts` compila sin errores (subtarea ERP-254).
+- [x] CA-28: el origen CORS sale de una variable de entorno y `index.ts` no responde `access-control-allow-origin: *` (PA-9; ADR-005/ADR-007). *El valor en el proyecto de despliegue es ERP-244 / ops, no este corte.*
 
 ERP-243 (tests):
 - [x] CA-21: existe `prov_mercantil_andina_test.ts` (convención Deno `_test.ts`) bajo `supabase/functions/cotizar/acl/mappers/` con los casos de éxito, falla y cache de token.
@@ -357,7 +357,7 @@ ERP-243 (tests):
 ERP-244 (variables):
 - [ ] CA-23: las variables obligatorias de §4.4 figuran configuradas por nombre en el despliegue de Edge Functions (verificación por nombres, sin exponer valores).
 - [ ] CA-24: con las variables configuradas, el ACL las lee en runtime y no devuelve el error de configuración.
-- [ ] CA-25: ningún archivo **nuevo o modificado por esta implementación** contiene credenciales, claves de suscripción ni tokens reales. Las ya versionadas (PA-8) no se tocan por ahora; el criterio de Jira ERP-244 para el repo completo queda sin cumplir hasta la tarea aparte de rotación y limpieza. *Corregido respecto del borrador.*
+- [x] CA-25: ningún archivo **nuevo o modificado por esta implementación** contiene credenciales, claves de suscripción ni tokens reales. Las ya versionadas (PA-8) no se tocan por ahora; el criterio de Jira ERP-244 para el repo completo queda sin cumplir hasta la tarea aparte de rotación y limpieza. *Corregido respecto del borrador.*
 
 ### Trazabilidad
 

@@ -14,6 +14,19 @@ import { ProvMercantilAndinaACL } from "./acl/mappers/prov_mercantil_andina.ts";
 const RAMOS = new Set(["automotor", "hogar"]);
 const COBERTURAS = new Set(["terceros", "terceros_completo", "todo_riesgo"]);
 const TIPOS_PROPIEDAD = new Set(["casa", "departamento", "consorcio", "comercio"]);
+const USOS = new Set(["particular", "comercial"]);
+const CLAVES_SOLICITUD = [
+  "ramo",
+  "conductor",
+  "coberturaDeseada",
+  "vehiculo",
+  "inmueble",
+  "codigoPostal",
+  "uso",
+  "gnc",
+  "ceroKm",
+  "sumaAsegurada",
+] as const;
 
 export interface CotizarPuerto {
   cotizar(solicitud: SolicitudCotizacion): Promise<CotizacionCanonica[]>;
@@ -72,15 +85,30 @@ function inmuebleValido(valor: unknown): boolean {
   return valor.anioConstruccion === undefined || esNumero(valor.anioConstruccion);
 }
 
+function opcionalesValidos(body: Record<string, unknown>): boolean {
+  if (body.codigoPostal !== undefined) {
+    if (!esTexto(body.codigoPostal) || !/^\d{4}$/.test(body.codigoPostal)) return false;
+  }
+  if (body.uso !== undefined) {
+    if (typeof body.uso !== "string" || !USOS.has(body.uso)) return false;
+  }
+  if (body.gnc !== undefined && typeof body.gnc !== "boolean") return false;
+  if (body.ceroKm !== undefined && typeof body.ceroKm !== "boolean") return false;
+  if (body.sumaAsegurada !== undefined && !esNumero(body.sumaAsegurada)) return false;
+  return true;
+}
+
 function solicitudValida(body: unknown): body is SolicitudCotizacion {
-  if (!esRegistro(body) || !clavesPermitidas(body, ["ramo", "conductor", "coberturaDeseada", "vehiculo", "inmueble"])) {
+  if (!esRegistro(body) || !clavesPermitidas(body, CLAVES_SOLICITUD)) {
     return false;
   }
   if (typeof body.ramo !== "string" || !RAMOS.has(body.ramo)) return false;
   if (typeof body.coberturaDeseada !== "string" || !COBERTURAS.has(body.coberturaDeseada)) return false;
   if (!conductorValido(body.conductor)) return false;
+  if (body.ramo === "automotor" && !vehiculoValido(body.vehiculo)) return false;
   if (body.vehiculo !== undefined && !vehiculoValido(body.vehiculo)) return false;
   if (body.inmueble !== undefined && !inmuebleValido(body.inmueble)) return false;
+  if (!opcionalesValidos(body)) return false;
   return true;
 }
 
@@ -89,7 +117,7 @@ export function aclsAutomotorPorDefecto(http: HttpClient): ProvMercantilAndinaAC
 }
 
 function servicioPorDefecto(): CotizarPuerto {
-  const baseUrl = Deno.env.get("MERCANTIL_API_BASE") ?? "https://apidev.mercantilandina.com.ar";
+  const baseUrl = Deno.env.get("MERCANTIL_API_BASE") ?? "";
   const http = new HttpClient(baseUrl, getOrCreateCB("prov_mercantil_andina"));
   return new ServicioCotizacion(null, new Orquestador(aclsAutomotorPorDefecto(http)));
 }
