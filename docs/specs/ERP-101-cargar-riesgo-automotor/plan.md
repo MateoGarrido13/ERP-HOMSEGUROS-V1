@@ -86,7 +86,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 
 ### Fase 2 – Pantalla
 
-- [ ] **T-3 – Crear la interfaz del decodificador de patente** (rebanada 2)
+- [x] **T-3 – Crear la interfaz del decodificador de patente** (rebanada 2)
   - **Qué:** interfaz `DecodificadorPatente`, implementación de ejemplo con un vehículo fijo y punto único de entrada. Acepta el resultado solo si trae marca, modelo y año completos; si no, devuelve `null`.
   - **Archivos:** `front/src/lib/cotizar/decodificador.ts` (nuevo), `front/src/lib/cotizar/decodificador.ejemplo.ts` (nuevo), `front/src/lib/cotizar/decodificador.test.ts` (nuevo), `front/src/lib/cotizar/index.ts` (modificar: se agrega la exportación)
   - **Depende de:** T-1
@@ -174,3 +174,5 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-04 | Plan | Versión inicial, escrita sobre la spec sin pendientes |
 | 2026-12-06 | Aprobación | Spec y plan aprobados por Yaco al mergear el PR #40 |
 | 2026-12-06 | T-2 | Desvío. El plan decía que los tests de ERP-89 pasarían sin cambios. No fue así: con `vehiculo` obligatorio en `EstadoCotizacion`, 4 aserciones de `estado.test.ts` y 8 fixtures de 4 archivos de test dejaron de compilar o de pasar. Se les agregó `vehiculo: null`, sin cambiar lo que verifican. Archivos extra tocados: `cliente-preseleccionado.test.tsx`, `datos-asegurado.test.tsx`, `proximo-paso.test.tsx` |
+| 2026-12-06 | T-3 | Se agregó `procesarPatente` en `decodificador.ts`, que no figuraba en el plan: reúne la validación de formato, la normalización y la decodificación en una función pura que se prueba con un doble |
+| 2026-12-06 | Rebanada 2 | Se parte en dos PR apilados porque T-3 y T-4 juntos daban ~500 líneas, sobre las ~400 que fija `docs/RISK.md`: `erp-101-vehiculo-decodificador` (T-3) y `erp-101-vehiculo-patente` (T-4, apilada sobre la primera) |
