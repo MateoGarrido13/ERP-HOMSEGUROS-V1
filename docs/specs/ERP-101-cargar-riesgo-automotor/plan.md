@@ -100,7 +100,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
   - **Cubre:** CA-1, CA-2, CA-3 (paso de etapa), CA-4 (paso de etapa), CA-11
   - **Verificación:** unit con un doble del decodificador para los casos `null` y falla. Live: con el servidor de desarrollo y un usuario PAS de prueba del seed, entrar a `/cotizar/vehiculo` sin cliente lleva a `/cotizar/asegurado`. Con cliente cargado, `ab12c` muestra «La patente no tiene un formato válido» y conserva lo escrito, y `aa111aa` pasa a la etapa 2. «Continuar» queda deshabilitado mientras la promesa del doble está pendiente.
 
-- [ ] **T-5 – Armar el formulario del vehículo** (rebanada 3)
+- [x] **T-5 – Armar el formulario del vehículo** (rebanada 3)
   - **Qué:** etapa 2 con Marca, Modelo/línea, Año, Código postal, Uso (desplegable, «Particular» por defecto), GNC, 0 km y Suma asegurada. Precarga lo decodificado o deja vacío, valida con `validarVehiculo`, marca todos los errores a la vez, y «Calcular cotización» ejecuta `cargarVehiculo` y navega a `/cotizar/proximo-paso` una sola vez. No llama a compañías ni a Supabase.
   - **Archivos:** `front/src/components/cotizar/cargar-vehiculo.tsx` (modificar), `front/src/components/cotizar/cargar-vehiculo.test.tsx` (modificar)
   - **Depende de:** T-4
@@ -177,3 +177,6 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-06 | T-3 | Se agregó `procesarPatente` en `decodificador.ts`, que no figuraba en el plan: reúne la validación de formato, la normalización y la decodificación en una función pura que se prueba con un doble |
 | 2026-12-06 | Rebanada 2 | Se parte en dos PR apilados porque T-3 y T-4 juntos daban ~500 líneas, sobre las ~400 que fija `docs/RISK.md`: `erp-101-vehiculo-decodificador` (T-3) y `erp-101-vehiculo-patente` (T-4, apilada sobre la primera) |
 | 2026-12-06 | T-4 | El repo no tiene testing-library ni jsdom, así que las pruebas del componente son de vista pura (`VistaCargarVehiculo`, `renderToStaticMarkup`) y la lógica de «Continuar» está en `procesarPatente` (T-3). El comportamiento en el navegador se probó en vivo con Playwright contra el servidor de desarrollo, mobile y escritorio |
+| 2026-12-06 | T-5 | Se agregó `resolverFormularioVehiculo` en `vehiculo.ts` (valida todo a la vez y arma el `VehiculoCotizacion`), el componente `Interruptor` en `components/ui/` para GNC y 0 km, y el archivo `formulario-vehiculo.tsx`, que no figuraban en la lista de archivos del plan. La etapa 2 salió de `cargar-vehiculo.tsx` para no pasar de ~250 líneas por archivo |
+| 2026-12-06 | T-5 | La suma asegurada se muestra tal como se escribe, sin separador de miles (Figma muestra «50.000»). La spec define el campo como solo dígitos; el formato con puntos queda como mejora aparte |
+| 2026-12-06 | T-5 | Se agregó `front/e2e/cotizar-vehiculo.spec.ts` (primer test E2E del repo): CA-1, 2, 3, 5 a 10, en escritorio y mobile. El plan no pedía E2E porque este flujo no figuraba como crítico; se agrega a pedido de Yaco |

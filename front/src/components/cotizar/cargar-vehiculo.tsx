@@ -11,10 +11,9 @@ import {
 } from "../../lib/cotizar/decodificador";
 import { RAMOS } from "../../lib/cotizar/ramos";
 import { BrandButton } from "../ui/brand-button";
-import { StatusBadge } from "../ui/status-badge";
 import { TextField } from "../ui/text-field";
 import { useCotizacion } from "./cotizacion-provider";
-import { Encabezado } from "./encabezado";
+import { EncabezadoVehiculo, FormularioVehiculo } from "./formulario-vehiculo";
 
 const BOTON = "h-9 text-[13px] lg:w-auto lg:px-4";
 export const ERROR_PATENTE = "La patente no tiene un formato válido";
@@ -25,7 +24,6 @@ export type EtapaVehiculo =
 
 interface VistaProps {
   ramo?: string;
-  etapa: EtapaVehiculo;
   patente: string;
   error?: string;
   decodificando: boolean;
@@ -34,41 +32,11 @@ interface VistaProps {
   onVolver: () => void;
 }
 
-// Vista pura de las dos etapas (se prueba sin navegador, como las demás).
-export function VistaCargarVehiculo({ ramo, etapa, patente, error, decodificando, onCambiarPatente, onContinuar, onVolver }: VistaProps) {
-  const encabezado = (
-    <>
-      <Encabezado titulo="Cargá el vehículo" />
-      <div className="flex items-center gap-2">
-        <span className="text-xs leading-4 text-hint">Ramo</span>
-        {ramo && <StatusBadge estado="info">{ramo}</StatusBadge>}
-      </div>
-    </>
-  );
-
-  // La etapa 2 (formulario del vehículo) llega en la próxima rebanada del plan:
-  // acá solo queda un marcador que muestra lo decodificado.
-  if (etapa.tipo === "formulario") {
-    return (
-      <div className="flex flex-col items-start gap-3 lg:max-w-[560px] lg:gap-4">
-        {encabezado}
-        <p className="text-sm font-medium text-title">Patente {etapa.patente}</p>
-        <p className="text-sm leading-5 text-slate">
-          {etapa.decodificado
-            ? `${etapa.decodificado.marca} ${etapa.decodificado.modelo} ${etapa.decodificado.anio}`
-            : "No pudimos decodificar el vehículo."}
-        </p>
-        <p className="text-sm leading-5 text-slate">El formulario del vehículo todavía no está disponible.</p>
-        <BrandButton variant="secondary" className={BOTON} onClick={onVolver}>
-          Volver
-        </BrandButton>
-      </div>
-    );
-  }
-
+// Vista pura de la etapa 1 (se prueba sin navegador, como las demás).
+export function VistaCargarVehiculo({ ramo, patente, error, decodificando, onCambiarPatente, onContinuar, onVolver }: VistaProps) {
   return (
     <form noValidate onSubmit={onContinuar} className="flex flex-col items-start gap-3 lg:max-w-[560px] lg:gap-4">
-      {encabezado}
+      <EncabezadoVehiculo ramo={ramo} />
       <TextField
         name="patente"
         label="Patente"
@@ -92,7 +60,7 @@ export function VistaCargarVehiculo({ ramo, etapa, patente, error, decodificando
   );
 }
 
-// CU-17 pasos 1 a 3.
+// CU-17 pasos 1 a 3 y paso a la etapa 2.
 export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { decodificador?: DecodificadorPatente }) {
   const { estado, enviar } = useCotizacion();
   const router = useRouter();
@@ -139,19 +107,24 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
     setEtapa({ tipo: "formulario", patente: resultado.patente, decodificado: resultado.decodificado });
   }
 
+  const volver = () => {
+    enviar({ tipo: "quitarVehiculo" });
+    router.push("/cotizar/asegurado");
+  };
+
+  if (etapa.tipo === "formulario") {
+    return <FormularioVehiculo ramo={ramo?.nombre} patente={etapa.patente} decodificado={etapa.decodificado} onVolver={volver} />;
+  }
+
   return (
     <VistaCargarVehiculo
       ramo={ramo?.nombre}
-      etapa={etapa}
       patente={patente}
       error={error}
       decodificando={decodificando}
       onCambiarPatente={setPatente}
       onContinuar={continuar}
-      onVolver={() => {
-        enviar({ tipo: "quitarVehiculo" });
-        router.push("/cotizar/asegurado");
-      }}
+      onVolver={volver}
     />
   );
 }
