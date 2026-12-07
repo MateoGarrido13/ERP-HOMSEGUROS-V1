@@ -107,7 +107,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
   - **Cubre:** CA-3, CA-4, CA-5, CA-6, CA-7, CA-8, CA-9, CA-10, CA-13, CA-16, CA-17
   - **Verificación:** unit. Con datos válidos el estado queda con la patente normalizada y todos los campos, y la navegación ocurre una vez aun con doble clic. Con el decodificador en `null` los tres campos aparecen vacíos y sin error. `fetch` no se llama. Live a 390, 768, 1024 y 1440 px: sin scroll horizontal, y la pantalla coincide con los frames de 2.1. Las capturas se comparan con la alta fidelidad.
 
-- [ ] **T-6 – Cambiar la patente sin perder lo corregido** (rebanada 4)
+- [x] **T-6 – Cambiar la patente sin perder lo corregido** (rebanada 4)
   - **Qué:** enlace «Cambiar patente» que vuelve a la etapa 1. Al confirmar otra patente, marca, modelo/línea y año se reemplazan solo si están vacíos o iguales al valor decodificado anterior. Código postal, uso, GNC, 0 km y suma se conservan siempre. La regla de fusión es una función pura.
   - **Archivos:** `front/src/lib/cotizar/vehiculo.ts` (modificar: función de fusión), `front/src/lib/cotizar/vehiculo.test.ts` (modificar), `front/src/components/cotizar/cargar-vehiculo.tsx` (modificar), `front/src/components/cotizar/cargar-vehiculo.test.tsx` (modificar)
   - **Depende de:** T-5
@@ -180,3 +180,6 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-06 | T-5 | Se agregó `resolverFormularioVehiculo` en `vehiculo.ts` (valida todo a la vez y arma el `VehiculoCotizacion`), el componente `Interruptor` en `components/ui/` para GNC y 0 km, y el archivo `formulario-vehiculo.tsx`, que no figuraban en la lista de archivos del plan. La etapa 2 salió de `cargar-vehiculo.tsx` para no pasar de ~250 líneas por archivo |
 | 2026-12-06 | T-5 | La suma asegurada se muestra tal como se escribe, sin separador de miles (Figma muestra «50.000»). La spec define el campo como solo dígitos; el formato con puntos queda como mejora aparte |
 | 2026-12-06 | T-5 | Se agregó `front/e2e/cotizar-vehiculo.spec.ts` (primer test E2E del repo): CA-1, 2, 3, 5 a 10, en escritorio y mobile. El plan no pedía E2E porque este flujo no figuraba como crítico; se agrega a pedido de Yaco |
+| 2026-12-07 | T-6 | Los valores del formulario pasaron de `FormularioVehiculo` al contenedor `CargarVehiculo`, porque el formulario se desmonta al volver a la etapa 1 y perdería lo corregido. `FormularioVehiculo` quedó controlado y `EtapaVehiculo` dejó de exportarse |
+| 2026-12-07 | T-6 | Al tocar «Cambiar patente», la etapa 1 abre con la patente actual escrita. Figma no dibuja ese estado (reutiliza el de patente inicial); se tomó por simplicidad y queda para confirmar con Yaco |
+| 2026-12-07 | T-6 | Si la nueva patente no decodifica, se conserva el decodificado anterior como referencia para la próxima fusión |

@@ -2,6 +2,8 @@
 // Módulo puro: la validación ocurre una sola vez, en el formulario, que es
 // donde entra el dato. El estado de la cotización recibe un vehículo ya válido.
 
+import type { VehiculoDecodificado } from "./decodificador";
+
 export const USOS = ["particular", "comercial"] as const;
 export type UsoVehiculo = (typeof USOS)[number];
 
@@ -110,5 +112,28 @@ export function resolverFormularioVehiculo(
       ceroKm: valores.ceroKm,
       sumaAsegurada: Number(valores.sumaAsegurada.trim()),
     },
+  };
+}
+
+// Cambiar la patente después de decodificar (CU-17 SUP_2). Marca, modelo/línea
+// y año se reemplazan solo si están vacíos o siguen iguales al valor decodificado
+// anterior; lo que el PAS corrigió a mano se conserva. Código postal, uso, GNC,
+// 0 km y suma asegurada no se tocan nunca. Si la nueva patente no decodifica,
+// no hay nada que reemplazar.
+export function fusionarDecodificado(
+  valores: ValoresFormularioVehiculo,
+  anterior: VehiculoDecodificado | null,
+  nuevo: VehiculoDecodificado | null,
+): ValoresFormularioVehiculo {
+  if (!nuevo) return valores;
+  const reemplazar = (actual: string, previo: string | undefined, valorNuevo: string) => {
+    const texto = actual.trim();
+    return texto === "" || texto === previo?.trim() ? valorNuevo : actual;
+  };
+  return {
+    ...valores,
+    marca: reemplazar(valores.marca, anterior?.marca, nuevo.marca),
+    modelo: reemplazar(valores.modelo, anterior?.modelo, nuevo.modelo),
+    anio: reemplazar(valores.anio, anterior ? String(anterior.anio) : undefined, String(nuevo.anio)),
   };
 }

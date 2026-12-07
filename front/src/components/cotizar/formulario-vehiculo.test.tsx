@@ -21,6 +21,7 @@ const vista = (cambios: Partial<Parameters<typeof VistaFormularioVehiculo>[0]> =
       enviando={false}
       onCambiar={nada}
       onCalcular={nada}
+      onEditarPatente={nada}
       onVolver={nada}
       {...cambios}
     />,
@@ -47,6 +48,16 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9)", () => {
       expect(h).toContain(t);
     expect(h).toContain('placeholder="Ej: Fiat"');
     expect(h).toContain('placeholder="Mínimo $100.000"');
+  });
+
+  it("muestra la patente con el enlace «Cambiar patente» (CA-12)", () => {
+    const h = vista();
+    expect(h).toContain("AB123CD");
+    expect(h).toMatch(/<button[^>]*type="button"[^>]*>Cambiar patente<\/button>/);
+  });
+
+  it("enviando: «Cambiar patente» queda deshabilitado", () => {
+    expect(vista({ enviando: true })).toMatch(/<button[^>]*disabled=""[^>]*>Cambiar patente<\/button>/);
   });
 
   it("deja un solo «Volver»", () => {
