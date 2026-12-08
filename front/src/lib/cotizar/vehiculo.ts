@@ -115,25 +115,22 @@ export function resolverFormularioVehiculo(
   };
 }
 
-// Cambiar la patente después de decodificar (CU-17 SUP_2). Marca, modelo/línea
-// y año se reemplazan solo si están vacíos o siguen iguales al valor decodificado
-// anterior; lo que el PAS corrigió a mano se conserva. Código postal, uso, GNC,
-// 0 km y suma asegurada no se tocan nunca. Si la nueva patente no decodifica,
-// no hay nada que reemplazar.
+// Qué pasa con el formulario al confirmar una patente (CU-17 SUP_2). La patente
+// identifica al vehículo real, así que si cambió y la nueva decodifica, marca,
+// modelo/línea y año se pisan siempre con lo decodificado: no se mezclan datos de
+// dos autos. Si no decodifica, o si el PAS confirmó la misma patente, no se toca
+// nada (lo ya corregido se conserva). Código postal, uso, GNC, 0 km y suma
+// asegurada no se tocan nunca.
 export function fusionarDecodificado(
   valores: ValoresFormularioVehiculo,
-  anterior: VehiculoDecodificado | null,
-  nuevo: VehiculoDecodificado | null,
+  decodificado: VehiculoDecodificado | null,
+  patenteCambio: boolean,
 ): ValoresFormularioVehiculo {
-  if (!nuevo) return valores;
-  const reemplazar = (actual: string, previo: string | undefined, valorNuevo: string) => {
-    const texto = actual.trim();
-    return texto === "" || texto === previo?.trim() ? valorNuevo : actual;
-  };
+  if (!decodificado || !patenteCambio) return valores;
   return {
     ...valores,
-    marca: reemplazar(valores.marca, anterior?.marca, nuevo.marca),
-    modelo: reemplazar(valores.modelo, anterior?.modelo, nuevo.modelo),
-    anio: reemplazar(valores.anio, anterior ? String(anterior.anio) : undefined, String(nuevo.anio)),
+    marca: decodificado.marca,
+    modelo: decodificado.modelo,
+    anio: String(decodificado.anio),
   };
 }

@@ -148,12 +148,12 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
 });
 
 describe("fusionarDecodificado (CA-12, SUP-2)", () => {
-  const ANTERIOR = { marca: "Chevrolet", modelo: "Onix 1.2 LT", anio: 2021 };
   const NUEVO = { marca: "Fiat", modelo: "Cronos 1.3", anio: 2023 };
-  const BASE: ValoresFormularioVehiculo = {
-    marca: "Chevrolet",
-    modelo: "Onix 1.2 LT",
-    anio: "2021",
+  // El PAS corrigió a mano marca, modelo y año, y cargó el resto.
+  const CORREGIDOS: ValoresFormularioVehiculo = {
+    marca: "Chevrolet Argentina",
+    modelo: "Onix Plus",
+    anio: "2022",
     codigoPostal: "1425",
     sumaAsegurada: "1500000",
     uso: "comercial",
@@ -161,47 +161,46 @@ describe("fusionarDecodificado (CA-12, SUP-2)", () => {
     ceroKm: true,
   };
 
-  it("reemplaza marca, modelo y año que siguen iguales al valor decodificado anterior", () => {
-    expect(fusionarDecodificado(BASE, ANTERIOR, NUEVO)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
+  describe("cambió la patente y la nueva decodifica", () => {
+    it("pisa marca, modelo y año con lo decodificado, aunque el PAS los haya corregido", () => {
+      expect(fusionarDecodificado(CORREGIDOS, NUEVO, true)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
+    });
+
+    it("completa los campos que estaban vacíos", () => {
+      const vacios = { ...CORREGIDOS, marca: "", modelo: "", anio: "" };
+      expect(fusionarDecodificado(vacios, NUEVO, true)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
+    });
+
+    it("conserva siempre código postal, uso, GNC, 0 km y suma", () => {
+      expect(fusionarDecodificado(CORREGIDOS, NUEVO, true)).toMatchObject({
+        codigoPostal: "1425",
+        sumaAsegurada: "1500000",
+        uso: "comercial",
+        gnc: true,
+        ceroKm: true,
+      });
+    });
   });
 
-  it("conserva la marca que el PAS corrigió a mano", () => {
-    const r = fusionarDecodificado({ ...BASE, marca: "Chevrolet Argentina" }, ANTERIOR, NUEVO);
-    expect(r).toMatchObject({ marca: "Chevrolet Argentina", modelo: "Cronos 1.3", anio: "2023" });
+  describe("cambió la patente y la nueva no decodifica", () => {
+    it("no pisa ningún campo", () => {
+      expect(fusionarDecodificado(CORREGIDOS, null, true)).toEqual(CORREGIDOS);
+    });
   });
 
-  it("conserva modelo y año corregidos", () => {
-    const r = fusionarDecodificado({ ...BASE, modelo: "Onix Plus", anio: "2022" }, ANTERIOR, NUEVO);
-    expect(r).toMatchObject({ marca: "Fiat", modelo: "Onix Plus", anio: "2022" });
-  });
+  describe("el PAS confirmó la misma patente", () => {
+    it("conserva marca, modelo y año que ya había corregido", () => {
+      expect(fusionarDecodificado(CORREGIDOS, NUEVO, false)).toEqual(CORREGIDOS);
+    });
 
-  it("completa un campo vacío aunque lo demás esté corregido", () => {
-    const r = fusionarDecodificado({ ...BASE, marca: "Ford", modelo: "", anio: "" }, ANTERIOR, NUEVO);
-    expect(r).toMatchObject({ marca: "Ford", modelo: "Cronos 1.3", anio: "2023" });
-  });
-
-  it("sin decodificado anterior completa solo los vacíos", () => {
-    const vacios = { ...BASE, marca: "", modelo: "", anio: "" };
-    expect(fusionarDecodificado(vacios, null, NUEVO)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
-    expect(fusionarDecodificado({ ...vacios, marca: "Ford" }, null, NUEVO).marca).toBe("Ford");
-  });
-
-  it("si la nueva patente no decodifica no toca nada", () => {
-    expect(fusionarDecodificado(BASE, ANTERIOR, null)).toEqual(BASE);
-  });
-
-  it("compara sin espacios sobrantes", () => {
-    expect(fusionarDecodificado({ ...BASE, marca: " Chevrolet " }, ANTERIOR, NUEVO).marca).toBe("Fiat");
-  });
-
-  it("conserva siempre código postal, uso, GNC, 0 km y suma", () => {
-    const r = fusionarDecodificado(BASE, ANTERIOR, NUEVO);
-    expect(r).toMatchObject({ codigoPostal: "1425", sumaAsegurada: "1500000", uso: "comercial", gnc: true, ceroKm: true });
+    it("sin decodificar tampoco toca nada", () => {
+      expect(fusionarDecodificado(CORREGIDOS, null, false)).toEqual(CORREGIDOS);
+    });
   });
 
   it("no modifica el objeto recibido", () => {
-    const copia = { ...BASE };
-    fusionarDecodificado(BASE, ANTERIOR, NUEVO);
-    expect(BASE).toEqual(copia);
+    const copia = { ...CORREGIDOS };
+    fusionarDecodificado(CORREGIDOS, NUEVO, true);
+    expect(CORREGIDOS).toEqual(copia);
   });
 });

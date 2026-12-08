@@ -4,11 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { decodificador as decodificadorPorDefecto } from "../../lib/cotizar";
-import {
-  procesarPatente,
-  type DecodificadorPatente,
-  type VehiculoDecodificado,
-} from "../../lib/cotizar/decodificador";
+import { procesarPatente, type DecodificadorPatente } from "../../lib/cotizar/decodificador";
 import { RAMOS } from "../../lib/cotizar/ramos";
 import { fusionarDecodificado, type ValoresFormularioVehiculo } from "../../lib/cotizar/vehiculo";
 import { BrandButton } from "../ui/brand-button";
@@ -69,10 +65,9 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
   const [etapa, setEtapa] = useState<EtapaVehiculo>("patente");
   // Lo escrito en el campo de la etapa 1.
   const [patente, setPatente] = useState("");
-  // La patente ya confirmada y lo que se decodificó para ella. Los valores del
-  // formulario viven acá para que «Cambiar patente» no pierda lo corregido (SUP-2).
+  // La patente ya confirmada. Los valores del formulario viven acá para que
+  // «Cambiar patente» conserve código postal, uso, GNC, 0 km y suma (SUP-2).
   const [patenteConfirmada, setPatenteConfirmada] = useState("");
-  const [decodificado, setDecodificado] = useState<VehiculoDecodificado | null>(null);
   const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => valoresIniciales(null));
   const [error, setError] = useState<string | undefined>();
   const [decodificando, setDecodificando] = useState(false);
@@ -109,10 +104,9 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
       return;
     }
     setError(undefined);
-    setValores((v) => fusionarDecodificado(v, decodificado, resultado.decodificado));
-    // Si la nueva patente no decodifica se conserva el decodificado anterior como
-    // referencia: lo que el PAS no corrigió sigue igual a él.
-    if (resultado.decodificado) setDecodificado(resultado.decodificado);
+    // `resultado.patente` ya viene normalizada, igual que `patenteConfirmada`.
+    const patenteCambio = resultado.patente !== patenteConfirmada;
+    setValores((v) => fusionarDecodificado(v, resultado.decodificado, patenteCambio));
     setPatenteConfirmada(resultado.patente);
     setEtapa("formulario");
   }

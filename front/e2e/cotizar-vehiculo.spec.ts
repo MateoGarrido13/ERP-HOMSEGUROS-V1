@@ -89,41 +89,63 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await expect(page).toHaveURL(/cotizar\/vehiculo/);
   });
 
-  test("cambiar la patente conserva lo corregido y lo cargado (CA-12)", async ({ page }) => {
+  // El decodificador de ejemplo devuelve siempre Chevrolet Onix 1.2 LT 2021.
+  async function cargarYCorregir(page: Page) {
     await llegarConClienteElegido(page);
     await page.fill("input[name=patente]", "aa111aa");
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.fill("input[name=marca]", "Chevrolet Argentina");
+    await page.fill("input[name=modelo]", "Onix Plus");
+    await page.fill("input[name=anio]", "2022");
     await page.fill("input[name=codigoPostal]", "1425");
     await page.fill("input[name=sumaAsegurada]", "1500000");
     await page.selectOption("select[name=uso]", "comercial");
     await page.locator("label:has-text('GNC')").click();
+    await page.locator("label:has-text('0 km')").click();
+  }
+
+  test("cambiar a otra patente pisa marca, modelo y año con lo decodificado y conserva lo demás (CA-12)", async ({ page }) => {
+    await cargarYCorregir(page);
     await page.getByRole("button", { name: "Cambiar patente" }).click();
     // Vuelve a la etapa 1 con la patente actual escrita.
     await expect(page.locator("input[name=patente]")).toHaveValue("AA111AA");
     await page.fill("input[name=patente]", "ab123cd");
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByText("AB123CD", { exact: true })).toBeVisible();
-    await expect(page.locator("input[name=marca]")).toHaveValue("Chevrolet Argentina");
+    await expect(page.locator("input[name=marca]")).toHaveValue("Chevrolet");
+    await expect(page.locator("input[name=modelo]")).toHaveValue("Onix 1.2 LT");
+    await expect(page.locator("input[name=anio]")).toHaveValue("2021");
     await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
     await expect(page.locator("input[name=sumaAsegurada]")).toHaveValue("1500000");
     await expect(page.locator("select[name=uso]")).toHaveValue("comercial");
     await expect(page.locator("input[name=gnc]")).toBeChecked();
+    await expect(page.locator("input[name=ceroKm]")).toBeChecked();
     await sinScrollHorizontal(page);
   });
 
-  test("cambiar a una patente inválida marca el error y no pierde lo cargado (CA-12, CA-2)", async ({ page }) => {
-    await llegarConClienteElegido(page);
-    await page.fill("input[name=patente]", "aa111aa");
+  test("confirmar la misma patente conserva lo corregido (CA-12)", async ({ page }) => {
+    await cargarYCorregir(page);
+    await page.getByRole("button", { name: "Cambiar patente" }).click();
     await page.getByRole("button", { name: "Continuar" }).click();
-    await page.fill("input[name=codigoPostal]", "1425");
+    await expect(page.getByText("AA111AA", { exact: true })).toBeVisible();
+    await expect(page.locator("input[name=marca]")).toHaveValue("Chevrolet Argentina");
+    await expect(page.locator("input[name=modelo]")).toHaveValue("Onix Plus");
+    await expect(page.locator("input[name=anio]")).toHaveValue("2022");
+    await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
+  });
+
+  test("una patente inválida al cambiar marca el error y no pierde lo cargado (CA-12, CA-2)", async ({ page }) => {
+    await cargarYCorregir(page);
     await page.getByRole("button", { name: "Cambiar patente" }).click();
     await page.fill("input[name=patente]", "ab12c");
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByText("La patente no tiene un formato válido")).toBeVisible();
-    await page.fill("input[name=patente]", "ab123cd");
+    // Se vuelve a confirmar la patente original: sigue todo lo corregido.
+    await page.fill("input[name=patente]", "aa111aa");
     await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.locator("input[name=marca]")).toHaveValue("Chevrolet Argentina");
     await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
+    await expect(page.locator("input[name=sumaAsegurada]")).toHaveValue("1500000");
   });
 
   test("datos válidos navegan una sola vez aun con doble clic, sin consultar compañías (CA-10)", async ({ page }) => {

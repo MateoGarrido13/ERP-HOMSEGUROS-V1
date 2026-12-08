@@ -108,11 +108,11 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
   - **Verificación:** unit. Con datos válidos el estado queda con la patente normalizada y todos los campos, y la navegación ocurre una vez aun con doble clic. Con el decodificador en `null` los tres campos aparecen vacíos y sin error. `fetch` no se llama. Live a 390, 768, 1024 y 1440 px: sin scroll horizontal, y la pantalla coincide con los frames de 2.1. Las capturas se comparan con la alta fidelidad.
 
 - [x] **T-6 – Cambiar la patente sin perder lo corregido** (rebanada 4)
-  - **Qué:** enlace «Cambiar patente» que vuelve a la etapa 1. Al confirmar otra patente, marca, modelo/línea y año se reemplazan solo si están vacíos o iguales al valor decodificado anterior. Código postal, uso, GNC, 0 km y suma se conservan siempre. La regla de fusión es una función pura.
+  - **Qué:** enlace «Cambiar patente» que vuelve a la etapa 1. Al confirmar: si la patente cambió y la nueva decodifica, marca, modelo/línea y año se pisan con lo decodificado; si no decodifica, o es la misma patente, no se pisa nada. Código postal, uso, GNC, 0 km y suma se conservan siempre. La regla es una función pura que recibe si la patente cambió (se compara la normalizada con la ya confirmada).
   - **Archivos:** `front/src/lib/cotizar/vehiculo.ts` (modificar: función de fusión), `front/src/lib/cotizar/vehiculo.test.ts` (modificar), `front/src/components/cotizar/cargar-vehiculo.tsx` (modificar), `front/src/components/cotizar/cargar-vehiculo.test.tsx` (modificar)
   - **Depende de:** T-5
   - **Cubre:** CA-12, SUP-2
-  - **Verificación:** unit de la función de fusión. Marca corregida a mano se conserva. Año sin tocar se reemplaza. Un campo vacío se completa. Live: cargar el formulario, corregir la marca, cambiar la patente, y confirmar que la marca corregida sigue y el código postal también.
+  - **Verificación:** unit de la función de fusión: patente que cambió y decodifica pisa los tres campos aunque estén corregidos; sin decodificar no pisa nada; misma patente conserva lo corregido; el resto se conserva siempre. E2E: corregir marca, modelo y año, cambiar la patente y confirmar que vuelven a lo decodificado y que el código postal, la suma, el uso y los interruptores siguen; confirmar la misma patente y ver que lo corregido sigue.
 
 ### Fase 3 – Conexión con el flujo
 
@@ -182,4 +182,5 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-06 | T-5 | Se agregó `front/e2e/cotizar-vehiculo.spec.ts` (primer test E2E del repo): CA-1, 2, 3, 5 a 10, en escritorio y mobile. El plan no pedía E2E porque este flujo no figuraba como crítico; se agrega a pedido de Yaco |
 | 2026-12-07 | T-6 | Los valores del formulario pasaron de `FormularioVehiculo` al contenedor `CargarVehiculo`, porque el formulario se desmonta al volver a la etapa 1 y perdería lo corregido. `FormularioVehiculo` quedó controlado y `EtapaVehiculo` dejó de exportarse |
 | 2026-12-07 | T-6 | Al tocar «Cambiar patente», la etapa 1 abre con la patente actual escrita. Figma no dibuja ese estado (reutiliza el de patente inicial); se tomó por simplicidad y queda para confirmar con Yaco |
-| 2026-12-07 | T-6 | Si la nueva patente no decodifica, se conserva el decodificado anterior como referencia para la próxima fusión |
+| 2026-12-08 | T-6 | Cambió la regla por decisión de Yaco (SUP-2 y CA-12 de la spec): al cambiar la patente y decodificar la nueva, marca, modelo/línea y año se pisan siempre; sin decodificar o con la misma patente no se pisa nada. `fusionarDecodificado` quedó más simple (recibe si la patente cambió) y se eliminó el estado `decodificado` del contenedor, que solo servía de referencia a la regla anterior |
+| 2026-12-08 | T-6 | El E2E ahora sí observa el pisado, porque el decodificador de ejemplo devuelve Chevrolet Onix 1.2 LT 2021 para cualquier patente. Se agregó la variable `E2E_SLOWMO` a `playwright.config.ts` para grabar los videos más lentos; sin la variable no hay demora y el CI no cambia |
