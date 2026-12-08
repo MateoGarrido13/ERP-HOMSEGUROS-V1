@@ -14,6 +14,9 @@ export default defineConfig({
     trace: "on",
     video: "on",
     screenshot: "on",
+    // Para grabar videos legibles: `E2E_SLOWMO=600 npm run e2e -- <spec> --timeout=120000`.
+    // Sin la variable no hay demora, así que el CI no se vuelve lento.
+    launchOptions: { slowMo: Number(process.env.E2E_SLOWMO ?? 0) },
   },
   projects: [
     { name: "escritorio", use: { ...devices["Desktop Chrome"] } },

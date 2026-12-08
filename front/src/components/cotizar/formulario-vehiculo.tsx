@@ -57,11 +57,12 @@ interface VistaProps {
   enviando: boolean;
   onCambiar: <K extends keyof ValoresFormularioVehiculo>(campo: K, valor: ValoresFormularioVehiculo[K]) => void;
   onCalcular: (e: FormEvent) => void;
+  onEditarPatente: () => void;
   onVolver: () => void;
 }
 
 // Vista pura de la etapa 2 (se prueba sin navegador, como las demás).
-export function VistaFormularioVehiculo({ ramo, patente, valores, errores, enviando, onCambiar, onCalcular, onVolver }: VistaProps) {
+export function VistaFormularioVehiculo({ ramo, patente, valores, errores, enviando, onCambiar, onCalcular, onEditarPatente, onVolver }: VistaProps) {
   const campo = (
     name: "marca" | "modelo" | "anio" | "codigoPostal" | "sumaAsegurada",
     label: string,
@@ -88,7 +89,17 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
       <EncabezadoVehiculo ramo={ramo} />
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-title">Patente</span>
-        <span className="text-sm text-title">{patente}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-title">{patente}</span>
+          <button
+            type="button"
+            onClick={onEditarPatente}
+            disabled={enviando}
+            className="text-sm font-medium text-primary-deep underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:text-disabled-fg"
+          >
+            Cambiar patente
+          </button>
+        </div>
       </div>
       <div className="flex w-full items-start gap-3">
         {campo("marca", "Marca", "Ej: Fiat")}
@@ -136,7 +147,10 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
 interface FormularioProps {
   ramo?: string;
   patente: string;
-  decodificado: VehiculoDecodificado | null;
+  // Los valores viven en el contenedor para sobrevivir a «Cambiar patente».
+  valores: ValoresFormularioVehiculo;
+  onCambiarValor: VistaProps["onCambiar"];
+  onEditarPatente: () => void;
   onVolver: () => void;
   // Solo lo usan las pruebas; en la app es el año de hoy.
   anioActual?: number;
@@ -145,10 +159,9 @@ interface FormularioProps {
 // CU-17 pasos 4 a 6. «Calcular cotización» valida todo a la vez, guarda el
 // vehículo en la cotización y pasa a la pantalla provisoria. No consulta a
 // ninguna compañía ni a Supabase (RN-7, CA-10).
-export function FormularioVehiculo({ ramo, patente, decodificado, onVolver, anioActual }: FormularioProps) {
+export function FormularioVehiculo({ ramo, patente, valores, onCambiarValor, onEditarPatente, onVolver, anioActual }: FormularioProps) {
   const { enviar } = useCotizacion();
   const router = useRouter();
-  const [valores, setValores] = useState(() => valoresIniciales(decodificado));
   const [errores, setErrores] = useState<ErroresVehiculo>({});
   const [enviando, setEnviando] = useState(false);
   // Un doble toque en «Calcular cotización» no navega dos veces.
@@ -176,8 +189,9 @@ export function FormularioVehiculo({ ramo, patente, decodificado, onVolver, anio
       valores={valores}
       errores={errores}
       enviando={enviando}
-      onCambiar={(campo, valor) => setValores((v) => ({ ...v, [campo]: valor }))}
+      onCambiar={onCambiarValor}
       onCalcular={calcular}
+      onEditarPatente={onEditarPatente}
       onVolver={onVolver}
     />
   );

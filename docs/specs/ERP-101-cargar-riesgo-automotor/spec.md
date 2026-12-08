@@ -17,7 +17,7 @@
 - Esta US agrega la pantalla donde el PAS carga el vehículo, entre «Datos del asegurado» (ERP-89) y la comparación (ERP-104).
 - Sigue el criterio de aceptación de Jira, no el paso 7 del CU: «Calcular cotización» valida, guarda los datos en la cotización en curso y pasa a una pantalla provisoria. No se consulta a ninguna compañía (ERP-104 lo hace).
 - La decodificación de patente es una interfaz con implementación de ejemplo (un vehículo fijo). Se cambia por el servicio real sin tocar las pantallas (SUP-1).
-- Cambiar la patente después de decodificar conserva lo que el PAS ya corrigió (SUP-2). «Uso» es un solo campo (SUP-6).
+- Cambiar la patente después de decodificar pisa marca, modelo/línea y año con lo que decodifica la nueva patente, y conserva código postal, uso, GNC, 0 km y suma (SUP-2, regla cambiada el 2026-12-08). «Uso» es un solo campo (SUP-6).
 - El bloqueo por póliza vigente de otro PAS (CU-17 `2b`, RN_14) no entra acá: lo implementa ERP-306, que toca datos y seguridad (PA-3, resuelta).
 - «Volver» abre «Datos del asegurado» con el cliente conservado. El CU-17 se corrigió en el mismo cambio (PA-2, resuelta).
 - Los 28 frames de Figma están dibujados y Yaco los aprobó el 2026-12-04, con un cambio: un solo «Volver», el botón de abajo (PA-1, resuelta).
@@ -108,7 +108,13 @@ interface DecodificadorPatente {
 6. Con todo válido, `cargarVehiculo` guarda los datos y navega a `/cotizar/proximo-paso`. No se llama a ninguna compañía.
 7. «Volver» (en cualquiera de las etapas) ejecuta `quitarVehiculo`, descarta lo escrito y navega a `/cotizar/asegurado` («Datos del asegurado»), con el cliente conservado (PA-2).
 
-Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Cambiar patente», que vuelve a la etapa 1. Al confirmar otra patente se decodifica de nuevo. Marca, modelo/línea y año se reemplazan solo si están vacíos o todavía iguales al valor decodificado anterior; los que el PAS corrigió se conservan. Código postal, uso, GNC, 0 km y suma asegurada se conservan siempre.
+Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Cambiar patente», que vuelve a la etapa 1. Al confirmar se decodifica de nuevo. La patente identifica al vehículo real, así que no se mezclan datos de dos autos:
+
+1. Si la patente cambió y la nueva decodifica, marca, modelo/línea y año se pisan siempre con lo decodificado, aunque el PAS los haya corregido.
+2. Si la patente cambió y la nueva no decodifica, no se pisa ningún campo.
+3. Si el PAS confirma la misma patente (tocó «Cambiar patente» y «Continuar» sin modificarla), se conservan también marca, modelo/línea y año que ya había corregido.
+
+Código postal, uso, GNC, 0 km y suma asegurada se conservan siempre. La patente se compara normalizada (mayúsculas y sin espacios en los bordes). Al volver a la etapa 1, el campo muestra la patente actual.
 
 ### 4.2 Pantallas y estados
 
@@ -188,7 +194,7 @@ Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Ca
 - [ ] CA-9: Con todo válido, los datos quedan en el estado de la cotización (patente normalizada, marca, modelo/línea, año, código postal, uso, GNC, 0 km y suma) y se navega a la pantalla provisoria, que muestra cliente y vehículo.
 - [ ] CA-10: No se llama a ninguna compañía ni a ninguna función de Supabase al cargar el riesgo, y el cliente de la cotización no cambia.
 - [ ] CA-11: «Volver» deja `vehiculo` en `null`, conserva el cliente y navega a `/cotizar/asegurado`.
-- [ ] CA-12: Cambiar la patente después de decodificar conserva marca, modelo/línea y año que el PAS corrigió, y conserva código postal, uso, GNC, 0 km y suma.
+- [ ] CA-12: Cambiar la patente después de decodificar pisa marca, modelo/línea y año con lo que decodifica la nueva patente, y conserva código postal, uso, GNC, 0 km y suma. Si la nueva patente no decodifica, o es la misma, no se pisa ningún campo.
 - [ ] CA-13: «Uso» es un solo campo, con «Particular» por defecto.
 - [ ] CA-14: Elegir otro cliente o cambiar de ramo borra el vehículo cargado.
 - [ ] CA-15: «Cotizar ahora», «Confirmar cliente» y «Usar este cliente» llevan a `/cotizar/vehiculo`.
@@ -202,7 +208,8 @@ Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Ca
 | Que «Calcular cotización» consulte a las compañías, como dice el paso 7 del CU | El criterio de aceptación de Jira dice que no se consulta a ninguna en este paso. La consulta y la comparación son ERP-104. |
 | Incluir el bloqueo por póliza vigente de otro PAS | Toca datos y seguridad (una función con permisos elevados) y tiene su propio ticket, ERP-306, con revisión independiente. |
 | Dos pantallas con rutas separadas para patente y formulario | La etapa de patente es un solo campo y el flujo necesita conservar lo cargado al volver. Una ruta con dos etapas evita estado compartido entre páginas. |
-| Reiniciar el formulario al cambiar la patente | Haría perder lo que el PAS ya corrigió a mano (SUP-2). |
+| Reiniciar el formulario al cambiar la patente | Haría perder código postal, uso, GNC, 0 km y suma, que no dependen de la patente (SUP-2). |
+| Conservar la marca, el modelo y el año que el PAS corrigió al cambiar de patente (primera decisión, 2026-12-03) | Mezclaría datos de dos vehículos distintos: la patente identifica al vehículo real (SUP-2, 2026-12-08). |
 | Copiar el interruptor «Comercial» y el campo «Uso» del prototipo | Son el mismo dato. Se deja un solo campo (SUP-6). |
 | Persistir el vehículo en base | Guardar y retomar (CU-12) está diferido; ERP-89 también deja la cotización solo en sesión. |
 | Catálogo de marcas y modelos | No existe fuente de datos; marca y modelo/línea son texto. |
@@ -210,7 +217,7 @@ Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Ca
 ## 9. Supuestos
 
 - [x] SUP-1: La decodificación queda simulada con un vehículo fijo, detrás de la interfaz `DecodificadorPatente` (CU-17 SUP_1) → *confirmado por: Yaco, 2026-12-03*
-- [x] SUP-2: Cambiar la patente tras decodificar conserva lo que el PAS corrigió y lo cargado en los demás campos (CU-17 SUP_2) → *confirmado por: Yaco, 2026-12-03*
+- [x] SUP-2: Cambiar la patente tras decodificar pisa marca, modelo/línea y año con lo decodificado (si la nueva decodifica y la patente cambió) y conserva código postal, uso, GNC, 0 km y suma (CU-17 SUP_2) → *confirmado por: Yaco, 2026-12-03; regla cambiada por Yaco el 2026-12-08 (antes conservaba lo corregido en marca, modelo y año)*
 - [x] SUP-3: Este corte pide solo los campos que lista el CU. Si una compañía exige más datos (por ejemplo la antigüedad de la licencia), se agrega cuando se conecte la consulta (CU-17 SUP_3) → *confirmado por: Yaco, 2026-12-03*
 - [x] SUP-4: El código postal queda como dato del vehículo; no se usa para tarifa regional en este corte (CU-17 SUP_5) → *confirmado por: Yaco, 2026-12-03*
 - [x] SUP-5: «Uso» es un solo campo (CU-17 SUP_6) → *confirmado por: Yaco, 2026-12-03*
@@ -232,3 +239,4 @@ Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Ca
 | 2026-12-03 | Versión inicial | Arranque de ERP-101 | |
 | 2026-12-03 | Resueltas PA-2 y PA-3. CU-17 corregido (4a.2, postcondición 3, RN_13) | Decisión de Yaco | |
 | 2026-12-04 | Resueltos SUP-6 a SUP-9 y PA-1. Se enlazan los 28 frames de Figma | Decisión de Yaco | |
+| 2026-12-08 | SUP-2 y CA-12: al cambiar la patente y decodificar la nueva, marca, modelo/línea y año se pisan con lo decodificado; con la misma patente o sin decodificar no se pisa nada. Se actualizan el TL;DR, 4.1, CA-12, las alternativas descartadas y SUP-2 | Decisión de Yaco: la patente identifica al vehículo real y no se quieren mezclar datos de dos autos | |

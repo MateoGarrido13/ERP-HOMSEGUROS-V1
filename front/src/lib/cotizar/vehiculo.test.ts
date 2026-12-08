@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   esPatenteValida,
+  fusionarDecodificado,
   normalizarPatente,
   resolverFormularioVehiculo,
   validarVehiculo,
@@ -143,5 +144,63 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
   it("con el decodificador sin datos, marca, modelo y año vacíos se marcan sin otro error", () => {
     const r = resolverFormularioVehiculo("AAA111", { ...VALORES, marca: "", modelo: "", anio: "" }, ANIO_ACTUAL);
     expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "marca", "modelo"]);
+  });
+});
+
+describe("fusionarDecodificado (CA-12, SUP-2)", () => {
+  const NUEVO = { marca: "Fiat", modelo: "Cronos 1.3", anio: 2023 };
+  // El PAS corrigió a mano marca, modelo y año, y cargó el resto.
+  const CORREGIDOS: ValoresFormularioVehiculo = {
+    marca: "Chevrolet Argentina",
+    modelo: "Onix Plus",
+    anio: "2022",
+    codigoPostal: "1425",
+    sumaAsegurada: "1500000",
+    uso: "comercial",
+    gnc: true,
+    ceroKm: true,
+  };
+
+  describe("cambió la patente y la nueva decodifica", () => {
+    it("pisa marca, modelo y año con lo decodificado, aunque el PAS los haya corregido", () => {
+      expect(fusionarDecodificado(CORREGIDOS, NUEVO, true)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
+    });
+
+    it("completa los campos que estaban vacíos", () => {
+      const vacios = { ...CORREGIDOS, marca: "", modelo: "", anio: "" };
+      expect(fusionarDecodificado(vacios, NUEVO, true)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
+    });
+
+    it("conserva siempre código postal, uso, GNC, 0 km y suma", () => {
+      expect(fusionarDecodificado(CORREGIDOS, NUEVO, true)).toMatchObject({
+        codigoPostal: "1425",
+        sumaAsegurada: "1500000",
+        uso: "comercial",
+        gnc: true,
+        ceroKm: true,
+      });
+    });
+  });
+
+  describe("cambió la patente y la nueva no decodifica", () => {
+    it("no pisa ningún campo", () => {
+      expect(fusionarDecodificado(CORREGIDOS, null, true)).toEqual(CORREGIDOS);
+    });
+  });
+
+  describe("el PAS confirmó la misma patente", () => {
+    it("conserva marca, modelo y año que ya había corregido", () => {
+      expect(fusionarDecodificado(CORREGIDOS, NUEVO, false)).toEqual(CORREGIDOS);
+    });
+
+    it("sin decodificar tampoco toca nada", () => {
+      expect(fusionarDecodificado(CORREGIDOS, null, false)).toEqual(CORREGIDOS);
+    });
+  });
+
+  it("no modifica el objeto recibido", () => {
+    const copia = { ...CORREGIDOS };
+    fusionarDecodificado(CORREGIDOS, NUEVO, true);
+    expect(CORREGIDOS).toEqual(copia);
   });
 });

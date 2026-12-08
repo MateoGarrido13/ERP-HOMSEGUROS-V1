@@ -4,23 +4,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { decodificador as decodificadorPorDefecto } from "../../lib/cotizar";
-import {
-  procesarPatente,
-  type DecodificadorPatente,
-  type VehiculoDecodificado,
-} from "../../lib/cotizar/decodificador";
+import { procesarPatente, type DecodificadorPatente } from "../../lib/cotizar/decodificador";
 import { RAMOS } from "../../lib/cotizar/ramos";
+import { fusionarDecodificado, type ValoresFormularioVehiculo } from "../../lib/cotizar/vehiculo";
 import { BrandButton } from "../ui/brand-button";
 import { TextField } from "../ui/text-field";
 import { useCotizacion } from "./cotizacion-provider";
-import { EncabezadoVehiculo, FormularioVehiculo } from "./formulario-vehiculo";
+import { EncabezadoVehiculo, FormularioVehiculo, valoresIniciales } from "./formulario-vehiculo";
 
 const BOTON = "h-9 text-[13px] lg:w-auto lg:px-4";
 export const ERROR_PATENTE = "La patente no tiene un formato válido";
 
-export type EtapaVehiculo =
-  | { tipo: "patente" }
-  | { tipo: "formulario"; patente: string; decodificado: VehiculoDecodificado | null };
+type EtapaVehiculo = "patente" | "formulario";
 
 interface VistaProps {
   ramo?: string;
@@ -67,8 +62,13 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
   const cliente = estado.cliente;
   const ramo = RAMOS.find((r) => r.id === estado.ramo);
 
-  const [etapa, setEtapa] = useState<EtapaVehiculo>({ tipo: "patente" });
+  const [etapa, setEtapa] = useState<EtapaVehiculo>("patente");
+  // Lo escrito en el campo de la etapa 1.
   const [patente, setPatente] = useState("");
+  // La patente ya confirmada. Los valores del formulario viven acá para que
+  // «Cambiar patente» conserve código postal, uso, GNC, 0 km y suma (SUP-2).
+  const [patenteConfirmada, setPatenteConfirmada] = useState("");
+  const [valores, setValores] = useState<ValoresFormularioVehiculo>(() => valoresIniciales(null));
   const [error, setError] = useState<string | undefined>();
   const [decodificando, setDecodificando] = useState(false);
   // Un doble toque en «Continuar» no lanza dos decodificaciones, y un pedido
@@ -104,16 +104,36 @@ export function CargarVehiculo({ decodificador = decodificadorPorDefecto }: { de
       return;
     }
     setError(undefined);
-    setEtapa({ tipo: "formulario", patente: resultado.patente, decodificado: resultado.decodificado });
+    // `resultado.patente` ya viene normalizada, igual que `patenteConfirmada`.
+    const patenteCambio = resultado.patente !== patenteConfirmada;
+    setValores((v) => fusionarDecodificado(v, resultado.decodificado, patenteCambio));
+    setPatenteConfirmada(resultado.patente);
+    setEtapa("formulario");
   }
+
+  // «Cambiar patente» vuelve a la etapa 1 con la patente actual escrita.
+  const editarPatente = () => {
+    setPatente(patenteConfirmada);
+    setError(undefined);
+    setEtapa("patente");
+  };
 
   const volver = () => {
     enviar({ tipo: "quitarVehiculo" });
     router.push("/cotizar/asegurado");
   };
 
-  if (etapa.tipo === "formulario") {
-    return <FormularioVehiculo ramo={ramo?.nombre} patente={etapa.patente} decodificado={etapa.decodificado} onVolver={volver} />;
+  if (etapa === "formulario") {
+    return (
+      <FormularioVehiculo
+        ramo={ramo?.nombre}
+        patente={patenteConfirmada}
+        valores={valores}
+        onCambiarValor={(campo, valor) => setValores((v) => ({ ...v, [campo]: valor }))}
+        onEditarPatente={editarPatente}
+        onVolver={volver}
+      />
+    );
   }
 
   return (
