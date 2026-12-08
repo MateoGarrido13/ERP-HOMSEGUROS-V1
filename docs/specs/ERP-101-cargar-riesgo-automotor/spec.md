@@ -225,6 +225,7 @@ Código postal, uso, GNC, 0 km y suma asegurada se conservan siempre. La patente
 - [x] SUP-7: La patente se normaliza solo con recorte de espacios y mayúsculas. No se aceptan guiones ni espacios internos → *confirmado por: Yaco, 2026-12-03*
 - [x] SUP-8: La suma asegurada se carga en pesos, como número entero de solo dígitos → *confirmado por: Yaco, 2026-12-03*
 - [x] SUP-9: Marca y modelo/línea son texto libre porque no hay catálogo → *confirmado por: Yaco, 2026-12-03*
+- [ ] SUP-10: Si alguien abre la pantalla provisoria con cliente pero sin vehículo cargado (por ejemplo, tras elegir otro cliente), la pantalla lleva a `/cotizar/vehiculo`, igual que sin cliente lleva a «Datos del asegurado». El flujo normal no llega a ese caso → *confirmado por: ___ (supuesto del agente, 2026-12-08)*
 
 ## 10. Preguntas abiertas
 
@@ -240,3 +241,4 @@ Código postal, uso, GNC, 0 km y suma asegurada se conservan siempre. La patente
 | 2026-12-03 | Resueltas PA-2 y PA-3. CU-17 corregido (4a.2, postcondición 3, RN_13) | Decisión de Yaco | |
 | 2026-12-04 | Resueltos SUP-6 a SUP-9 y PA-1. Se enlazan los 28 frames de Figma | Decisión de Yaco | |
 | 2026-12-08 | SUP-2 y CA-12: al cambiar la patente y decodificar la nueva, marca, modelo/línea y año se pisan con lo decodificado; con la misma patente o sin decodificar no se pisa nada. Se actualizan el TL;DR, 4.1, CA-12, las alternativas descartadas y SUP-2 | Decisión de Yaco: la patente identifica al vehículo real y no se quieren mezclar datos de dos autos | |
+| 2026-12-08 | Se agrega SUP-10 (supuesto): la pantalla provisoria sin vehículo cargado lleva a `/cotizar/vehiculo` | Caso no cubierto por la spec que apareció al implementar T-7; pendiente de confirmar | |

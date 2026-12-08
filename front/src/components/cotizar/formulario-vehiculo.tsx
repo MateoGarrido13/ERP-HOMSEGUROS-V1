@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import type { VehiculoDecodificado } from "../../lib/cotizar/decodificador";
 import {
+  NOMBRE_USO,
   resolverFormularioVehiculo,
   USOS,
   type ErroresVehiculo,
@@ -20,7 +21,6 @@ import { useCotizacion } from "./cotizacion-provider";
 import { Encabezado } from "./encabezado";
 
 const BOTON = "h-9 text-[13px] lg:w-auto lg:px-4";
-const NOMBRE_USO: Record<UsoVehiculo, string> = { particular: "Particular", comercial: "Comercial" };
 
 export function EncabezadoVehiculo({ ramo }: { ramo?: string }) {
   return (

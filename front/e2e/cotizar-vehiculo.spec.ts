@@ -13,24 +13,23 @@ async function iniciarSesion(page: Page) {
   await page.waitForURL(/pendientes/);
 }
 
-// Hasta la rebanada 5 ningún enlace lleva a /cotizar/vehiculo, así que se llega
-// por el router del cliente: una recarga completa perdería la cotización, que
-// vive en memoria.
-async function llegarConClienteElegido(page: Page) {
+async function irAElegirCliente(page: Page) {
   await page.goto("/cotizar");
   await page.getByText("Automotor").click();
   await page.waitForURL(/asegurado/);
+}
+
+async function elegirClienteExistente(page: Page, nombre: RegExp) {
   await page.getByText("Cliente existente").click();
   await page.waitForURL(/existente/);
-  await page
-    .locator("main a, main button")
-    .filter({ hasText: /Andrés|Molina|Usar|Elegir/ })
-    .first()
-    .click();
-  const confirmar = page.getByRole("button", { name: "Confirmar cliente" });
-  if (await confirmar.count()) await confirmar.click();
-  await page.evaluate(() => (window as unknown as { next: { router: { push(r: string): void } } }).next.router.push("/cotizar/vehiculo"));
+  await page.locator("main a, main button").filter({ hasText: nombre }).first().click();
   await page.waitForURL(/cotizar\/vehiculo/);
+}
+
+// Llega a la pantalla del vehículo por el camino del PAS: ramo, cliente existente.
+async function llegarConClienteElegido(page: Page, nombre = /Andrés|Molina/) {
+  await irAElegirCliente(page);
+  await elegirClienteExistente(page, nombre);
 }
 
 async function sinScrollHorizontal(page: Page) {
@@ -162,5 +161,119 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await page.waitForURL(/cotizar\/proximo-paso/);
     // Solo la navegación de Next a la pantalla siguiente; nada a compañías ni a la base.
     expect(pedidos.every((p) => p === "/cotizar/proximo-paso")).toBe(true);
+  });
+
+  test.describe("conexión con el flujo de cotizar (CA-15)", () => {
+    test("un cliente existente de la lista lleva a cargar el vehículo", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      await expect(page.getByRole("heading", { name: "Cargá el vehículo" })).toBeVisible();
+    });
+
+    test("«Cotizar ahora» con un cliente nuevo lleva a cargar el vehículo", async ({ page }) => {
+      await irAElegirCliente(page);
+      await page.getByText("Nuevo cliente").click();
+      await page.waitForURL(/nuevo/);
+      await page.selectOption("select[name=tipoDocumento]", "DNI");
+      await page.fill("input[name=numeroDocumento]", "40111222");
+      await page.fill("input[name=nombre]", "Ana");
+      await page.fill("input[name=apellido]", "Prueba");
+      await page.fill("input[name=email]", "ana.prueba@ejemplo.com");
+      await page.fill("input[name=telefono]", "1155550000");
+      await page.getByRole("button", { name: "Cotizar ahora" }).click();
+      await page.waitForURL(/cotizar\/vehiculo/);
+      await expect(page.getByRole("heading", { name: "Cargá el vehículo" })).toBeVisible();
+    });
+
+    test("«Usar este cliente» con un documento ya cargado lleva a cargar el vehículo", async ({ page }) => {
+      await irAElegirCliente(page);
+      await page.getByText("Nuevo cliente").click();
+      await page.waitForURL(/nuevo/);
+      await page.selectOption("select[name=tipoDocumento]", "DNI");
+      await page.fill("input[name=numeroDocumento]", "30123456");
+      await page.fill("input[name=nombre]", "Otro");
+      await page.fill("input[name=apellido]", "Nombre");
+      await page.fill("input[name=email]", "otro@ejemplo.com");
+      await page.fill("input[name=telefono]", "1155550000");
+      await page.getByRole("button", { name: "Cotizar ahora" }).click();
+      await page.getByRole("button", { name: "Usar este cliente" }).click();
+      await page.waitForURL(/cotizar\/vehiculo/);
+      await expect(page.getByRole("heading", { name: "Cargá el vehículo" })).toBeVisible();
+    });
+
+    test("«Confirmar cliente» de un cliente ya elegido lleva a cargar el vehículo (CA-11)", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      // «Volver» conserva el cliente y lo muestra para confirmar.
+      await page.getByRole("button", { name: "Volver" }).click();
+      await page.waitForURL(/cotizar\/asegurado/);
+      await expect(page.getByText("Andrés Molina")).toBeVisible();
+      await page.getByRole("button", { name: "Confirmar cliente" }).click();
+      await page.waitForURL(/cotizar\/vehiculo/);
+    });
+  });
+
+  test.describe("pantalla provisoria (CA-9, CA-14, CA-16, CA-17)", () => {
+    async function cargarVehiculoCompleto(page: Page) {
+      await page.fill("input[name=patente]", "aa111aa");
+      await page.getByRole("button", { name: "Continuar" }).click();
+      await page.fill("input[name=codigoPostal]", "1425");
+      await page.fill("input[name=sumaAsegurada]", "1500000");
+      await page.selectOption("select[name=uso]", "comercial");
+      await page.locator("label:has-text('GNC')").click();
+    }
+
+    test("resume el cliente y el vehículo cargado (CA-9)", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      await cargarVehiculoCompleto(page);
+      await page.getByRole("button", { name: "Calcular cotización" }).click();
+      await page.waitForURL(/cotizar\/proximo-paso/);
+      await expect(page.getByRole("heading", { name: "Cliente elegido" })).toBeVisible();
+      await expect(page.getByText("Andrés Molina")).toBeVisible();
+      for (const dato of ["AA111AA", "Chevrolet Onix 1.2 LT · 2021", "1425", "Comercial", "$ 1.500.000"])
+        await expect(page.getByText(dato, { exact: true })).toBeVisible();
+      await expect(page.getByText("Los datos del vehículo quedaron cargados.", { exact: false })).toBeVisible();
+    });
+
+    test("los datos no se guardan en el navegador y recargar los pierde (CA-17)", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      await cargarVehiculoCompleto(page);
+      await page.getByRole("button", { name: "Calcular cotización" }).click();
+      await page.waitForURL(/cotizar\/proximo-paso/);
+      const guardado = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
+      expect(guardado).not.toContain("AA111AA");
+      expect(guardado).not.toContain("1500000");
+      await page.reload();
+      await expect(page).toHaveURL(/\/cotizar\/?$/);
+    });
+
+    test("elegir otro cliente borra el vehículo cargado (CA-14)", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      await cargarVehiculoCompleto(page);
+      await page.getByRole("button", { name: "Calcular cotización" }).click();
+      await page.waitForURL(/cotizar\/proximo-paso/);
+      await page.getByRole("button", { name: "Volver" }).click();
+      await page.waitForURL(/cotizar\/asegurado/);
+      await elegirClienteExistente(page, /Sofía|Ruiz/);
+      await expect(page.locator("input[name=patente]")).toHaveValue("");
+      // Sin vehículo cargado la provisoria no se muestra: vuelve a pedirlo.
+      await page.evaluate(() => (window as unknown as { next: { router: { push(r: string): void } } }).next.router.push("/cotizar/proximo-paso"));
+      await expect(page).toHaveURL(/cotizar\/vehiculo/);
+    });
+
+    test("no scrollea en horizontal y el menú lateral aparece desde 1024 px (CA-16)", async ({ page }) => {
+      await llegarConClienteElegido(page);
+      await cargarVehiculoCompleto(page);
+      for (const ancho of [390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width: ancho, height: 900 });
+        await sinScrollHorizontal(page);
+        await expect(page.locator("aside")).toBeVisible({ visible: ancho >= 1024 });
+      }
+      await page.getByRole("button", { name: "Calcular cotización" }).click();
+      await page.waitForURL(/cotizar\/proximo-paso/);
+      for (const ancho of [390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width: ancho, height: 900 });
+        await sinScrollHorizontal(page);
+        await expect(page.locator("aside")).toBeVisible({ visible: ancho >= 1024 });
+      }
+    });
   });
 });

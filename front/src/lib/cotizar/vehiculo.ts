@@ -134,3 +134,12 @@ export function fusionarDecodificado(
     anio: String(decodificado.anio),
   };
 }
+
+// Cómo se nombran los usos en pantalla (formulario y resumen).
+export const NOMBRE_USO: Record<UsoVehiculo, string> = { particular: "Particular", comercial: "Comercial" };
+
+// «$ 18.400.000»: puntos de miles, como en el resumen de Figma. Sin Intl para no
+// depender de los datos de idioma de cada entorno.
+export function formatearSumaAsegurada(suma: number): string {
+  return `$ ${String(suma).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+}
