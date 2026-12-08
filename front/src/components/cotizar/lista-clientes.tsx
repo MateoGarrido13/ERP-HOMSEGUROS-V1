@@ -121,7 +121,7 @@ export function ListaClientes({ repo = clientesRepo }: { repo?: ClientesRepo }) 
       const cliente = await repo.obtenerCliente(id);
       if (!cliente) throw new Error("cliente inexistente");
       enviar({ tipo: "elegirCliente", cliente });
-      router.push("/cotizar/proximo-paso");
+      router.push("/cotizar/vehiculo");
     } catch {
       eligiendo.current = false;
       setCarga({ tipo: "error" });

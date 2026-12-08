@@ -200,7 +200,7 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
     if (r.tipo === "listo") {
       // El candado sigue puesto hasta salir de la pantalla: un segundo envío no asocia dos veces.
       enviar({ tipo: "elegirCliente", cliente: r.cliente });
-      router.push("/cotizar/proximo-paso");
+      router.push("/cotizar/vehiculo");
       return;
     }
     enCurso.current = false;
@@ -218,7 +218,7 @@ export function FormularioCliente({ repo = clientesRepo }: { repo?: ClientesRepo
       if (!cliente) throw new Error("cliente inexistente");
       if (mia !== vigencia.current) return;
       enviar({ tipo: "elegirCliente", cliente });
-      router.push("/cotizar/proximo-paso");
+      router.push("/cotizar/vehiculo");
     } catch {
       if (mia !== vigencia.current) return;
       invalidarPedido();

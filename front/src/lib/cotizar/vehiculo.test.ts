@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   esPatenteValida,
+  formatearSumaAsegurada,
+  NOMBRE_USO,
   fusionarDecodificado,
   normalizarPatente,
   resolverFormularioVehiculo,
@@ -202,5 +204,21 @@ describe("fusionarDecodificado (CA-12, SUP-2)", () => {
     const copia = { ...CORREGIDOS };
     fusionarDecodificado(CORREGIDOS, NUEVO, true);
     expect(CORREGIDOS).toEqual(copia);
+  });
+});
+
+describe("formatearSumaAsegurada y NOMBRE_USO (pantalla provisoria)", () => {
+  it("separa los miles con punto y antepone «$ »", () => {
+    expect(formatearSumaAsegurada(18400000)).toBe("$ 18.400.000");
+    expect(formatearSumaAsegurada(1500000)).toBe("$ 1.500.000");
+    expect(formatearSumaAsegurada(100000)).toBe("$ 100.000");
+  });
+
+  it("no agrega separador a números chicos", () => {
+    expect(formatearSumaAsegurada(999)).toBe("$ 999");
+  });
+
+  it("nombra los dos usos como los muestra el formulario", () => {
+    expect(NOMBRE_USO).toEqual({ particular: "Particular", comercial: "Comercial" });
   });
 });

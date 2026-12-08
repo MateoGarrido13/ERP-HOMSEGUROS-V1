@@ -116,7 +116,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 
 ### Fase 3 – Conexión con el flujo
 
-- [ ] **T-7 – Conectar ERP-89 y completar la pantalla provisoria** (rebanada 5)
+- [x] **T-7 – Conectar ERP-89 y completar la pantalla provisoria** (rebanada 5)
   - **Qué:** «Cotizar ahora», «Confirmar cliente» y «Usar este cliente» navegan a `/cotizar/vehiculo`. La pantalla `proximo-paso` muestra título «Cliente elegido», el cliente, el resumen del vehículo y la leyenda de Figma. Se actualizan los tests de ERP-89 que esperaban `/cotizar/proximo-paso`.
   - **Archivos:** `front/src/components/cotizar/cliente-preseleccionado.tsx`, `front/src/components/cotizar/formulario-cliente.tsx`, `front/src/components/cotizar/lista-clientes.tsx`, `front/src/components/cotizar/proximo-paso.tsx` (modificar) y sus tests (modificar)
   - **Depende de:** T-5, T-6
@@ -184,3 +184,7 @@ Verificación común a las cinco, antes de abrir el PR (`docs/politica-de-merges
 | 2026-12-07 | T-6 | Al tocar «Cambiar patente», la etapa 1 abre con la patente actual escrita. Figma no dibuja ese estado (reutiliza el de patente inicial); se tomó por simplicidad y queda para confirmar con Yaco |
 | 2026-12-08 | T-6 | Cambió la regla por decisión de Yaco (SUP-2 y CA-12 de la spec): al cambiar la patente y decodificar la nueva, marca, modelo/línea y año se pisan siempre; sin decodificar o con la misma patente no se pisa nada. `fusionarDecodificado` quedó más simple (recibe si la patente cambió) y se eliminó el estado `decodificado` del contenedor, que solo servía de referencia a la regla anterior |
 | 2026-12-08 | T-6 | El E2E ahora sí observa el pisado, porque el decodificador de ejemplo devuelve Chevrolet Onix 1.2 LT 2021 para cualquier patente. Se agregó la variable `E2E_SLOWMO` a `playwright.config.ts` para grabar los videos más lentos; sin la variable no hay demora y el CI no cambia |
+| 2026-12-08 | T-7 | El plan decía que se actualizaban los tests de ERP-89 que esperaban `/cotizar/proximo-paso`. Ninguno lo hacía: los tres componentes se prueban con `push: vi.fn()` y sin DOM, así que no verifican el destino. Solo se reescribió `proximo-paso.test.tsx`. El destino de los 4 botones se cubre con E2E por clics reales |
+| 2026-12-08 | T-7 | El E2E dejó de llegar a `/cotizar/vehiculo` con el router del cliente: ahora llega por el camino del PAS (ramo, cliente, vehículo). Se agregaron pruebas de CA-9, 11, 14, 15, 16 y 17 |
+| 2026-12-08 | T-7 | Caso no previsto en la spec: provisoria con cliente y sin vehículo. Se redirige a `/cotizar/vehiculo` y se anota como SUP-10 (confirmado por Yaco el 2026-12-08) |
+| 2026-12-08 | T-7 | `Dato` de `cliente-preseleccionado.tsx` pasó a exportarse para reusarlo en el resumen del vehículo; `NOMBRE_USO` y `formatearSumaAsegurada` van en `vehiculo.ts`. La suma se muestra con puntos de miles solo en el resumen (`$ 18.400.000`, como Figma); el formulario sigue pidiendo solo dígitos |

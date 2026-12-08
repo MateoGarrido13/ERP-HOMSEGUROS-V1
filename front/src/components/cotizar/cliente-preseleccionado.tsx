@@ -10,7 +10,7 @@ import { Encabezado } from "./encabezado";
 
 const BOTON = "h-9 text-[13px] lg:w-auto lg:px-4";
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor?: string }) {
+export function Dato({ etiqueta, valor }: { etiqueta: string; valor?: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs leading-4 text-slate">{etiqueta}</dt>
@@ -37,7 +37,7 @@ export function ClientePreseleccionado({ cliente }: { cliente: ClienteCotizacion
         <Dato etiqueta="Teléfono" valor={cliente.telefono} />
       </dl>
       <div className="flex w-full flex-col gap-2 lg:flex-row lg:gap-2">
-        <BrandButton className={BOTON} onClick={() => router.push("/cotizar/proximo-paso")}>
+        <BrandButton className={BOTON} onClick={() => router.push("/cotizar/vehiculo")}>
           Confirmar cliente
         </BrandButton>
         <BrandButton variant="secondary" className={BOTON} onClick={() => enviar({ tipo: "quitarCliente" })}>
