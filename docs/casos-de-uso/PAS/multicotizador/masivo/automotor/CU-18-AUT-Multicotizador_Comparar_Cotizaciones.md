@@ -1,11 +1,11 @@
 ## CU-18-AUT-Multicotizador_Comparar_Cotizaciones
 *Actor principal:* PAS
 *Actor secundario:* Mercantil Andina, Sancor Seguros, Zurich, La Segunda y Allianz (APIs de las compañías)
-*Precondiciones:* El PAS tiene una cotización de Automotor con el cliente asociado (REF CU-10-Multicotizador_Seleccionar_o_Crear_Cliente) y el vehículo cargado (REF CU-17-AUT-Multicotizador_Cargar_Riesgo). Ya tocó "Calcular cotización" y los campos obligatorios pasaron la validación, así que las consultas en paralelo ya fueron enviadas (REF CU-17 RN_8). Hay conexión.
+*Precondiciones:* El PAS tiene una cotización de Automotor con el cliente asociado (REF CU-10-Multicotizador_Seleccionar_o_Crear_Cliente) y el vehículo cargado (REF CU-17-AUT-Multicotizador_Cargar_Riesgo). Ya tocó "Calcular cotización" (primera pulsación: consultas enviadas y suma pisada; segunda pulsación: confirmó sin volver a consultar; REF CU-17 RN_8). Hay conexión.
 *Disparador:* Ver cuánto cuesta asegurar el vehículo en cada compañía
 
 *Flujo principal*
-1. Las consultas en paralelo ya salieron al tocar "Calcular cotización" en la carga del riesgo, con los campos obligatorios validados (REF CU-17 RN_8). El sistema toma esas respuestas para comparar
+1. Las consultas ya salieron en la primera pulsación de "Calcular cotización" (REF CU-17 RN_8). El PAS ya confirmó otra vez en el formulario con la suma pisada. El sistema toma esas respuestas para comparar; no vuelve a consultar
 2. El sistema muestra "Comparar primas" con una tarjeta por compañía, todas en estado "Cargando" (sin precio)
 3. A medida que cada compañía responde, el sistema pasa su tarjeta a "Listo" y muestra la cobertura y el precio mensual (*ALT COMPAÑIA FALLA, *ALT SIN RESPUESTA A TIEMPO, *ALT RECHAZA EL RIESGO, *ALT VOLVER)
 4. El PAS marca una o más cotizaciones en estado "Listo", sin necesidad de esperar a las que siguen cargando (*ALT NINGUNA COTIZA)
