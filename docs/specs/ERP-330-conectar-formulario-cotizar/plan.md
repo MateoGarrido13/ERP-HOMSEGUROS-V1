@@ -115,16 +115,16 @@ Por pedido de Yaco, ninguna rebanada arranca antes de la conformidad sobre los f
 
 ### Fase 2, cliente en el front (rebanada 2)
 
-- [ ] **T-4. Interfaz y tipos del hub.**
+- [x] **T-4. Interfaz y tipos del hub.**
   - **Qué:** `HubCotizaciones`, el tipo `PlanCotizado` (espejo de `CotizacionCanonica`) y la unión de resultados (D-3).
   - **Archivos:** `front/src/lib/cotizar/hub.ts` (nuevo).
   - **Verificación:** `npm run typecheck`.
-- [ ] **T-5. Armar la solicitud.**
+- [x] **T-5. Armar la solicitud.**
   - **Qué:** `armarSolicitudHub(vehiculo)`. Manda ramo, patente, marca, modelo, año, código postal, localidad, uso, GNC, 0 km y suma asegurada. No manda `conductor` ni `coberturaDeseada` (PA-1 = A).
   - **Archivos:** `front/src/lib/cotizar/solicitud-hub.ts`, `solicitud-hub.test.ts` (nuevos).
   - **Cubre:** el criterio de cierre «tests unitarios del armado de la solicitud».
   - **Verificación:** tests con un vehículo de ejemplo y casos GNC y 0 km en verdadero.
-- [ ] **T-6. Implementación HTTP.**
+- [x] **T-6. Implementación HTTP.**
   - **Qué:** `fetch` con `AbortSignal.timeout(30_000)`, traducción de status y de `CotizacionCanonica[]` a la unión (200 con elementos que traen `error` es respuesta parcial, no falla). Nunca lanza.
   - **Archivos:** `front/src/lib/cotizar/hub.http.ts`, `hub.http.test.ts` (nuevos), `front/src/lib/cotizar/index.ts` (entrada única).
   - **Cubre:** el criterio de cierre «manejo de timeout y de error».
@@ -212,3 +212,4 @@ No se verifica en este plan. Despliegue fuera de local, ERP-300, ERP-244, ERP-30
 |---|---|---|
 | 2026-12-09 | plan | Borrador. Sin spec por decisión de Yaco. Frames de resultado inexistentes en Figma (revisado en las páginas `17:2` y `1:5`). |
 | 2026-12-09 | Figma | 28 frames dibujados y movidos a la página `204:2266`. Los IDs no cambiaron al mover. Conformidad de Yaco. |
+| 2026-12-09 | T-6 | Desvío. `hub.http.ts` no se enchufa en `index.ts` en la rebanada 2. Nada lo consume todavía y el repo ya resuelve esto con una Server Action y una versión remota (`clientes.acciones.ts`, `clientes.remoto.ts`). El enchufe se hace en la rebanada 4 (T-8), junto con la acción. Los tests de timeout y de error quedan en la rebanada 2. |
