@@ -5,11 +5,13 @@
 // Entrada canónica (ramo: automotor | hogar)
 export interface SolicitudCotizacion {
   ramo: "automotor" | "hogar";
-  conductor: {
+  // Obligatorios en hogar; opcionales en automotor (ERP-330): el ACL de Mercantil no los envía y
+  // el front no los tiene (ERP-241 SUP-8, PA-5).
+  conductor?: {
     dni: string;
     fechaNacimiento: string; // ISO 8601
   };
-  coberturaDeseada: "terceros" | "terceros_completo" | "todo_riesgo";
+  coberturaDeseada?: "terceros" | "terceros_completo" | "todo_riesgo";
   vehiculo?: {
     marca: string;
     modelo: string;

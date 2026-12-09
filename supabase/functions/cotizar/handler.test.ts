@@ -205,3 +205,75 @@ Deno.test("Mercantil tiene timeout propio, mayor que los 4 s globales (ERP-327)"
   assertEquals(TIEMPO_ESPERA_MERCANTIL_MS > 4000, true);
   assertEquals(orq.proveedores.length, 1);
 });
+
+// ERP-330: el formulario del front no tiene fecha de nacimiento ni cobertura, y el ACL de Mercantil
+// no los usa (ERP-241 SUP-8, PA-5). En automotor son opcionales; en hogar siguen siendo obligatorios.
+Deno.test("automotor sin conductor ni coberturaDeseada responde 200 y llega al servicio (ERP-330)", async () => {
+  let recibida: SolicitudCotizacion | undefined;
+  const { conductor: _c, coberturaDeseada: _d, ...minima } = solicitudAuto;
+  const res = await handleCotizar(post(minima), {
+    servicio: { cotizar: (s) => { recibida = s; return Promise.resolve([]); } },
+  });
+  assertEquals(res.status, 200);
+  assertEquals(recibida?.vehiculo?.patente, "AB123CD");
+  assertEquals(recibida?.conductor, undefined);
+  assertEquals(recibida?.coberturaDeseada, undefined);
+});
+
+Deno.test("automotor con conductor o coberturaDeseada inválidos sigue respondiendo 400 (ERP-330)", async () => {
+  const invalidos: Record<string, unknown>[] = [
+    { conductor: { dni: "30111222" } },
+    { conductor: { dni: 30111222, fechaNacimiento: "1990-01-01" } },
+    { conductor: null },
+    { coberturaDeseada: "premium" },
+    { coberturaDeseada: "TERCEROS" },
+    { coberturaDeseada: null },
+  ];
+  const { conductor: _c, coberturaDeseada: _d, ...minima } = solicitudAuto;
+  for (const extra of invalidos) {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizar(post({ ...minima, ...extra }), { servicio: spy });
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
+    assertEquals(llamado, false);
+  }
+});
+
+Deno.test("hogar sin conductor o sin coberturaDeseada sigue respondiendo 400 (ERP-330)", async () => {
+  const hogar = {
+    ramo: "hogar",
+    conductor: { dni: "30111222", fechaNacimiento: "1990-01-01" },
+    coberturaDeseada: "terceros",
+    inmueble: { direccion: "Calle 1", tipoPropiedad: "casa" },
+  };
+  const { conductor: _c, ...sinConductor } = hogar;
+  const { coberturaDeseada: _d, ...sinCobertura } = hogar;
+  for (const body of [sinConductor, sinCobertura]) {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizar(post(body), { servicio: spy });
+    assertEquals(res.status, 400);
+    assertEquals(llamado, false);
+  }
+});
+
+Deno.test("automotor con los campos que manda el front (sin conductor ni cobertura) llega completo (ERP-330)", async () => {
+  let recibida: SolicitudCotizacion | undefined;
+  const res = await handleCotizar(
+    post({
+      ramo: "automotor",
+      vehiculo: { marca: "Chevrolet", modelo: "Onix 1.2 LT", anio: 2021, patente: "AB123CD" },
+      codigoPostal: "7000",
+      localidad: "Tandil",
+      uso: "particular",
+      gnc: false,
+      ceroKm: false,
+      sumaAsegurada: 18_400_000,
+    }),
+    { servicio: { cotizar: (s) => { recibida = s; return Promise.resolve([]); } } },
+  );
+  assertEquals(res.status, 200);
+  assertEquals(recibida?.sumaAsegurada, 18_400_000);
+  assertEquals(recibida?.localidad, "Tandil");
+});

@@ -18,6 +18,8 @@
 > - **Pendiente fuera de la spec:** ERP-300 (JWT), ERP-301 (credenciales versionadas), ERP-302 a ERP-305 (confirmaciones).
 >
 > **Desvío 2026-12-06 (ERP-241):** el canónico vigente usa `ramo: "automotor" | "hogar"`, no `"AU"`. El ACL cotiza solo `automotor`. El handler exige `vehiculo` en automotor y deja pasar los opcionales `codigoPostal`, `uso`, `gnc`, `ceroKm` y `sumaAsegurada`. No se despliega a un entorno expuesto hasta ERP-244 y ERP-300. Los archivos ACL de Zurich/Sancor/Allianz/stub en disco vienen de ERP-242; la lista de producción sigue siendo solo Mercantil (CA-15).
+>
+> **Desvío 2026-12-09 (ERP-330):** en automotor, `conductor` y `coberturaDeseada` son opcionales en `POST /cotizar`; si vienen, se validan igual. En hogar siguen obligatorios. El front no los tiene y Mercantil no los usa (SUP-8, PA-5). Ver ADR-007.
 
 > Fuentes de este borrador: criterios de aceptación leídos de Jira (ERP-241, 242, 243, 244, vía conector Atlassian el 2026-11-26), ADR-002, 004, 005, 006, 007, 008, 009, 010, 011, 012, 014, 015, el código de `supabase/functions/` en `origin/main@585052d` y los materiales de `front/src/lib/mercantil/` y `APIS/MercantilAndina/`. Donde Jira, ADR y código discrepan se **frenó y se registró** como pregunta abierta; no se decidió.
 
@@ -156,7 +158,7 @@ Errores:
   501 NOT_IMPLEMENTED: eliminado del flujo normal
 ```
 
-Reglas del handler (ADR-007): body máximo 64 KB medido sobre los bytes realmente leídos (no solo `Content-Length`); propiedades extra rechazadas; `ramo ∈ {automotor, hogar}` (canónico vigente; no `AU`/`HO`); `conductor.dni` y `fechaNacimiento` strings no vacíos; `coberturaDeseada ∈ {terceros, terceros_completo, todo_riesgo}` (case-sensitive); si `ramo === "automotor"`, `vehiculo` obligatorio con `marca`, `modelo`, `patente` y `anio` entero (ADR-008: validación condicional por ramo). Los campos opcionales, si vienen, se validan por tipo estricto: `codigoPostal` string de 4 dígitos (CU-17 RN_6), `uso ∈ {particular, comercial}`, `gnc` y `ceroKm` booleanos, `sumaAsegurada` número finito. Agregarlos a la lista de ADR-007/ADR-008 requiere actualizar esos ADR. Rangos y formatos restantes de CU-17 (año 1980 a año siguiente, RN_5; patente argentina, RN_2; suma mínima, RN_7) **no** están en ADR-007 y no se agregan en esta spec (se validan en el front, CU-17 6a). Los errores de validación se distinguen de los internos (B-17).
+Reglas del handler (ADR-007): body máximo 64 KB medido sobre los bytes realmente leídos (no solo `Content-Length`); propiedades extra rechazadas; `ramo ∈ {automotor, hogar}` (canónico vigente; no `AU`/`HO`); `conductor.dni` y `fechaNacimiento` strings no vacíos; `coberturaDeseada ∈ {terceros, terceros_completo, todo_riesgo}` (case-sensitive); ambos obligatorios salvo en automotor, donde son opcionales y se validan solo si vienen (ERP-330); si `ramo === "automotor"`, `vehiculo` obligatorio con `marca`, `modelo`, `patente` y `anio` entero (ADR-008: validación condicional por ramo). Los campos opcionales, si vienen, se validan por tipo estricto: `codigoPostal` string de 4 dígitos (CU-17 RN_6), `uso ∈ {particular, comercial}`, `gnc` y `ceroKm` booleanos, `sumaAsegurada` número finito. Agregarlos a la lista de ADR-007/ADR-008 requiere actualizar esos ADR. Rangos y formatos restantes de CU-17 (año 1980 a año siguiente, RN_5; patente argentina, RN_2; suma mínima, RN_7) **no** están en ADR-007 y no se agregan en esta spec (se validan en el front, CU-17 6a). Los errores de validación se distinguen de los internos (B-17).
 
 #### Modelo canónico (ajustes)
 
