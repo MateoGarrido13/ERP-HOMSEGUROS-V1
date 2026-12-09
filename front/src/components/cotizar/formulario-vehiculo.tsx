@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import type { VehiculoDecodificado } from "../../lib/cotizar/decodificador";
 import {
+  LOCALIDAD_MAXIMA,
   NOMBRE_USO,
   resolverFormularioVehiculo,
   USOS,
@@ -42,6 +43,7 @@ export function valoresIniciales(decodificado: VehiculoDecodificado | null): Val
     modelo: decodificado?.modelo ?? "",
     anio: decodificado ? String(decodificado.anio) : "",
     codigoPostal: "",
+    localidad: "",
     sumaAsegurada: "",
     uso: "particular",
     gnc: false,
@@ -64,10 +66,10 @@ interface VistaProps {
 // Vista pura de la etapa 2 (se prueba sin navegador, como las demás).
 export function VistaFormularioVehiculo({ ramo, patente, valores, errores, enviando, onCambiar, onCalcular, onEditarPatente, onVolver }: VistaProps) {
   const campo = (
-    name: "marca" | "modelo" | "anio" | "codigoPostal" | "sumaAsegurada",
+    name: "marca" | "modelo" | "anio" | "codigoPostal" | "localidad" | "sumaAsegurada",
     label: string,
     placeholder: string,
-    extra: { inputMode?: "numeric" } = {},
+    extra: { inputMode?: "numeric"; maxLength?: number } = {},
   ) => (
     <div className="min-w-0 flex-1">
       <TextField
@@ -108,6 +110,9 @@ export function VistaFormularioVehiculo({ ramo, patente, valores, errores, envia
       <div className="flex w-full items-start gap-3">
         {campo("anio", "Año", "4 números", { inputMode: "numeric" })}
         {campo("codigoPostal", "Código postal", "4 números", { inputMode: "numeric" })}
+      </div>
+      <div className="flex w-full items-start gap-3">
+        {campo("localidad", "Localidad", "Ej: Tandil", { maxLength: LOCALIDAD_MAXIMA })}
       </div>
       <div className="flex w-full items-start gap-3">
         <label className="flex w-full min-w-0 flex-1 flex-col gap-1.5">

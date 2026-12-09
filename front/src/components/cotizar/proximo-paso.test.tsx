@@ -16,7 +16,8 @@ const VEHICULO: VehiculoCotizacion = {
   marca: "Chevrolet",
   modelo: "Onix 1.2 LT",
   anio: 2021,
-  codigoPostal: "2000",
+  codigoPostal: "7000",
+  localidad: "Tandil",
   uso: "particular",
   gnc: false,
   ceroKm: false,
@@ -41,10 +42,10 @@ describe("ProximoPaso con cliente y vehículo (CA-9)", () => {
     expect(h).toMatch(/<button[^>]*>Volver<\/button>/);
   });
 
-  it("muestra los siete datos del vehículo con el formato de Figma", () => {
+  it("muestra los ocho datos del vehículo con el formato de Figma", () => {
     const h = html(CLIENTE);
-    for (const etiqueta of ["Patente", "Vehículo", "Código postal", "Uso", "GNC", "0 km", "Suma asegurada"]) expect(h).toContain(etiqueta);
-    for (const valor of ["AB123CD", "Chevrolet Onix 1.2 LT · 2021", "2000", "Particular", "$ 18.400.000"]) expect(h).toContain(valor);
+    for (const etiqueta of ["Patente", "Vehículo", "Código postal", "Localidad", "Uso", "GNC", "0 km", "Suma asegurada"]) expect(h).toContain(etiqueta);
+    for (const valor of ["AB123CD", "Chevrolet Onix 1.2 LT · 2021", "7000", "Tandil", "Particular", "$ 18.400.000"]) expect(h).toContain(valor);
   });
 
   it("GNC y 0 km apagados dicen «No» y encendidos dicen «Sí»", () => {
