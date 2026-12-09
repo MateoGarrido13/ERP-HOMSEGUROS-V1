@@ -17,7 +17,7 @@
 - **Toca:** `supabase/functions/**` y docs. Nivel 3 (contrato y entorno). No hay migraciones ni cambios en `front/`.
 - **Decisiones pendientes de Yaco (4):** timeout de 25 s (cambia ADR-009), campo opcional `localidad`, campo opcional `vehiculo.infoauto`, qué hacer con versiones ambiguas de vehículo.
 - **Riesgos:** cada llamada a cotizar registra una cotización en Mercantil; el front tendrá que mostrar «cargando» hasta 25 s; la prueba de punta a punta usa credenciales de desarrollo.
-- **Fuera:** token compartido o `refresh_token`, errores de la API sin probar, ERP-244, ERP-300, ERP-301, cablear el front.
+- **Fuera:** token compartido o `refresh_token`, errores de la API sin probar, ERP-244, ERP-300, ERP-301, cablear el front y el campo «Localidad» del formulario (ERP-329).
 
 ## 1. Problema
 
@@ -31,6 +31,7 @@ Prueba de punta a punta del 2026-12-08 sobre `origin/main` (`ad44437`): `POST /c
 | Las listas vienen como `{"datos":[...],"cantidad":n}`, con campos `inder` y `codigoPostal`; el ACL espera un array con `id` y `codigo_postal` | Comparación del código con las respuestas reales | `LocalidadWire`, `VehiculoWire`, `buscarLocalidad`, `buscarInfoauto` |
 | Cotizar tarda 12,0 s y 11,1 s (token 1,9 a 7,9 s) | curl a `apidev`, dos corridas | `orquestador.ts`, `handler.ts` |
 | Una búsqueda de vehículo por texto devuelve varias versiones (3P y 5P) y el ACL toma la primera | curl a `apidev` | `buscarInfoauto` |
+| El front no captura el nombre de la localidad: el formulario del vehículo pide solo el CP de 4 números (ERP-101), `asegurado.localidad` es la del cliente y está vacía en los clientes nuevos, y el decodificador devuelve solo marca, modelo y año | Lectura de `origin/main` (`3f36fbb`): specs de ERP-101 y ERP-87/89, `front/src/lib/cotizar/` | Fuera de este plan: ERP-329 |
 | Los tests de contrato pasan porque usan fixtures con el formato viejo | Lectura de `prov_mercantil_andina_test.ts` (ERP-243) | `prov_mercantil_andina_test.ts` |
 
 El segundo punto es el importante: el error no es solo de tiempo. Subir el timeout sin corregir el ACL no devuelve planes. Los puntos de formato son inferidos (el ACL nunca llega a esa lectura con respuestas reales). Los demás son medidos.
@@ -40,7 +41,7 @@ El segundo punto es el importante: el error no es solo de tiempo. Subir el timeo
 | # | Cambio | Detalle |
 |---|---|---|
 | C-1 | Formato de respuesta | Tipos y lectura de `{ datos: [...] }`. Campos `inder` y `codigoPostal` de la localidad. |
-| C-2 | Localidad | Búsqueda por nombre (`q=<nombre>`) y filtro por `codigoPostal`. Sin nombre: elemento de error «falta la localidad». Varias coincidencias con el mismo CP: la primera, con log (se mantiene SUP-14). |
+| C-2 | Localidad | Búsqueda por nombre (`q=<nombre>`) y filtro por `codigoPostal`. Sin nombre: elemento de error «falta la localidad». Varias coincidencias con el mismo CP: la primera, con log (se mantiene SUP-14). El nombre lo manda el front (ERP-329); hasta entonces solo lo envía el script de prueba. |
 | C-3 | Vehículo | Si la solicitud trae `vehiculo.infoauto`, no se busca. Si no, se busca por texto y, con varias versiones, se toma la primera con log (decisión 4). |
 | C-4 | Paralelismo | Con el token ya obtenido, localidad y vehículo se piden a la vez (ahorra ~1,5 s). |
 | C-5 | Timeout por proveedor | `Orquestador` ya recibe `tiempoEsperaMs` en el constructor. El handler pasa un valor propio para Mercantil (propuesta: 25 s). |
@@ -64,8 +65,8 @@ No se toca `front/`, `supabase/migrations/**` ni la configuración de despliegue
 
 ## 4. Antes de empezar
 
-- [ ] Decisiones 1 a 4 de la sección 7 resueltas por Yaco.
-- [ ] Se confirma que el decodificador de ERP-101 devuelve `infoauto` (afecta a C-3 y a si el campo se usa pronto).
+- [ ] Decisiones 1, 3 y 4 de la sección 7 resueltas por Yaco (la 2 ya está decidida).
+- [x] Se verificó que el decodificador de ERP-101 **no** devuelve `infoauto` (solo marca, modelo y año, con implementación de ejemplo): C-3 queda como capacidad del backend que el front todavía no usa.
 - [ ] Se avisa a Mateo (ya hay un comentario de aviso en ERP-241 y ERP-243) y se espera si tiene algo abierto en estos archivos.
 - [ ] Rama `erp-327-acl-mercantil-contrato-real` desde `origin/main` (ya creada para el PR de este plan).
 
@@ -74,7 +75,7 @@ No se toca `front/`, `supabase/migrations/**` ni la configuración de despliegue
 | # | Rama | Tareas | Verificación | Depende de | Crítica (ítem) |
 |---|---|---|---|---|---|
 | 0 | `erp-327-acl-mercantil-contrato-real` | este plan y `WIRE-REAL.md` | revisión del plan | — | no (documentos) |
-| 1 | `erp-327-acl-mercantil-formato-y-timeout` | T-1 a T-6 | tests de contrato Deno y script de punta a punta | rebanada 0 y decisiones 1 a 4 | sí, ítem 3 (contratos) y 5 (entorno) |
+| 1 | `erp-327-acl-mercantil-formato-y-timeout` | T-1 a T-6 | tests de contrato Deno y script de punta a punta | rebanada 0 y decisiones 1, 3 y 4 | sí, ítem 3 (contratos) y 5 (entorno) |
 
 Una sola rebanada de código. Se estima por debajo de ~400 líneas de diff: ~80 en el ACL, ~150 en tests y fixtures, ~50 en handler y tipos, ~40 en el script, ~40 en docs. Es un estimado; si pasa de 400 se parte en «formato y localidad» (T-1 a T-3) y «timeout propio» (T-4 y T-5).
 
@@ -123,12 +124,12 @@ Una sola rebanada de código. Se estima por debajo de ~400 líneas de diff: ~80 
 
 ## 7. Decisiones pendientes
 
-Necesitan respuesta de Yaco antes de la rebanada 1. Cada una tiene una propuesta.
+Necesitan respuesta de Yaco antes de la rebanada 1, salvo la 2, ya decidida. Cada una tiene una propuesta.
 
 | # | Decisión | Propuesta | Alternativa descartada |
 |---|---|---|---|
 | 1 | Timeout de Mercantil | 25 s propios (cambia ADR-009; el front muestra «cargando») | Respuesta asíncrona con consulta posterior: más correcta y mucho más trabajo |
-| 2 | Cómo llega la localidad | Campo opcional `localidad` (nombre) en la solicitud | Deducir el nombre desde el CP: no es confiable |
+| 2 | Cómo llega la localidad | **Decidido (2026-12-08):** el PAS la escribe junto al CP en el formulario del vehículo (ERP-329) y viaja en el campo opcional `localidad` de la solicitud. Este plan agrega solo el campo y la búsqueda en el backend. | Usar `asegurado.localidad` (es la localidad del cliente y está vacía en los nuevos, regla de negocio no documentada); deducir el nombre desde el CP (no es confiable) |
 | 3 | Cómo se evita la ambigüedad del vehículo | Campo opcional `vehiculo.infoauto` | Que el ACL elija por heurística de texto |
 | 4 | Versión ambigua sin `infoauto` | Tomar la primera y dejar log | Devolver error «vehículo ambiguo» (más seguro, bloquea al PAS) |
 
@@ -173,9 +174,11 @@ La rebanada 1 reemplaza los fixtures de `prov_mercantil_andina_test.ts`, porque 
 - Uso comercial, GNC, 0 km y producción.
 - ERP-244 (variables de entorno en el despliegue), ERP-300 (JWT), ERP-301 (rotar credenciales).
 - Estado «cargando» y tope de espera en el front.
+- Campo «Localidad» en el formulario del vehículo y su diseño en Figma: ERP-329 (relacionado con ERP-327 y ERP-101). Puede chocar con SUP-4 de ERP-101 («el CP no se usa para tarifa»), que Mercantil contradice.
 
 ## 13. Bitácora de ejecución
 
 | Fecha | Tarea | Nota |
 |---|---|---|
 | 2026-12-08 | Plan | Borrador escrito a partir de la prueba del mismo día. Sin implementar. |
+| 2026-12-08 | Plan | Decidida la decisión 2 (la localidad la escribe el PAS). El front pasa a ERP-329; este ticket queda solo en backend. Se verificó que el front no captura el nombre y que el decodificador no devuelve `infoauto`. |
