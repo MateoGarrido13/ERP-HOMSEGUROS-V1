@@ -85,7 +85,7 @@ test("CA-25: un documento que solo tiene otro PAS no avisa y avanza", async ({ p
   await entrar(page, PAS_A);
   await aNuevoCliente(page);
   await cargarFormulario(page, DNI_SOLO_B);
-  await expect(page).toHaveURL(/proximo-paso/);
+  await expect(page).toHaveURL(/cotizar\/vehiculo/);
 });
 
 test("CA-25: un rol que no es PAS no entra a cotizar", async ({ page }) => {

@@ -1,9 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
+import { DNI_COMPARTIDO, limpiar, PASSWORD, PAS_A, sembrar } from "./support/datos";
 
 // ERP-101 (CU-17): cargar el riesgo de Automotor. Corre contra Supabase local con
-// el usuario PAS del seed (solo datos de prueba; ver supabase/README.md).
-const EMAIL = process.env.E2E_PAS_EMAIL ?? "martin.gomez@hom.com.ar";
-const PASSWORD = process.env.E2E_PAS_PASSWORD ?? "Martin2026";
+// el PAS de prueba y sus clientes sembrados por `support/datos.ts` (solo datos de
+// prueba; ver supabase/README.md). Desde que «Cliente existente» lee de la base
+// (ERP-89, ClientesRepoSupabase), ya no hay clientes de ejemplo en memoria.
+const EMAIL = PAS_A;
+// Clientes del PAS A sembrados: Ana Unoa y Bruno Unob.
+const CLIENTE = /Ana|Unoa/;
+const OTRO_CLIENTE = /Bruno|Unob/;
+
+test.beforeAll(async () => {
+  await sembrar();
+});
+test.afterAll(async () => {
+  await limpiar();
+});
 
 async function iniciarSesion(page: Page) {
   await page.goto("/");
@@ -27,7 +39,7 @@ async function elegirClienteExistente(page: Page, nombre: RegExp) {
 }
 
 // Llega a la pantalla del vehículo por el camino del PAS: ramo, cliente existente.
-async function llegarConClienteElegido(page: Page, nombre = /Andrés|Molina/) {
+async function llegarConClienteElegido(page: Page, nombre = CLIENTE) {
   await irAElegirCliente(page);
   await elegirClienteExistente(page, nombre);
 }
@@ -198,7 +210,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.getByText("Nuevo cliente").click();
       await page.waitForURL(/nuevo/);
       await page.selectOption("select[name=tipoDocumento]", "DNI");
-      await page.fill("input[name=numeroDocumento]", "30123456");
+      await page.fill("input[name=numeroDocumento]", DNI_COMPARTIDO);
       await page.fill("input[name=nombre]", "Otro");
       await page.fill("input[name=apellido]", "Nombre");
       await page.fill("input[name=email]", "otro@ejemplo.com");
@@ -214,7 +226,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       // «Volver» conserva el cliente y lo muestra para confirmar.
       await page.getByRole("button", { name: "Volver" }).click();
       await page.waitForURL(/cotizar\/asegurado/);
-      await expect(page.getByText("Andrés Molina")).toBeVisible();
+      await expect(page.getByText("Ana Unoa")).toBeVisible();
       await page.getByRole("button", { name: "Confirmar cliente" }).click();
       await page.waitForURL(/cotizar\/vehiculo/);
     });
@@ -237,7 +249,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.getByRole("button", { name: "Calcular cotización" }).click();
       await page.waitForURL(/cotizar\/proximo-paso/);
       await expect(page.getByRole("heading", { name: "Cliente elegido" })).toBeVisible();
-      await expect(page.getByText("Andrés Molina")).toBeVisible();
+      await expect(page.getByText("Ana Unoa")).toBeVisible();
       for (const dato of ["AA111AA", "Chevrolet Onix 1.2 LT · 2021", "1425", "Tandil", "Comercial", "$ 1.500.000"])
         await expect(page.getByText(dato, { exact: true })).toBeVisible();
       await expect(page.getByText("Los datos del vehículo quedaron cargados.", { exact: false })).toBeVisible();
@@ -262,7 +274,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.waitForURL(/cotizar\/proximo-paso/);
       await page.getByRole("button", { name: "Volver" }).click();
       await page.waitForURL(/cotizar\/asegurado/);
-      await elegirClienteExistente(page, /Sofía|Ruiz/);
+      await elegirClienteExistente(page, OTRO_CLIENTE);
       await expect(page.locator("input[name=patente]")).toHaveValue("");
       // Sin vehículo cargado la provisoria no se muestra: vuelve a pedirlo.
       await page.evaluate(() => (window as unknown as { next: { router: { push(r: string): void } } }).next.router.push("/cotizar/proximo-paso"));
