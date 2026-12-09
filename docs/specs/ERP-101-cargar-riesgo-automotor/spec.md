@@ -15,7 +15,8 @@
 ## TL;DR
 
 - Esta US agrega la pantalla donde el PAS carga el vehículo, entre «Datos del asegurado» (ERP-89) y la comparación (ERP-104).
-- Sigue el criterio de aceptación de Jira, no el paso 7 del CU: «Calcular cotización» valida, guarda los datos en la cotización en curso y pasa a una pantalla provisoria. No se consulta a ninguna compañía (ERP-104 lo hace).
+- **Corte cerrado (2026-12-08):** «Calcular cotización» validaba, guardaba y pasaba a una pantalla provisoria **sin** consultar compañías (CA-10). Eso ya no es el flujo vigente del CU-17.
+- **Enmienda 2026-12-09 (Mateo):** la primera pulsación de «Calcular cotización» muestra «Calculando…» (frames de ERP-330), llama una vez a `POST /cotizar` y pisa la suma asegurada. El PAS **sigue en el formulario** y confirma otra vez; la segunda pulsación no consulta de nuevo. Lo implementan ERP-330 (cliente del hub) y ERP-328 (suma no tipeada). Esta US no se reabre.
 - La decodificación de patente es una interfaz con implementación de ejemplo (un vehículo fijo). Se cambia por el servicio real sin tocar las pantallas (SUP-1).
 - Cambiar la patente después de decodificar pisa marca, modelo/línea y año con lo que decodifica la nueva patente, y conserva código postal, localidad, uso, GNC, 0 km y suma (SUP-2, regla cambiada el 2026-12-08). «Uso» es un solo campo (SUP-6).
 - El bloqueo por póliza vigente de otro PAS (CU-17 `2b`, RN_14) no entra acá: lo implementa ERP-306, que toca datos y seguridad (PA-3, resuelta).
@@ -26,7 +27,7 @@
 
 Hoy el flujo de cotizar termina en una pantalla provisoria «Cliente elegido» (ERP-87/89). Falta el paso del CU-17: cargar los datos del vehículo para poder comparar cotizaciones. La spec referencia el CU y no lo repite.
 
-**Objetivo:** que el PAS, con un cliente ya asociado a una cotización de Automotor, cargue y valide los datos del vehículo, y que queden en la cotización en curso sin consultar a ninguna compañía.
+**Objetivo (corte cerrado):** que el PAS, con un cliente ya asociado a una cotización de Automotor, cargue y valide los datos del vehículo, y que queden en la cotización en curso. La consulta a compañías y el pisa de la suma no son de este corte: las cubren ERP-330 y ERP-328 (enmienda 2026-12-09; CU-17 vigente).
 
 ## 2. Alcance
 
@@ -40,7 +41,7 @@ Hoy el flujo de cotizar termina en una pantalla provisoria «Cliente elegido» (
 - Reemplazar el contenido de la pantalla provisoria «próximo paso»: resume el cliente y el vehículo, y avisa que la comparación viene después.
 
 **Fuera de alcance:**
-- Consultar a las compañías y comparar (CU-18, ERP-104). El botón «Calcular cotización» no dispara ninguna consulta.
+- Consultar a las compañías y comparar (CU-18, ERP-104, ERP-330, ERP-328). El corte cerrado no dispara la consulta; el CU-17 vigente sí, en la primera pulsación de «Calcular cotización».
 - Bloqueo por póliza vigente de otro PAS (CU-17 `2b`, RN_14, y `6.a`/`6.b`): ERP-306 (PA-3).
 - Precarga desde una póliza vigente (CU-11, ERP-91): esta spec solo deja el formulario capaz de recibir datos iniciales.
 - Hogar, Consorcio y Comercio (CU-17b, ERP-102).
@@ -104,10 +105,11 @@ interface DecodificadorPatente {
 1. Desde ERP-89 el PAS llega a `/cotizar/vehiculo` con ramo y cliente. Sin cliente, la pantalla vuelve a «Datos del asegurado» (igual que `proximo-paso`).
 2. Etapa 1. Título «Cargá el vehículo». El PAS ingresa la patente y toca «Continuar». Si el formato no es válido, se marca el campo, se conserva lo escrito y no avanza (CU-17 `2a`).
 3. El sistema decodifica. Si devuelve datos, completa marca, modelo/línea y año; si devuelve `null` o falla, los deja vacíos y el flujo sigue igual (CU-17 `3a`). Una falla del decodificador no muestra error.
-4. Etapa 2. El PAS revisa y corrige marca, modelo/línea y año, y completa código postal, localidad, uso, GNC, 0 km y suma asegurada.
-5. «Calcular cotización» valida todos los campos. Si alguno es inválido, los marca todos, conserva lo escrito y no avanza (CU-17 `6a`).
-6. Con todo válido, `cargarVehiculo` guarda los datos y navega a `/cotizar/proximo-paso`. No se llama a ninguna compañía.
-7. «Volver» (en cualquiera de las etapas) ejecuta `quitarVehiculo`, descarta lo escrito y navega a `/cotizar/asegurado` («Datos del asegurado»), con el cliente conservado (PA-2).
+4. Etapa 2. El PAS revisa y corrige marca, modelo/línea y año, y completa código postal, localidad, uso, GNC y 0 km. **Corte cerrado:** también tipea la suma. **Vigente:** no tipea la suma.
+5. «Calcular cotización» valida los campos. Si alguno es inválido, los marca todos, conserva lo escrito y no avanza (CU-17 `6a`).
+6. **Corte cerrado:** con todo válido, `cargarVehiculo` guarda los datos y navega a `/cotizar/proximo-paso`. No se llama a ninguna compañía.
+7. **Vigente (CU-17, ERP-330/328):** con todo válido salvo la suma, el form muestra «Calculando…», `POST /cotizar` pisa `sumaAsegurada`, el PAS sigue en el form y confirma otra vez. La segunda pulsación navega sin nueva consulta.
+8. «Volver» (en cualquiera de las etapas) ejecuta `quitarVehiculo`, descarta lo escrito y navega a `/cotizar/asegurado` («Datos del asegurado»), con el cliente conservado (PA-2).
 
 Cambiar la patente en la etapa 2 (SUP-2): la etapa 2 muestra la patente con «Cambiar patente», que vuelve a la etapa 1. Al confirmar se decodifica de nuevo. La patente identifica al vehículo real, así que no se mezclan datos de dos autos:
 
@@ -136,7 +138,7 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 | Año | 4 números entre 1980 y el año siguiente al actual | "Ingresá un año de 4 números entre 1980 y {año siguiente}" |
 | Código postal | 4 números | "El código postal debe tener 4 números" |
 | Localidad | obligatoria, texto libre, hasta 100 caracteres; se recortan los espacios (ERP-329) | "Campo obligatorio" |
-| Suma asegurada | número mayor o igual a 100000 | "La suma asegurada mínima es $100.000" |
+| Suma asegurada | **Corte cerrado:** número tipeado ≥ 100000. **Vigente:** no se tipea; se pisa con `suma_asegurada` del hub; si falta o es &lt; 100000, error y se puede reintentar (CU-17 `7a`) | "La suma asegurada mínima es $100.000" |
 | Uso | desplegable con «Particular» y «Comercial»; «Particular» por defecto | sin mensaje |
 | GNC, 0 km | interruptores, apagados por defecto | sin mensaje |
 
@@ -163,8 +165,8 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 | RN-3 | La decodificación completa marca, modelo/línea y año; el PAS puede corregirlos. Si no decodifica, los completa a mano. | CU-17 RN_3, RN_4 |
 | RN-4 | Año válido: 4 números, entre 1980 y el año siguiente al actual. | CU-17 RN_5 |
 | RN-5 | Código postal válido: 4 números. | CU-17 RN_6 |
-| RN-6 | Suma asegurada válida: mayor o igual a $100.000. | CU-17 RN_7 |
-| RN-7 | No se consulta a ninguna compañía en este paso y el cliente no se modifica. | ERP-101, CU-17 postcondición 5 |
+| RN-6 | Suma asegurada ≥ $100.000. En el corte cerrado la tipea el PAS. En el flujo vigente la pisa el hub (CU-17 RN_7 enmendado). | CU-17 RN_7 |
+| RN-7 | **Corte cerrado:** no se consulta a ninguna compañía en este paso. **Vigente:** la primera pulsación de «Calcular cotización» consulta vía `POST /cotizar`; la segunda no. El cliente no se modifica. | CU-17 postcondición 4 y 5; ERP-330; ERP-328 |
 | RN-8 | Cargar el riesgo no se audita. | CU-17 RN_10 |
 | RN-9 | «Volver» descarta patente y datos del vehículo y conserva el cliente. | ERP-101 |
 
@@ -179,7 +181,8 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 | Sin ramo (recarga a mitad del flujo) | Redirige a «Elegí la cobertura» (ya lo resuelve el layout). |
 | Falla o timeout del decodificador | Igual que «no decodifica»: campos vacíos, flujo normal y sin mensaje de error. |
 | Decodificación lenta | El botón «Continuar» queda deshabilitado mientras decodifica, para evitar el doble envío. |
-| Doble toque en «Calcular cotización» | La segunda pulsación no repite la navegación. |
+| Doble toque en «Calcular cotización» (corte cerrado) | La segunda pulsación no repite la navegación. |
+| Primera vs segunda pulsación (vigente) | La primera consulta y pisa la suma. La segunda confirma y navega, sin nueva consulta. Un doble toque durante «Calculando…» no dispara un segundo `POST /cotizar`. |
 | Patente con minúsculas o espacios al borde | Se normaliza antes de validar y de decodificar. |
 | Cambiar la patente tras decodificar | Ver SUP-2 en 4.1. |
 
@@ -192,10 +195,10 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 - [ ] CA-5: Año fuera de 1980 al año siguiente al actual, o con menos o más de 4 números, se marca inválido y no avanza.
 - [ ] CA-6: Código postal que no tiene 4 números se marca inválido y no avanza.
 - [ ] CA-6b: Localidad vacía se marca «Campo obligatorio» y no avanza (ERP-329).
-- [ ] CA-7: Suma asegurada menor a $100.000 se marca inválida y no avanza. $100.000 exactos es válida.
+- [ ] CA-7: **Corte cerrado:** suma tipeada menor a $100.000 se marca inválida y no avanza. **Vigente (ERP-328):** no se valida suma antes de consultar; tras el hub, suma ausente o menor a $100.000 es `7a`.
 - [ ] CA-8: Con varios campos inválidos, «Calcular cotización» los marca a todos a la vez.
-- [ ] CA-9: Con todo válido, los datos quedan en el estado de la cotización (patente normalizada, marca, modelo/línea, año, código postal, localidad, uso, GNC, 0 km y suma) y se navega a la pantalla provisoria, que muestra cliente y vehículo.
-- [ ] CA-10: No se llama a ninguna compañía ni a ninguna función de Supabase al cargar el riesgo, y el cliente de la cotización no cambia.
+- [ ] CA-9: **Corte cerrado:** con todo válido se navega a la provisoria. **Vigente:** tras la segunda confirmación se navega (ERP-330); la suma en el estado es la del hub.
+- [ ] CA-10: **Corte cerrado, verificado en ERP-101:** no se llama a ninguna compañía al cargar el riesgo. **Vigente:** la primera pulsación llama a `POST /cotizar` (ERP-330). El cliente de la cotización no cambia.
 - [ ] CA-11: «Volver» deja `vehiculo` en `null`, conserva el cliente y navega a `/cotizar/asegurado`.
 - [ ] CA-12: Cambiar la patente después de decodificar pisa marca, modelo/línea y año con lo que decodifica la nueva patente, y conserva código postal, localidad, uso, GNC, 0 km y suma. Si la nueva patente no decodifica, o es la misma, no se pisa ningún campo.
 - [ ] CA-13: «Uso» es un solo campo, con «Particular» por defecto.
@@ -208,7 +211,7 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 
 | Alternativa | Por qué no |
 |---|---|
-| Que «Calcular cotización» consulte a las compañías, como dice el paso 7 del CU | El criterio de aceptación de Jira dice que no se consulta a ninguna en este paso. La consulta y la comparación son ERP-104. |
+| Que «Calcular cotización» consulte a las compañías en el corte ERP-101 | En 2026-12 el CA de Jira de ERP-101 pedía no consultar. **Caduco el 2026-12-09:** el CU-17 vigente consulta en la primera pulsación (ERP-330) y pisa la suma (ERP-328). |
 | Incluir el bloqueo por póliza vigente de otro PAS | Toca datos y seguridad (una función con permisos elevados) y tiene su propio ticket, ERP-306, con revisión independiente. |
 | Dos pantallas con rutas separadas para patente y formulario | La etapa de patente es un solo campo y el flujo necesita conservar lo cargado al volver. Una ruta con dos etapas evita estado compartido entre páginas. |
 | Reiniciar el formulario al cambiar la patente | Haría perder código postal, localidad, uso, GNC, 0 km y suma, que no dependen de la patente (SUP-2). |
@@ -246,3 +249,4 @@ Código postal, localidad, uso, GNC, 0 km y suma asegurada se conservan siempre.
 | 2026-12-08 | SUP-2 y CA-12: al cambiar la patente y decodificar la nueva, marca, modelo/línea y año se pisan con lo decodificado; con la misma patente o sin decodificar no se pisa nada. Se actualizan el TL;DR, 4.1, CA-12, las alternativas descartadas y SUP-2 | Decisión de Yaco: la patente identifica al vehículo real y no se quieren mezclar datos de dos autos | |
 | 2026-12-08 | ERP-329: el formulario pide «Localidad» (obligatoria, texto libre, hasta 100 caracteres) después de «Código postal». Se actualizan 4.1, tabla de validaciones, placeholders, resumen, CA-6b, CA-9, CA-12 y SUP-4. Los 16 frames de Figma ya la incluyen | Decisión de Yaco: la necesita Mercantil para cotizar (ERP-327) | |
 | 2026-12-08 | Se agrega SUP-10 (supuesto): la pantalla provisoria sin vehículo cargado lleva a `/cotizar/vehiculo` | Caso no cubierto por la spec que apareció al implementar T-7; confirmado por Yaco el mismo día | |
+| 2026-12-09 | Enmienda de flujo: primera pulsación de «Calcular cotización» = «Calculando…» + `POST /cotizar` + pisa de suma; el PAS queda en el form y confirma otra vez sin nueva consulta. CA-7/9/10 y RN-6/7 distinguen corte cerrado vs vigente. El código de ERP-101 no cambia en este PR | Decisión de Mateo: la suma no se tipea; Mercantil no busca por patente; cada POST registra una cotización en Mercantil | |

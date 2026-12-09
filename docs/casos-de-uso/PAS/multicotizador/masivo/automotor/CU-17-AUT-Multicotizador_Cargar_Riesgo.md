@@ -8,10 +8,12 @@
 1. El sistema muestra "Cargá el vehículo" y pide la patente
 2. El PAS ingresa la patente y selecciona "Continuar" (*ALT PATENTE INVALIDA, *ALT POLIZA VIGENTE DE OTRO PAS)
 3. El sistema intenta decodificar el vehículo a partir de la patente y, si lo logra, completa marca, modelo/línea y año (*ALT NO DECODIFICA)
-4. El PAS revisa los datos decodificados, los corrige si hace falta, y completa el código postal, el uso (particular o comercial), si tiene GNC, si es 0&nbsp;km y la suma asegurada (*ALT VOLVER)
-5. El PAS carga todos los campos del formulario y selecciona "Calcular cotización"
-6. El sistema valida los campos obligatorios (*ALT DATOS INVALIDOS)
-7. Recién cuando todos los checks pasan, el sistema envía las consultas en paralelo a las compañías, guarda los datos del vehículo en la cotización y pasa a comparar las respuestas (REF CU-18-AUT-Multicotizador_Comparar_Cotizaciones)
+4. El PAS revisa los datos decodificados, los corrige si hace falta, y completa el código postal, la localidad, el uso (particular o comercial), si tiene GNC y si es 0&nbsp;km. No carga la suma asegurada: ese valor lo deduce la consulta a la compañía (*ALT VOLVER)
+5. El PAS selecciona "Calcular cotización"
+6. El sistema valida los campos obligatorios, todavía sin exigir suma asegurada (*ALT DATOS INVALIDOS)
+7. El formulario muestra "Calculando…". El PAS no recupera el control. El front llama una vez a `POST /cotizar`. El hub pide el catálogo (`GET /vehiculos/v1/`, nombre e `infoauto`), resuelve la localidad y cotiza (`POST /cotizaciones/v2/auto`). Con la respuesta se pisa la suma asegurada (`suma_asegurada`) (*ALT SIN SUMA, *ALT COMPAÑIA FALLA)
+8. Termina "Calculando…". El PAS sigue en el mismo formulario, con la suma ya pisada y no editable. Confirma otra vez con el mismo botón
+9. Esa segunda pulsación no vuelve a consultar a las compañías. El sistema guarda el vehículo (con la suma pisada) y pasa a comparar las respuestas (REF CU-18-AUT-Multicotizador_Comparar_Cotizaciones)
 
 *Flujos alternativos*
 
@@ -62,9 +64,14 @@
 4b.4. **FIN**
 
 `6a. El sistema valida los campos`
-6a.1. Falta un dato obligatorio, el año no tiene 4 números o está fuera de rango, el código postal no tiene 4 números, o la suma asegurada es menor al mínimo admitido
+6a.1. Falta un dato obligatorio (marca, modelo/línea, año, código postal, localidad), el año no tiene 4 números o está fuera de rango, o el código postal no tiene 4 números. La suma asegurada no se valida en este paso porque todavía no existe
 6a.2. El sistema marca cada campo inválido, conserva lo escrito y no avanza. No envía ninguna consulta a las compañías
 6a.3. **IR A (4)**
+
+`7a. La consulta no devuelve suma asegurada`
+7a.1. El hub responde sin `suma_asegurada`, con error de proveedor, o el valor es menor a $100.000
+7a.2. Termina "Calculando…". El PAS sigue en el formulario. Se informa el error. El botón vuelve a habilitarse para reintentar (eso sí dispara otra consulta)
+7a.3. **IR A (4)**
 
 `La entrada ya trae datos del vehículo`
 R.1. El PAS llegó desde una póliza vigente que está recotizando (REF CU-11-Multicotizador_Recotizar_Poliza_Existente)
@@ -73,10 +80,10 @@ R.3. El PAS revisa y corrige lo que haga falta, igual que con un vehículo reci�
 R.4. **IR A (4)**
 
 *Postcondiciones*
-1. La cotización queda con los datos del vehículo cargados: patente, marca, modelo/línea, año, código postal, uso, GNC, si es 0&nbsp;km y suma asegurada
-2. El sistema pasa a comparar las cotizaciones de las compañías con esos datos (REF CU-18-AUT)
+1. La cotización queda con los datos del vehículo cargados: patente, marca, modelo/línea, año, código postal, localidad, uso, GNC, si es 0&nbsp;km y suma asegurada (esta última viene de la compañía, no la escribió el PAS)
+2. El sistema pasa a comparar las cotizaciones de las compañías con esos datos después de la segunda confirmación (REF CU-18-AUT)
 3. Si el PAS volvió atrás sin tocar "Calcular cotización", queda en «Datos del asegurado» con el cliente conservado y no se recuperan los campos del formulario del bien (REF 4a, CU-10)
-4. Las compañías se consultan en este caso, en paralelo, recién después de que el PAS selecciona "Calcular cotización" y todos los campos obligatorios pasan la validación. Antes de ese botón no se consulta a ninguna compañía
+4. Las compañías se consultan en este caso recién después de la primera pulsación de "Calcular cotización", con los campos obligatorios ya validados (sin suma). Antes de ese botón no se consulta a ninguna compañía. La segunda pulsación no consulta de nuevo
 5. El cliente de la cotización no se modifica por cargar el riesgo (REF CU-10)
 
 *Reglas de negocio asociadas*
@@ -86,8 +93,8 @@ RN_3: La decodificación automática completa marca, modelo/línea y año a part
 RN_4: Si el sistema no logra decodificar el vehículo, el PAS completa marca, modelo/línea y año a mano; el caso sigue igual desde ahí (*ALT NO DECODIFICA).
 RN_5: Año válido: 4 números, entre 1980 y el año siguiente al actual.
 RN_6: Código postal válido: 4 números.
-RN_7: Suma asegurada válida: un número mayor o igual a $100.000.
-RN_8: La consulta a las compañías ocurre en este caso. El PAS carga todos los campos del formulario y selecciona "Calcular cotización". El sistema valida los campos obligatorios. Recién cuando todos los checks pasan, envía las consultas en paralelo a las compañías (REF CU-18-AUT). Si falta un dato obligatorio, no se envía ninguna consulta (*ALT 6a).
+RN_7: El PAS no tipea la suma asegurada. El sistema la pisa con `suma_asegurada` de `POST /cotizaciones/v2/auto` (vía `POST /cotizar`). Un valor ausente o menor a $100.000 no habilita la segunda confirmación (*ALT 7a).
+RN_8: La consulta a las compañías ocurre en la primera pulsación de "Calcular cotización". El sistema valida los campos obligatorios (sin suma) y muestra "Calculando…" hasta obtener la suma o un error. El front no llama a Mercantil en crudo: una sola `POST /cotizar` (el ACL hace el catálogo y la cotización). La segunda pulsación confirma y navega; no vuelve a consultar (REF CU-18-AUT). Si falta un dato obligatorio en la primera pulsación, no se envía ninguna consulta (*ALT 6a). Reintentar tras error (*ALT 7a) sí dispara otra consulta.
 RN_9: Si la cotización viene de una recotización (REF CU-11), los datos del vehículo llegan precargados desde la póliza de origen y el PAS puede modificar cualquiera antes de continuar.
 RN_10: Cargar el riesgo no se audita, porque todavía no hay ninguna cotización de precio ni propuesta; la auditoría empieza a partir de generar la propuesta (REF CU-13 RN_4, CU 51).
 RN_11: Algunos proveedores solo dejan recotizar un automotor con póliza vigente (activa) si quien intenta recotizar es el PAS que emitió esa póliza. Si quien intenta recotizar no es ese PAS, esos proveedores no devuelven cotización (REF 6.b, CU-11).
