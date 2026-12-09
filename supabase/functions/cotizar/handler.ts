@@ -10,6 +10,7 @@ import { HttpClient } from "../_shared/httpClient.ts";
 import { Orquestador } from "./orquestador.ts";
 import { ServicioCotizacion } from "./servicio.ts";
 import { ProvMercantilAndinaACL } from "./acl/mappers/prov_mercantil_andina.ts";
+import { Autenticador, autenticadorPorDefecto } from "./auth.ts";
 
 const RAMOS = new Set(["automotor", "hogar"]);
 const COBERTURAS = new Set(["terceros", "terceros_completo", "todo_riesgo"]);
@@ -38,6 +39,8 @@ export interface CotizarPuerto {
 
 export interface HandleCotizarDeps {
   servicio?: CotizarPuerto;
+  // Quién puede cotizar (ADR-006, ERP-300). Por defecto valida contra Supabase Auth.
+  autenticador?: Autenticador;
 }
 
 function json(status: number, payload: unknown, extraHeaders?: Record<string, string>): Response {
@@ -153,6 +156,18 @@ export async function handleCotizar(
 ): Promise<Response> {
   if (req.method !== "POST") {
     return errorDe(405, "METODO_NO_PERMITIDO", { allow: "POST" });
+  }
+
+  // ADR-006: se autentica antes de leer el cuerpo, que lleva datos personales.
+  const autenticador = deps.autenticador ?? autenticadorPorDefecto();
+  if (autenticador === null) return errorDe(503, "AUTENTICACION_NO_DISPONIBLE");
+  const acceso = await autenticador.autenticar(req);
+  if (!acceso.ok) {
+    return errorDe(
+      acceso.status,
+      acceso.code,
+      acceso.status === 401 ? { "www-authenticate": "Bearer" } : undefined,
+    );
   }
 
   let body: unknown;

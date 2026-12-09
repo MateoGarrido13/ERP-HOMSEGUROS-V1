@@ -27,12 +27,14 @@ const solicitud = {
 };
 
 const inicio = Date.now();
+// Esta prueba llama a Mercantil sin pasar por Supabase Auth (ERP-300): el autenticador deja pasar.
 const res = await handleCotizar(
   new Request("http://local/cotizar", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(solicitud),
   }),
+  { autenticador: { autenticar: () => Promise.resolve({ ok: true, usuarioId: "e2e-local" }) } },
 );
 const ms = Date.now() - inicio;
 const cuerpo = await res.json();
