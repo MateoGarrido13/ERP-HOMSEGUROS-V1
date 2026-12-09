@@ -1,13 +1,24 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   aclsAutomotorPorDefecto,
-  handleCotizar,
+  handleCotizar as handleCotizarSinAutenticador,
+  type HandleCotizarDeps,
   orquestadorMercantil,
   TIEMPO_ESPERA_MERCANTIL_MS,
 } from "./handler.ts";
 import { HttpClient } from "../_shared/httpClient.ts";
 import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import type { CotizacionCanonica, SolicitudCotizacion } from "../_shared/types.ts";
+
+// ERP-300: los tests de forma y servicio no prueban la autenticación; usan un autenticador que deja
+// pasar. La autenticación se prueba abajo (ERP-300) y en auth.test.ts.
+const autenticadorQueDejaPasar = {
+  autenticar: () => Promise.resolve({ ok: true as const, usuarioId: "u-1" }),
+};
+
+function handleCotizar(req: Request, deps: HandleCotizarDeps = {}): Promise<Response> {
+  return handleCotizarSinAutenticador(req, { autenticador: autenticadorQueDejaPasar, ...deps });
+}
 
 const solicitudAuto: SolicitudCotizacion = {
   ramo: "automotor",
@@ -276,4 +287,126 @@ Deno.test("automotor con los campos que manda el front (sin conductor ni cobertu
   assertEquals(res.status, 200);
   assertEquals(recibida?.sumaAsegurada, 18_400_000);
   assertEquals(recibida?.localidad, "Tandil");
+});
+
+// ERP-300: autenticación del PAS (ADR-006).
+
+function autenticadorDe(
+  resultado: Awaited<ReturnType<typeof autenticadorQueDejaPasar.autenticar>> | {
+    ok: false;
+    status: 401 | 403 | 503;
+    code: "NO_AUTENTICADO" | "SIN_PERMISO" | "AUTENTICACION_NO_DISPONIBLE";
+  },
+) {
+  const llamadas: Request[] = [];
+  return {
+    llamadas,
+    autenticar: (req: Request) => {
+      llamadas.push(req);
+      return Promise.resolve(resultado);
+    },
+  };
+}
+
+Deno.test("sin token responde 401 NO_AUTENTICADO con www-authenticate y no invoca el servicio (ERP-300)", async () => {
+  let llamado = false;
+  const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+  const autenticador = autenticadorDe({ ok: false, status: 401, code: "NO_AUTENTICADO" });
+
+  const res = await handleCotizarSinAutenticador(post(solicitudAuto), { servicio: spy, autenticador });
+
+  assertEquals(res.status, 401);
+  assertEquals(res.headers.get("www-authenticate"), "Bearer");
+  assertEquals(await res.json(), { error: { code: "NO_AUTENTICADO" } });
+  assertEquals(llamado, false);
+});
+
+Deno.test("usuario sin permiso responde 403 SIN_PERMISO y no invoca el servicio (ERP-300)", async () => {
+  let llamado = false;
+  const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+  const autenticador = autenticadorDe({ ok: false, status: 403, code: "SIN_PERMISO" });
+
+  const res = await handleCotizarSinAutenticador(post(solicitudAuto), { servicio: spy, autenticador });
+
+  assertEquals(res.status, 403);
+  assertEquals(res.headers.get("www-authenticate"), null);
+  assertEquals(await res.json(), { error: { code: "SIN_PERMISO" } });
+  assertEquals(llamado, false);
+});
+
+Deno.test("si la autenticación no está disponible responde 503 y no invoca el servicio (ERP-300)", async () => {
+  let llamado = false;
+  const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+  const autenticador = autenticadorDe({ ok: false, status: 503, code: "AUTENTICACION_NO_DISPONIBLE" });
+
+  const res = await handleCotizarSinAutenticador(post(solicitudAuto), { servicio: spy, autenticador });
+
+  assertEquals(res.status, 503);
+  assertEquals(await res.json(), { error: { code: "AUTENTICACION_NO_DISPONIBLE" } });
+  assertEquals(llamado, false);
+});
+
+Deno.test("la autenticación va antes de validar el cuerpo: sin token, un cuerpo inválido responde 401 (ERP-300)", async () => {
+  const autenticador = autenticadorDe({ ok: false, status: 401, code: "NO_AUTENTICADO" });
+
+  const res = await handleCotizarSinAutenticador(post({ ramo: "vida" }), { autenticador });
+  assertEquals(res.status, 401);
+
+  const sinJson = await handleCotizarSinAutenticador(
+    new Request("https://example.local/cotizar", { method: "POST", body: "{" }),
+    { autenticador },
+  );
+  assertEquals(sinJson.status, 401);
+});
+
+Deno.test("con un PAS válido cotiza y responde 200 (ERP-300)", async () => {
+  const cotizaciones: CotizacionCanonica[] = [];
+  const spy = { cotizar: () => Promise.resolve(cotizaciones) };
+  const autenticador = autenticadorDe({ ok: true, usuarioId: "u-pas" });
+
+  const res = await handleCotizarSinAutenticador(post(solicitudAuto), { servicio: spy, autenticador });
+
+  assertEquals(res.status, 200);
+  assertEquals(autenticador.llamadas.length, 1);
+});
+
+Deno.test("el autenticador recibe el request original con su Authorization (ERP-300)", async () => {
+  const autenticador = autenticadorDe({ ok: true, usuarioId: "u-pas" });
+  const req = new Request("https://example.local/cotizar", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer jwt-x" },
+    body: JSON.stringify(solicitudAuto),
+  });
+
+  await handleCotizarSinAutenticador(req, { servicio: { cotizar: () => Promise.resolve([]) }, autenticador });
+
+  assertEquals(autenticador.llamadas[0].headers.get("authorization"), "Bearer jwt-x");
+});
+
+Deno.test("GET sigue respondiendo 405 sin consultar la autenticación (ERP-300)", async () => {
+  const autenticador = autenticadorDe({ ok: false, status: 401, code: "NO_AUTENTICADO" });
+  const res = await handleCotizarSinAutenticador(
+    new Request("https://example.local/cotizar", { method: "GET" }),
+    { autenticador },
+  );
+  assertEquals(res.status, 405);
+  assertEquals(autenticador.llamadas.length, 0);
+});
+
+Deno.test("sin SUPABASE_URL ni SUPABASE_ANON_KEY el handler no deja pasar: 503 (ERP-300)", async () => {
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  Deno.env.delete("SUPABASE_URL");
+  Deno.env.delete("SUPABASE_ANON_KEY");
+  try {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizarSinAutenticador(post(solicitudAuto), { servicio: spy });
+    assertEquals(res.status, 503);
+    assertEquals(await res.json(), { error: { code: "AUTENTICACION_NO_DISPONIBLE" } });
+    assertEquals(llamado, false);
+  } finally {
+    if (url !== undefined) Deno.env.set("SUPABASE_URL", url);
+    if (anon !== undefined) Deno.env.set("SUPABASE_ANON_KEY", anon);
+  }
 });
