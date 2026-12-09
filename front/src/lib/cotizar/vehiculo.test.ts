@@ -20,6 +20,7 @@ const VALIDOS: DatosFormularioVehiculo = {
   modelo: "Corolla",
   anio: "2020",
   codigoPostal: "1425",
+  localidad: "Tandil",
   sumaAsegurada: "1500000",
 };
 
@@ -67,6 +68,16 @@ describe("código postal (CA-6)", () => {
   });
 });
 
+describe("localidad (ERP-329)", () => {
+  it("acepta un nombre", () => {
+    expect(validar({ localidad: "Bahía Blanca" }).localidad).toBeUndefined();
+  });
+
+  it.each(["", "   "])("rechaza %j como obligatoria", (localidad) => {
+    expect(validar({ localidad }).localidad).toBe("Campo obligatorio");
+  });
+});
+
 describe("suma asegurada (CA-7, SUP-8)", () => {
   it.each(["100000", "1500000"])("acepta %s", (sumaAsegurada) => {
     expect(validar({ sumaAsegurada }).sumaAsegurada).toBeUndefined();
@@ -92,10 +103,10 @@ describe("validarVehiculo (CA-8)", () => {
 
   it("con todos los campos inválidos devuelve un mensaje por campo", () => {
     const errores = validarVehiculo(
-      { patente: "AB12C", marca: "", modelo: "", anio: "1979", codigoPostal: "123", sumaAsegurada: "99999" },
+      { patente: "AB12C", marca: "", modelo: "", anio: "1979", codigoPostal: "123", localidad: "", sumaAsegurada: "99999" },
       ANIO_ACTUAL,
     );
-    expect(Object.keys(errores).sort()).toEqual(["anio", "codigoPostal", "marca", "modelo", "patente", "sumaAsegurada"]);
+    expect(Object.keys(errores).sort()).toEqual(["anio", "codigoPostal", "localidad", "marca", "modelo", "patente", "sumaAsegurada"]);
   });
 });
 
@@ -105,6 +116,7 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
     modelo: "Onix 1.2 LT",
     anio: " 2021",
     codigoPostal: "1425",
+    localidad: "  Tandil ",
     sumaAsegurada: "1500000",
     uso: "particular",
     gnc: false,
@@ -120,6 +132,7 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
         modelo: "Onix 1.2 LT",
         anio: 2021,
         codigoPostal: "1425",
+        localidad: "Tandil",
         uso: "particular",
         gnc: false,
         ceroKm: false,
@@ -136,11 +149,11 @@ describe("resolverFormularioVehiculo (CA-8, CA-9, CA-13)", () => {
   it("con varios campos inválidos devuelve todos los errores a la vez y no arma el vehículo", () => {
     const r = resolverFormularioVehiculo(
       "AAA111",
-      { ...VALORES, marca: "", modelo: "", anio: "1975", codigoPostal: "123", sumaAsegurada: "50000" },
+      { ...VALORES, marca: "", modelo: "", anio: "1975", codigoPostal: "123", localidad: "", sumaAsegurada: "50000" },
       ANIO_ACTUAL,
     );
     expect(r.tipo).toBe("invalido");
-    expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "codigoPostal", "marca", "modelo", "sumaAsegurada"]);
+    expect(r.tipo === "invalido" && Object.keys(r.errores).sort()).toEqual(["anio", "codigoPostal", "localidad", "marca", "modelo", "sumaAsegurada"]);
   });
 
   it("con el decodificador sin datos, marca, modelo y año vacíos se marcan sin otro error", () => {
@@ -157,6 +170,7 @@ describe("fusionarDecodificado (CA-12, SUP-2)", () => {
     modelo: "Onix Plus",
     anio: "2022",
     codigoPostal: "1425",
+    localidad: "Tandil",
     sumaAsegurada: "1500000",
     uso: "comercial",
     gnc: true,
@@ -173,9 +187,10 @@ describe("fusionarDecodificado (CA-12, SUP-2)", () => {
       expect(fusionarDecodificado(vacios, NUEVO, true)).toMatchObject({ marca: "Fiat", modelo: "Cronos 1.3", anio: "2023" });
     });
 
-    it("conserva siempre código postal, uso, GNC, 0 km y suma", () => {
+    it("conserva siempre código postal, localidad, uso, GNC, 0 km y suma", () => {
       expect(fusionarDecodificado(CORREGIDOS, NUEVO, true)).toMatchObject({
         codigoPostal: "1425",
+        localidad: "Tandil",
         sumaAsegurada: "1500000",
         uso: "comercial",
         gnc: true,

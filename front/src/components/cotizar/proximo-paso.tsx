@@ -34,6 +34,7 @@ export function ProximoPaso() {
         <Dato etiqueta="Patente" valor={vehiculo.patente} />
         <Dato etiqueta="Vehículo" valor={`${vehiculo.marca} ${vehiculo.modelo} · ${vehiculo.anio}`} />
         <Dato etiqueta="Código postal" valor={vehiculo.codigoPostal} />
+        <Dato etiqueta="Localidad" valor={vehiculo.localidad} />
         <Dato etiqueta="Uso" valor={NOMBRE_USO[vehiculo.uso]} />
         <Dato etiqueta="GNC" valor={vehiculo.gnc ? "Sí" : "No"} />
         <Dato etiqueta="0 km" valor={vehiculo.ceroKm ? "Sí" : "No"} />

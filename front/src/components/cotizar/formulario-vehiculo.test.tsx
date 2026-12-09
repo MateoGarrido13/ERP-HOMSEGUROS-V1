@@ -70,6 +70,16 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9)", () => {
     expect(h).toMatch(/<option value="particular" selected=""/);
   });
 
+  it("muestra «Localidad» después de «Código postal», vacío, con su placeholder y un tope de 100 caracteres", () => {
+    const h = vista();
+    expect(h.indexOf("Localidad")).toBeGreaterThan(h.indexOf("Código postal"));
+    expect(h.indexOf("Localidad")).toBeLessThan(h.indexOf("Uso"));
+    const input = h.match(/<input[^>]*name="localidad"[^>]*>/)?.[0] ?? "";
+    expect(input).toContain('placeholder="Ej: Tandil"');
+    expect(input).toContain('maxLength="100"');
+    expect(input).not.toMatch(/value="[^"]/);
+  });
+
   it("sin decodificar no marca ningún campo", () => {
     expect(vista()).not.toContain("aria-invalid");
   });
@@ -83,16 +93,17 @@ describe("VistaFormularioVehiculo (CA-5 a CA-9)", () => {
 
   it("marca todos los errores a la vez con su mensaje", () => {
     const h = vista({
-      valores: { ...valoresIniciales(null), anio: "1975", codigoPostal: "123", sumaAsegurada: "50000" },
+      valores: { ...valoresIniciales(null), anio: "1975", codigoPostal: "123", localidad: "", sumaAsegurada: "50000" },
       errores: {
         marca: "Campo obligatorio",
         modelo: "Campo obligatorio",
         anio: "Ingresá un año de 4 números entre 1980 y 2027",
         codigoPostal: "El código postal debe tener 4 números",
+        localidad: "Campo obligatorio",
         sumaAsegurada: "La suma asegurada mínima es $100.000",
       },
     });
-    expect(h.match(/aria-invalid="true"/g)).toHaveLength(5);
+    expect(h.match(/aria-invalid="true"/g)).toHaveLength(6);
     for (const m of ["Campo obligatorio", "Ingresá un año de 4 números entre 1980 y 2027", "El código postal debe tener 4 números", "La suma asegurada mínima es $100.000"])
       expect(h).toContain(m);
   });

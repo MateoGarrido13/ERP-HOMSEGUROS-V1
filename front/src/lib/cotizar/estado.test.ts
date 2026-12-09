@@ -75,6 +75,7 @@ const VEHICULO: VehiculoCotizacion = {
   modelo: "Corolla",
   anio: 2020,
   codigoPostal: "1425",
+  localidad: "Tandil",
   uso: "particular",
   gnc: false,
   ceroKm: false,

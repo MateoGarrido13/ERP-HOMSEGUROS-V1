@@ -82,7 +82,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await page.fill("input[name=codigoPostal]", "123");
     await page.fill("input[name=sumaAsegurada]", "50000");
     await page.getByRole("button", { name: "Calcular cotización" }).click();
-    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(5);
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(6);
     await expect(page.getByText("El código postal debe tener 4 números")).toBeVisible();
     await expect(page.getByText("La suma asegurada mínima es $100.000")).toBeVisible();
     await expect(page).toHaveURL(/cotizar\/vehiculo/);
@@ -97,6 +97,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await page.fill("input[name=modelo]", "Onix Plus");
     await page.fill("input[name=anio]", "2022");
     await page.fill("input[name=codigoPostal]", "1425");
+    await page.fill("input[name=localidad]", "Tandil");
     await page.fill("input[name=sumaAsegurada]", "1500000");
     await page.selectOption("select[name=uso]", "comercial");
     await page.locator("label:has-text('GNC')").click();
@@ -115,6 +116,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await expect(page.locator("input[name=modelo]")).toHaveValue("Onix 1.2 LT");
     await expect(page.locator("input[name=anio]")).toHaveValue("2021");
     await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
+    await expect(page.locator("input[name=localidad]")).toHaveValue("Tandil");
     await expect(page.locator("input[name=sumaAsegurada]")).toHaveValue("1500000");
     await expect(page.locator("select[name=uso]")).toHaveValue("comercial");
     await expect(page.locator("input[name=gnc]")).toBeChecked();
@@ -131,6 +133,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await expect(page.locator("input[name=modelo]")).toHaveValue("Onix Plus");
     await expect(page.locator("input[name=anio]")).toHaveValue("2022");
     await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
+    await expect(page.locator("input[name=localidad]")).toHaveValue("Tandil");
   });
 
   test("una patente inválida al cambiar marca el error y no pierde lo cargado (CA-12, CA-2)", async ({ page }) => {
@@ -144,6 +147,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.locator("input[name=marca]")).toHaveValue("Chevrolet Argentina");
     await expect(page.locator("input[name=codigoPostal]")).toHaveValue("1425");
+    await expect(page.locator("input[name=localidad]")).toHaveValue("Tandil");
     await expect(page.locator("input[name=sumaAsegurada]")).toHaveValue("1500000");
   });
 
@@ -152,6 +156,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await page.fill("input[name=patente]", "aa111aa");
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.fill("input[name=codigoPostal]", "1425");
+    await page.fill("input[name=localidad]", "Tandil");
     await page.fill("input[name=sumaAsegurada]", "1500000");
     const pedidos: string[] = [];
     page.on("request", (r) => {
@@ -216,6 +221,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.fill("input[name=patente]", "aa111aa");
       await page.getByRole("button", { name: "Continuar" }).click();
       await page.fill("input[name=codigoPostal]", "1425");
+      await page.fill("input[name=localidad]", "Tandil");
       await page.fill("input[name=sumaAsegurada]", "1500000");
       await page.selectOption("select[name=uso]", "comercial");
       await page.locator("label:has-text('GNC')").click();
@@ -228,7 +234,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.waitForURL(/cotizar\/proximo-paso/);
       await expect(page.getByRole("heading", { name: "Cliente elegido" })).toBeVisible();
       await expect(page.getByText("Andrés Molina")).toBeVisible();
-      for (const dato of ["AA111AA", "Chevrolet Onix 1.2 LT · 2021", "1425", "Comercial", "$ 1.500.000"])
+      for (const dato of ["AA111AA", "Chevrolet Onix 1.2 LT · 2021", "1425", "Tandil", "Comercial", "$ 1.500.000"])
         await expect(page.getByText(dato, { exact: true })).toBeVisible();
       await expect(page.getByText("Los datos del vehículo quedaron cargados.", { exact: false })).toBeVisible();
     });
