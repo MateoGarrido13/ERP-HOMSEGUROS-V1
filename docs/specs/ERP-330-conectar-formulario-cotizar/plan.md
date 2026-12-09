@@ -139,7 +139,7 @@ Por pedido de Yaco, ninguna rebanada arranca antes de la conformidad sobre los f
 
 ### Fase 4, acción de servidor (rebanada 4)
 
-- [ ] **T-8. Server Action `cotizarVehiculo`.**
+- [x] **T-8. Server Action `cotizarVehiculo`.**
   - **Qué:** verifica la sesión (`verifySession`), valida el vehículo de nuevo, arma la solicitud, llama al hub con el token y devuelve la unión. No devuelve el token ni la URL.
   - **Archivos:** `front/src/app/(app)/cotizar/resultado/actions.ts`, `actions.test.ts` (nuevos).
   - **Verificación:** tests. Sin sesión no llama al hub. Con vehículo inválido no llama al hub.
@@ -213,3 +213,4 @@ No se verifica en este plan. Despliegue fuera de local, ERP-300, ERP-244, ERP-30
 | 2026-12-09 | plan | Borrador. Sin spec por decisión de Yaco. Frames de resultado inexistentes en Figma (revisado en las páginas `17:2` y `1:5`). |
 | 2026-12-09 | Figma | 28 frames dibujados y movidos a la página `204:2266`. Los IDs no cambiaron al mover. Conformidad de Yaco. |
 | 2026-12-09 | T-6 | Desvío. `hub.http.ts` no se enchufa en `index.ts` en la rebanada 2. Nada lo consume todavía y el repo ya resuelve esto con una Server Action y una versión remota (`clientes.acciones.ts`, `clientes.remoto.ts`). El enchufe se hace en la rebanada 4 (T-8), junto con la acción. Los tests de timeout y de error quedan en la rebanada 2. |
+| 2026-12-09 | T-8 | Desvío de ubicación. La acción vive en `front/src/lib/cotizar/cotizador.acciones.ts` y no en `app/(app)/cotizar/resultado/actions.ts`, como las acciones de clientes (`clientes.acciones.ts`). Se agregan la interfaz `CotizadorVehiculo`, su versión remota y `vehiculoDesdeEntrada` (revalida lo que llega del navegador reusando `resolverFormularioVehiculo`). La acción recibe el vehículo y no la solicitud: la solicitud, el token y la URL se arman en el servidor. Un vehículo inválido, la falta de token o de URL devuelven `error_hub` con status 400, 401 o 500 sin llamar al hub. T-6 queda cerrada con el enchufe en `index.ts` (`cotizadorVehiculo`). |
