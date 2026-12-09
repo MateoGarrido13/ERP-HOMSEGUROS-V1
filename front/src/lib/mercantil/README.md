@@ -17,19 +17,19 @@ Migración de la lógica de cotización de autos de la API de Mercantil Andina
 
 ## Variables de entorno
 
-Crear `.env.local` (no se sube al repo, ver `.gitignore`) con:
+Crear `front/.env.local` (no se sube al repo; `front/.gitignore` ignora `.env*`). Los nombres del hub también viven en `.env` de la raíz (gitignored); plantilla: `.env.example`.
 
 ```
 MERCANTIL_API_BASE=https://apidev.mercantilandina.com.ar
-MERCANTIL_API_KEY=720b0258903f4cef8dabee0567415769
-MERCANTIL_CLIENT_ID=api-clientes-login
-MERCANTIL_USERNAME=HOMSETST
-MERCANTIL_PASSWORD=home2026
+MERCANTIL_API_KEY=
+MERCANTIL_CLIENT_ID=
+MERCANTIL_USERNAME=
+MERCANTIL_PASSWORD=
 MERCANTIL_GRANT_TYPE=password
 ```
 
-- `MERCANTIL_API_KEY` es la PK de `api-cotiza-auto-v2` (véase `SUBSCRIPCIONES.md`).
-- Nunca hardcodear credenciales en el código fuente.
+- `MERCANTIL_API_KEY` es la subscription key de `api-cotiza-auto-v2` (véase `SUBSCRIPCIONES.md`). El ACL de Edge usa `MERCANTIL_SUBSCRIPTION_KEY`.
+- Nunca hardcodear credenciales en el código fuente ni en este README.
 
 ## Flujo de cotización (según REQUEST-COTIZAR-AUTO.md)
 
@@ -66,7 +66,7 @@ export default async function Page() {
 
 ## Datos de prueba validados (CONSULTAS.log)
 
-- Usuario: `HOMSETST`, contraseña: `home2026`
+- Usuario y contraseña: variables `MERCANTIL_USERNAME` / `MERCANTIL_PASSWORD` (no versionadas)
 - Productor: `83645` (Otaño Moreno)
 - TANDIL: localidad id `20512`, CP `7000`
 - Palio 1.4 FIRE ELX 2007: infoauto `170499`, respuesta guardada como `cotizar-palio.json` (Mercantil id `598004327`)
