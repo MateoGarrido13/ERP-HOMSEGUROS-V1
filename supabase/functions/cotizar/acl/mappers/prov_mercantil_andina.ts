@@ -16,6 +16,7 @@ const MARGEN_RENOVACION_MS = 60_000;
 const ERROR = {
   ramo: "ramo no soportado por el proveedor",
   postal: "falta el código postal",
+  localidadFalta: "falta la localidad",
   noDisponible: "proveedor no disponible",
   localidad: "localidad no encontrada",
   vehiculo: "vehículo no encontrado",
@@ -38,10 +39,17 @@ interface ConfigMercantil {
   bonificacion: number;
 }
 
+// Las listas de Mercantil vienen envueltas: { datos: [...], cantidad: n } (medido en apidev, ERP-327).
+interface ListaWire<T> {
+  datos?: T[];
+  cantidad?: number;
+}
+
 interface LocalidadWire {
-  id?: number;
+  inder?: number;
+  codigoPostal?: number;
   nombre?: string;
-  codigo_postal?: number;
+  nombreProvincia?: string;
 }
 
 interface VehiculoWire {
@@ -51,7 +59,7 @@ interface VehiculoWire {
 interface ResultadoPlan {
   texto?: string;
   producto?: string;
-  desglose?: { total?: { prema?: number; iva?: number; premio?: number } };
+  desglose?: { total?: { prima?: number; iva?: number; premio?: number } };
   error?: string;
 }
 
@@ -150,6 +158,24 @@ function mapearError(err: unknown): string {
   return ERROR.noDisponible;
 }
 
+const ACENTOS: Record<string, string> = {
+  Á: "A", À: "A", Ä: "A", Â: "A",
+  É: "E", È: "E", Ë: "E", Ê: "E",
+  Í: "I", Ì: "I", Ï: "I", Î: "I",
+  Ó: "O", Ò: "O", Ö: "O", Ô: "O",
+  Ú: "U", Ù: "U", Ü: "U", Û: "U",
+};
+
+// La API de localidades ignora mayúsculas pero no tildes: "Bahía Blanca" devuelve 0 resultados y
+// "BAHIA BLANCA" sí. La Ñ se conserva ("NUÑEZ" funciona, "NUNEZ" no). Medido en apidev, ERP-327.
+function normalizarNombre(nombre: string): string {
+  return nombre
+    .trim()
+    .toUpperCase()
+    .replace(/[ÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛ]/g, (c) => ACENTOS[c] ?? c)
+    .replace(/\s+/g, " ");
+}
+
 function es401(err: unknown): boolean {
   return err instanceof AppError && err.httpStatus === 401;
 }
@@ -173,21 +199,24 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
       if (!solicitud.codigoPostal) {
         return errorItem(ERROR.postal);
       }
+      const nombreLocalidad = solicitud.localidad ? normalizarNombre(solicitud.localidad) : "";
+      if (!nombreLocalidad) {
+        return errorItem(ERROR.localidadFalta);
+      }
       const config = leerConfig();
       if (config === "invalida") {
         return errorItem(ERROR.noDisponible);
       }
 
       const token = await this.obtenerJWT(config, signal);
-      const localidad = await this.buscarLocalidad(config, token, solicitud.codigoPostal, signal);
+      // Localidad y vehículo no dependen entre sí: se piden a la vez (ahorra ~1,5 s de la cadena).
+      const [localidad, infoauto] = await Promise.all([
+        this.buscarLocalidad(config, token, nombreLocalidad, solicitud.codigoPostal, signal),
+        solicitud.vehiculo.infoauto !== undefined
+          ? Promise.resolve(solicitud.vehiculo.infoauto)
+          : this.buscarInfoauto(config, token, solicitud.vehiculo, signal),
+      ]);
       if (!localidad) return errorItem(ERROR.localidad);
-
-      const infoauto = await this.buscarInfoauto(
-        config,
-        token,
-        solicitud.vehiculo,
-        signal,
-      );
       if (infoauto === undefined) return errorItem(ERROR.vehiculo);
 
       const request = this.toProveedorRequest(solicitud, config, localidad, infoauto);
@@ -269,24 +298,30 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
   private async buscarLocalidad(
     config: ConfigMercantil,
     token: string,
+    nombre: string,
     codigoPostal: string,
     signal: AbortSignal,
   ): Promise<LocalidadWire | undefined> {
-    const path = `/generales/v1/localidades?q=${encodeURIComponent(codigoPostal)}`;
-    const lista = await this.httpClient.get<LocalidadWire[]>(
+    const path = `/generales/v1/localidades?q=${encodeURIComponent(nombre)}`;
+    const respuesta = await this.httpClient.get<ListaWire<LocalidadWire>>(
       path,
       signal,
       cabecerasAuth(config, token),
     );
-    if (!Array.isArray(lista) || lista.length === 0) return undefined;
+    const lista = Array.isArray(respuesta?.datos) ? respuesta.datos : [];
+    // La búsqueda es parcial y por nombre ("TANDIL" trae también "EL TANDIL", de Salta): se filtra por CP.
+    const cp = Number(codigoPostal);
+    const coincidentes = lista.filter((l) => l.codigoPostal === cp && typeof l.inder === "number");
+    if (coincidentes.length === 0) return undefined;
     console.log(
       JSON.stringify({
         proveedorId: PROVEEDOR_ID,
         codigoPostal,
         localidades: lista.length,
+        coincidentes: coincidentes.length,
       }),
     );
-    return lista[0];
+    return coincidentes[0];
   }
 
   private async buscarInfoauto(
@@ -298,13 +333,25 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
     const q = `${vehiculo.marca} ${vehiculo.modelo}`;
     const path =
       `/vehiculos/v1/?q=${encodeURIComponent(q)}&anio=${encodeURIComponent(String(vehiculo.anio))}&tipo=AUTO`;
-    const lista = await this.httpClient.get<VehiculoWire[]>(
+    const respuesta = await this.httpClient.get<ListaWire<VehiculoWire>>(
       path,
       signal,
       cabecerasAuth(config, token),
     );
-    const primero = Array.isArray(lista) ? lista[0] : undefined;
+    const lista = Array.isArray(respuesta?.datos) ? respuesta.datos : [];
+    const primero = lista[0];
     if (!primero || typeof primero.infoauto !== "number") return undefined;
+    if (lista.length > 1) {
+      // Varias versiones del mismo modelo (3P y 5P): se toma la primera y queda registrado.
+      console.log(
+        JSON.stringify({
+          proveedorId: PROVEEDOR_ID,
+          anio: vehiculo.anio,
+          versiones: lista.length,
+          infoautoElegido: primero.infoauto,
+        }),
+      );
+    }
     return primero.infoauto;
   }
 
@@ -318,8 +365,8 @@ export class ProvMercantilAndinaACL implements IProveedorACL {
     const cp = Number(solicitud.codigoPostal);
     return {
       localidad: {
-        codigo_postal: Number.isFinite(cp) ? cp : localidad.codigo_postal ?? 0,
-        id: localidad.id ?? 0,
+        codigo_postal: Number.isFinite(cp) ? cp : localidad.codigoPostal ?? 0,
+        id: localidad.inder ?? 0,
       },
       vehiculo: {
         infoauto,

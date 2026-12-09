@@ -1,5 +1,10 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { aclsAutomotorPorDefecto, handleCotizar } from "./handler.ts";
+import {
+  aclsAutomotorPorDefecto,
+  handleCotizar,
+  orquestadorMercantil,
+  TIEMPO_ESPERA_MERCANTIL_MS,
+} from "./handler.ts";
 import { HttpClient } from "../_shared/httpClient.ts";
 import { getOrCreateCB } from "../_shared/circuitBreaker.ts";
 import type { CotizacionCanonica, SolicitudCotizacion } from "../_shared/types.ts";
@@ -155,4 +160,48 @@ Deno.test("index no usa CORS * (CA-28)", async () => {
   const indexSrc = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
   assertEquals(indexSrc.includes("access-control-allow-origin: *"), false);
   assertEquals(indexSrc.includes('origen === "*"'), true);
+});
+
+Deno.test("localidad e infoauto opcionales llegan al servicio (ERP-327)", async () => {
+  let recibida: SolicitudCotizacion | undefined;
+  const res = await handleCotizar(
+    post({
+      ...solicitudAuto,
+      codigoPostal: "7000",
+      localidad: "Tandil",
+      vehiculo: { ...solicitudAuto.vehiculo, infoauto: 170499 },
+    }),
+    { servicio: { cotizar: (s) => { recibida = s; return Promise.resolve([]); } } },
+  );
+  assertEquals(res.status, 200);
+  assertEquals(recibida?.localidad, "Tandil");
+  assertEquals(recibida?.vehiculo?.infoauto, 170499);
+});
+
+Deno.test("localidad e infoauto inválidos responden 400 sin invocar servicio", async () => {
+  const invalidos: unknown[] = [
+    { localidad: "" },
+    { localidad: "   " },
+    { localidad: 7000 },
+    { localidad: "x".repeat(101) },
+    { vehiculo: { ...solicitudAuto.vehiculo, infoauto: "170499" } },
+    { vehiculo: { ...solicitudAuto.vehiculo, infoauto: 0 } },
+    { vehiculo: { ...solicitudAuto.vehiculo, infoauto: 1.5 } },
+  ];
+  for (const extra of invalidos) {
+    let llamado = false;
+    const spy = { cotizar: () => { llamado = true; return Promise.resolve([]); } };
+    const res = await handleCotizar(post({ ...solicitudAuto, ...(extra as object) }), { servicio: spy });
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: { code: "SOLICITUD_INVALIDA" } });
+    assertEquals(llamado, false);
+  }
+});
+
+Deno.test("Mercantil tiene timeout propio, mayor que los 4 s globales (ERP-327)", () => {
+  const http = new HttpClient("https://example.test", getOrCreateCB("prov_mercantil_andina"));
+  const orq = orquestadorMercantil(http);
+  assertEquals(orq.tiempoEsperaMs, TIEMPO_ESPERA_MERCANTIL_MS);
+  assertEquals(TIEMPO_ESPERA_MERCANTIL_MS > 4000, true);
+  assertEquals(orq.proveedores.length, 1);
 });

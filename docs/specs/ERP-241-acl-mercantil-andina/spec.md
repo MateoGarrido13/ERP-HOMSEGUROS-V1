@@ -37,7 +37,7 @@ Esta spec fija el diseño para que `POST /cotizar` devuelva cotizaciones reales 
 - `ProvMercantilAndinaACL` real, solo ramo Automotor (`ramo: "automotor"`; la spec original decía `"AU"`), con el flujo token → (localidad) → vehículo → cotizar (ERP-241).
 - Conexión de `POST /cotizar`: handler → `ServicioCotizacion` → `Orquestador` → lista de ACLs **con solo Mercantil Andina**, y eliminación del `501` del flujo normal (ERP-242). *Diferencia con Jira ERP-242*, que pide además los ACL mock de Sancor, Zurich y Allianz: quedan fuera por decisión del usuario (PA-10, resuelta); Jira debería ajustarse.
 - CORS: el origen permitido sale de una variable de entorno, sin `*` (ADR-005, ADR-007; PA-9). El nombre de la variable se define en el plan.
-- Ajustes mínimos a contratos compartidos necesarios para lo anterior: `IProveedorACL.cotizar` devuelve `Promise<CotizacionCanonica[]>`; `CotizacionCanonica.estimado: boolean` obligatorio (ADR-015); `SolicitudCotizacion` incorpora campos **opcionales** `codigoPostal`, `uso`, `gnc`, `ceroKm` y `sumaAsegurada` (PA-1, PA-2; aditivo, no rompe al front); aplanado de arrays en el orquestador; el error de `HttpClient` expone el status HTTP (PA-11); correcciones de import/uso de `AppError` en `httpClient.ts` y `handler.ts` (ver «Brechas verificadas»).
+- Ajustes mínimos a contratos compartidos necesarios para lo anterior: `IProveedorACL.cotizar` devuelve `Promise<CotizacionCanonica[]>`; `CotizacionCanonica.estimado: boolean` obligatorio (ADR-015); `SolicitudCotizacion` incorpora campos **opcionales** `codigoPostal`, `uso`, `gnc`, `ceroKm` y `sumaAsegurada` (PA-1, PA-2; aditivo, no rompe al front); aplanado de arrays en el orquestador; el error de `HttpClient` expone el status HTTP (PA-11); correcciones de import/uso de `AppError` en `httpClient.ts` y `handler.ts` (ver «Brechas verificadas»). **Enmienda ERP-327:** también `localidad` (nombre) y `vehiculo.infoauto`, opcionales, porque la API de Mercantil busca la localidad por nombre y no por CP.
 - Tests de contrato Deno del ACL sin red real: éxito, falla y cache de token (ERP-243).
 - Definición de las variables de entorno de Mercantil y cómo se cargan en el despliegue, sin valores en el repo (ERP-244).
 
@@ -79,7 +79,7 @@ Flujo de `POST /cotizar` (ERP-242):
 2. El handler lee el body con límite de 64 KB y valida la forma según ADR-007/ADR-008. Si falla: `400 SOLICITUD_INVALIDA` sin invocar nada más.
 3. El handler arma la composición: `HttpClient` + `CircuitBreaker` por proveedor (`getOrCreateCB`, registry en memoria del isolate), la lista de ACLs (solo `ProvMercantilAndinaACL`, PA-10), el `Orquestador` y el `ServicioCotizacion` con `CotizacionRepositoryStub`. No se crea `SupabaseClient` (ADR-011). Decisión aprobada (SUP-9): la composición se arma **por request** (barata) para poder leer la configuración en runtime; el registry de CB y la caché de token son de módulo y persisten mientras viva el isolate.
 4. `ServicioCotizacion.cotizar(solicitud, orquestador.cotizarEnParalelo)` delega en el orquestador.
-5. El orquestador lanza las ACL de la lista (hoy una sola, pero el fan-out queda listo para sumar compañías) en paralelo con `Promise.allSettled` y un `AbortController` global de 4 s (ADR-009). Cada promesa se compite contra la señal de aborto para que una ACL que ignore la señal no extienda la respuesta más allá de 4 s (ADR-009: «las trata como rechazadas tras el timeout global»).
+5. El orquestador lanza las ACL de la lista (hoy una sola, pero el fan-out queda listo para sumar compañías) en paralelo con `Promise.allSettled` y un `AbortController` global de 4 s (ADR-009). Cada promesa se compite contra la señal de aborto para que una ACL que ignore la señal no extienda la respuesta más allá de 4 s (ADR-009: «las trata como rechazadas tras el timeout global»). **Enmienda ERP-327:** el límite de 4 s es el valor por defecto del `Orquestador`; para Mercantil el handler le pasa uno propio de 25 s, porque cotizar solo tarda ~11 a 12 s (medido en apidev).
 6. Cada resultado fulfilled aporta su `CotizacionCanonica[]`; cada rechazo o aborto aporta un único elemento `prima: 0`, `estimado: true`, `error` seguro (ADR-015). Se aplana todo en un array (ADR-015, paso 3).
 7. El handler responde `200` con el array JSON. `200` también cuando todos los elementos traen `error` (CU-18 4a: la pantalla decide qué mostrar).
 
@@ -88,7 +88,7 @@ Flujo interno de `ProvMercantilAndinaACL.cotizar(solicitud, signal)` (ERP-241):
 1. Si `solicitud.ramo !== "automotor"` o falta `vehiculo`: un elemento de error (SUP-12).
 2. Lee la configuración con `Deno.env.get` **dentro de `cotizar`** (no al importar el módulo); si falta una variable obligatoria: un elemento de error, sin lanzar (ERP-244: «no falla por variable faltante»).
 3. Token: si hay JWT cacheado vigente, lo reutiliza; si no, `POST /credenciales/v2/` (§4.4).
-4. Localidad: con `solicitud.codigoPostal`, `GET /generales/v1/localidades?q=<CP>`; si devuelve varias, toma la primera y deja registro en el log (solo CP y cantidad de resultados, sin PII; SUP-14). Sin `codigoPostal` o sin resultados: elemento de error (PA-1, resuelta).
+4. Localidad y vehículo: se piden **a la vez**. Localidad: `GET /generales/v1/localidades?q=<nombre>` con el nombre normalizado (mayúsculas y sin tildes, conserva la Ñ), y la respuesta `{ datos: [...] }` se **filtra por `codigoPostal`**; si queda más de una toma la primera y deja registro en el log (solo CP y cantidades, sin PII; SUP-14). Vehículo: si la solicitud trae `vehiculo.infoauto` no se busca; si no, `GET /vehiculos/v1/?q=<marca modelo>&anio=<año>&tipo=AUTO` y, con varias versiones, toma la primera y lo registra. Sin `codigoPostal`: «falta el código postal». Sin `localidad`: «falta la localidad». Sin coincidencias: «localidad no encontrada» o «vehículo no encontrado». (Enmienda ERP-327: la API **no** busca por CP; contrato real en `APIS/MercantilAndina/WIRE-REAL.md`.)
 5. Vehículo: `GET /vehiculos/v1/?q=<marca modelo>&anio=<anio>&tipo=AUTO` → `infoauto` (SUP-1).
 6. `POST /cotizaciones/v2/auto` con `Authorization: Bearer <token>` y el body wire (§4.4).
 7. Mapea cada `resultado[]` a un `CotizacionCanonica` (§4.4). Cualquier fallo en 1–7 devuelve un único elemento de error y nunca relanza.
@@ -191,7 +191,7 @@ Forma del request según `front/src/lib/mercantil/types.ts:40-61` y `README.md:4
 
 | Campo wire | Origen | Estado |
 |---|---|---|
-| `localidad.codigo_postal`, `localidad.id` | `solicitud.codigoPostal` → `GET /generales/v1/localidades?q=<CP>`, que devuelve `{ id (inder), nombre, codigo_postal? }` (`front/src/lib/mercantil/types.ts:10-14`, `actions.ts:34-47`); `id` del primer resultado y `codigo_postal` de la solicitud | PA-1 resuelta; SUP-14 |
+| `localidad.codigo_postal`, `localidad.id` | `solicitud.localidad` (nombre) → `GET /generales/v1/localidades?q=<nombre normalizado>`, que devuelve `{ datos: [{ inder, codigoPostal, nombre, nombreProvincia, ... }], cantidad }`; se toma el primer resultado cuyo `codigoPostal` coincide con el de la solicitud: `id` = `inder` y `codigo_postal` = `codigoPostal` (enmienda ERP-327: antes se buscaba por CP y se leía un array con `id` y `codigo_postal`) | PA-1 corregida por ERP-327; SUP-14 |
 | `vehiculo.infoauto` | `GET /vehiculos/v1/?q=<marca> <modelo>&anio=<anio>&tipo=AUTO` → primer elemento | SUP-1 |
 | `vehiculo.anio` | `solicitud.vehiculo.anio` | directo |
 | `vehiculo.uso` | `solicitud.uso`: `particular` → `1`, `comercial` → `2` (prompt 06); si falta, `1` (Jira) | PA-2 resuelta; SUP-15 |
@@ -232,7 +232,8 @@ Cualquier falla de una etapa produce **un solo** elemento: `proveedorId: "prov_m
 | Falta `codigoPostal` | «falta el código postal» | validación local (PA-1) |
 | Variable de entorno faltante o inválida | «proveedor no disponible» | lectura de config |
 | Fallo de token (red, status no OK, sin `access_token`) | «proveedor no disponible» | etapa token |
-| Localidad sin resultados (si hay varias se toma la primera, SUP-14) | «localidad no encontrada» | etapa localidad |
+| Sin `localidad` en la solicitud | «falta la localidad» | validación local (ERP-327) |
+| Localidad sin coincidencias con el CP (si hay varias se toma la primera, SUP-14) | «localidad no encontrada» | etapa localidad |
 | Vehículo no encontrado | «vehículo no encontrado» | etapa vehículo |
 | Timeout global o aborto | «sin respuesta del proveedor» | `ABORTED` / señal |
 | `4xx/5xx` del proveedor en cotizar, JSON inválido, `resultado` vacío | «proveedor no disponible» | `HTTP_PROVEEDOR` |
@@ -294,7 +295,7 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 | RN-1 | Mercantil Andina se integra como ACL por proveedor. Las demás compañías de Automotor quedan fuera de esta spec (sin mocks por ahora, decisión PA-10); ADR-015 y CU-18 RN_1 las prevén para una historia posterior. | ADR-014, ADR-015 |
 | RN-2 | Cotización de aseguradora real: `estimado: false`. Stub, mock o degradación: `estimado: true`. | ADR-012, ADR-015 |
 | RN-3 | Un proveedor puede devolver varios planes; el hub devuelve un array plano y el front agrupa por `proveedorId`. | ADR-015, CU-18 SUP_4 |
-| RN-4 | La consulta es en paralelo, el timeout es global (4 s, aceptado y a medir antes de ajustar: PA-14) y una comparación parcial es válida; una compañía lenta no congela al PAS. | ADR-004, ADR-009, CU-18 RN_2, RN_3 |
+| RN-4 | La consulta es en paralelo, el timeout global es de 4 s por defecto y Mercantil tiene uno propio de 25 s (ERP-327: cotizar tarda ~11 a 12 s, medido; PA-14 corregida) y una comparación parcial es válida; una compañía lenta no congela al PAS. | ADR-004, ADR-009, CU-18 RN_2, RN_3 |
 | RN-11 | El backend devuelve todos los planes de Mercantil; el filtrado por cobertura deseada se hace en el front. | ADR-015, decisión PA-5 |
 | RN-5 | DNI, fecha de nacimiento y patente nunca se loguean ni aparecen en `error`; los fixtures son sintéticos. | ADR-010 |
 | RN-6 | Una respuesta con moneda distinta de ARS degrada con `error`, sin conversión. | ADR-010 |
@@ -312,9 +313,9 @@ Todas las variables se leen con `Deno.env.get` en runtime. **Esta spec no contie
 | Usuario sin permiso | Sin control en esta spec: la validación JWT es historia aparte (PA-9); el endpoint es solo para pruebas locales hasta entonces. |
 | Solicitud AU sin `codigoPostal` | `codigoPostal` es opcional en el canónico pero Mercantil lo necesita (CU-17 RN_6 lo hace obligatorio en el formulario): el ACL devuelve un elemento de error «falta el código postal», sin llamar al proveedor (confirmado por: Yaco, 2026-11-26). El campo sigue opcional en el canónico para otros ramos. |
 | Falla de servicio externo | Un elemento `prima: 0`, `estimado: true`, `error` seguro por proveedor; el resto de la respuesta se conserva (ADR-002, ADR-004). |
-| Timeout global | Los proveedores que no respondieron en 4 s aportan un elemento «sin respuesta del proveedor»; los que ya respondieron se conservan. |
+| Timeout | Los proveedores que no respondieron en su límite (4 s por defecto; 25 s para Mercantil) aportan un elemento «sin respuesta del proveedor»; los que ya respondieron se conservan. |
 | Token vencido o `401` | Renovación por vencimiento (≤60 s); ante `401` inesperado se invalida el caché y se reintenta una vez (PA-11). |
-| Varias localidades para el CP | Se toma la primera y se registra en el log (SUP-14). |
+| Varias localidades con el mismo CP | Se toma la primera y se registra en el log (SUP-14). |
 | Variable de entorno faltante | Mercantil degrada a «proveedor no disponible»; el arranque de la función no falla y el resto de la respuesta se conserva. |
 | Vehículo o localidad inexistente en Mercantil | Elemento de error específico, sin relanzar. |
 | Moneda distinta de ARS | Elemento de error (RN-6); hoy el wire no trae moneda (SUP-2). |
@@ -334,9 +335,9 @@ ERP-241 (ACL):
 - [x] CA-8: si falla cualquier etapa (token, localidad, vehículo, cotizar, mapeo), `cotizar` devuelve un único elemento con `prima: 0`, `estimado: true` y `error` definido, y no relanza.
 - [x] CA-9: `error` nunca contiene la URL base, un path del proveedor, el token, la clave de suscripción, usuario/contraseña ni DNI/patente/fecha de nacimiento (ADR-010).
 - [x] CA-10: `toProveedorRequest` y `toCanonical` no están exportados y el archivo no importa ningún otro archivo de `acl/mappers/`.
-- [x] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<CP>`), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
+- [x] CA-11: el body enviado a `POST /cotizaciones/v2/auto` incluye los campos de la tabla de mapeo, con `localidad` resuelta desde `localidad` (nombre) y `codigoPostal` (primer resultado de `GET /generales/v1/localidades?q=<nombre>` cuyo `codigoPostal` coincide; enmienda ERP-327), `uso`/`gnc` desde la solicitud (defaults `1`/`false`), y se envía con `Authorization: Bearer` y `content-type: application/json`.
 - [x] CA-12: `prima` = `desglose.total.premio` (premio mensual asumido, SUP-17, PA-3) y `cobertura` desde `texto` (o `producto`) de cada plan; se devuelven todos los planes. `vigenciaDesde` = `fecha_cotizacion` y `vigenciaHasta` = `vigenciaDesde` + 1 mes (PA-4).
-- [x] CA-26 (decisión confirmada por: Yaco, 2026-11-26): sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII.
+- [x] CA-26 (decisión confirmada por: Yaco, 2026-11-26): sin `codigoPostal` en la solicitud, `cotizar` devuelve un único elemento de error `estimado: true` y no llama al proveedor; con varias localidades para el CP usa la primera y deja un registro en el log sin PII. (Enmienda ERP-327: lo mismo sin `localidad`, con «falta la localidad».)
 - [x] CA-27: ante un `401` del proveedor con token cacheado, el ACL invalida el caché y reintenta una sola vez; si falla de nuevo devuelve un elemento de error.
 
 ERP-242 (handler y cableado):
@@ -437,7 +438,7 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 - [x] SUP-11: El campo `advertencia` y los demás campos no mapeados del wire se ignoran en v1. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
 - [x] SUP-12: Un request de ramo distinto de AU o sin `vehiculo` genera un elemento de error de Mercantil con `estimado: true`. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
 - [x] SUP-13: Con el CB en esqueleto (`isOpen()` siempre `false`, ADR-003/ADR-009) «Circuit Breaker por proveedor» en v1 significa solo registry por proveedor y logs estructurados. → *confirmado por: Yaco, 2026-11-26 (bloque técnico)*
-- [ ] SUP-14: Si el CP devuelve varias localidades se toma la primera y se registra en el log; a confirmar con Mercantil que el primer resultado es el correcto (el ranking de `GET /generales/v1/localidades` no está documentado). → *confirmado por: ___ (Mercantil)*
+- [ ] SUP-14: Si el nombre y el CP devuelven varias localidades se toma la primera y se registra en el log; a confirmar con Mercantil que el primer resultado es el correcto (el ranking de `GET /generales/v1/localidades` no está documentado). ERP-327 midió que «Bahía Blanca» con CP 8000 devuelve dos localidades distintas con el mismo nombre y CP. → *confirmado por: ___ (Mercantil)*
 - [ ] SUP-15: El mapeo `uso`: `particular` → `1`, `comercial` → `2` sale del prompt 06 y no está verificado contra la guía de Mercantil (`APIS/MercantilAndina/Guía para la Conexión a las APIs de Mercantil Andina.pdf`). → *confirmado por: ___*
 - [x] SUP-16: `ceroKm` y `sumaAsegurada` se aceptan en el canónico pero no se envían a Mercantil porque el request documentado no tiene campo para ellos; se descartan en v1; queda por confirmar con Mercantil si el wire los admite. → *confirmado por: Yaco, 2026-11-30*
 - [ ] SUP-17: El premio de `desglose.total.premio` con `periodo 1`/`cuotas 1` es **mensual** y `periodo 1` equivale a 1 mes (base de `vigenciaHasta`, PA-3, PA-4). → *confirmado por: ___ (Mercantil)*
@@ -445,6 +446,7 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 ## 10. Preguntas abiertas
 
 - [x] PA-1: **Localidad.** Se agrega `codigoPostal` opcional a `SolicitudCotizacion`; el ACL resuelve la localidad con `GET /generales/v1/localidades?q=<CP>` y, si hay varias, toma la primera y lo registra en el log (verificación con Mercantil: SUP-14). → *respuesta / quién decide: Yaco, 2026-11-26*
+  - **Corregida por ERP-327 (2026-12-08):** la API no busca por CP (`q=7000` devuelve vacío). Se agrega `localidad` (nombre) opcional a `SolicitudCotizacion`, que escribe el PAS junto al CP (ticket de front: ERP-329); el ACL busca por nombre y filtra por `codigoPostal`. → *decidió: Yaco, 2026-12-08*
 - [x] PA-2: **Datos del riesgo.** Se amplía el canónico con campos opcionales (`uso`, `gnc`, `ceroKm`, `sumaAsegurada`) para no romper el contrato del front; el mapeo `particular`→1 / `comercial`→2 se verifica en SUP-15 y el envío de 0 km y suma asegurada en SUP-16. → *respuesta / quién decide: Yaco, 2026-11-26*
 - [x] PA-3: **Qué es `prima` y su periodicidad.** `prima` = `desglose.total.premio` (con impuestos). Se asume premio **mensual** (CU-18 RN_6), a confirmar con Mercantil (SUP-17). → *respuesta / quién decide: Yaco, 2026-11-26 (prima) y Yaco, 2026-11-30 (periodicidad)*
 - [x] PA-4: **Vigencias.** ¿`vigenciaDesde/Hasta` representan la vigencia de la póliza o de la oferta (caducidad, CU-18 SUP_6)? ¿Cuál es la unidad de `periodo` para calcular `vigenciaHasta`? ¿`fecha_cotizacion` es la fuente de `vigenciaDesde`? **Respuesta:** `vigenciaDesde` = `fecha_cotizacion`; `vigenciaHasta` = `vigenciaDesde` + 1 mes (`periodo 1` asumido mensual, SUP-17). → *respuesta / quién decide: Yaco, 2026-11-30*
@@ -458,6 +460,7 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 - [ ] PA-12 (parcial): **Entornos y titularidad.** ¿Qué entorno de Mercantil usa cada ambiente (local, staging, producción)? ¿A nombre de quién está la credencial y quién la rota? CU-17 registra que es una credencial única asociada a un PAS o administrativo. **Respuesta parcial:** local y staging usan el entorno de pruebas de Mercantil; producción a definir; titular y rotación pendientes con Mateo/negocio (ligado a PA-8, ERP-301). → *respuesta / quién decide: Yaco, 2026-11-30 (parcial)*
 - [x] PA-13: **Póliza vigente (CU-17 6.a/6.b).** ¿Cómo informa Mercantil que no cotiza porque el vehículo tiene póliza vigente de otro PAS (código de error en `resultado[].error`, status HTTP)? Hace falta para el mensaje «El vehículo posee pólizas vigentes». **Respuesta:** queda fuera de v1: se degrada a «proveedor no disponible»; el mensaje específico de CU-17 6.a/6.b va en una historia posterior cuando Mercantil documente el código. → *respuesta / quién decide: Yaco, 2026-11-30*
 - [x] PA-14: **Presupuesto de 4 s.** Se acepta el timeout global (ADR-009) y se mide antes de ajustar. → *respuesta / quién decide: Yaco, 2026-11-26 (bloque técnico)*
+  - **Medido por ERP-327 (2026-12-08):** cotizar tarda ~11 a 12 s y la prueba de punta a punta completa 14 a 16 s. Mercantil pasa a tener un timeout propio de 25 s; el de 4 s queda como valor por defecto. → *decidió: Yaco, 2026-12-08*
 
 ## 11. Historial de cambios
 
@@ -470,3 +473,4 @@ Resueltos el 2026-11-26 se marcan `[x]`; los demás siguen abiertos.
 | 2026-11-30 | Se cierran SUP-1, SUP-3, SUP-6, SUP-16 y PA-3, PA-4, PA-6, PA-7 (decisiones del usuario). Nuevo SUP-17 (periodicidad/unidad de `periodo`). Siguen abiertos: SUP-4, SUP-14, SUP-15, SUP-17, PA-8, PA-12, PA-13. | Cierre de abiertos | |
 | 2026-11-30 | SUP-3 cerrado (constantes fijas). PA-13 cerrado (fuera de v1). PA-12 parcial. SUP-4, SUP-14, SUP-15 y SUP-17 siguen como supuestos abiertos. CA-12 completo. Tareas creadas: ERP-300 (JWT del PAS), ERP-301 (credenciales versionadas). | Cierre de abiertos | |
 | 2026-11-30 | Spec aprobada con excepción a la guía (supuestos abiertos aceptados, revisor sin segundo integrante); se agrega TL;DR y «Riesgos aceptados»; tickets ERP-300 a ERP-305. | Avanzar con plan e implementación | #17 |
+| 2026-12-08 | Enmienda por ERP-327: la API de Mercantil no busca la localidad por CP, envuelve las listas en `{ datos }`, y cotizar tarda ~11 a 12 s. PA-1 y PA-14 corregidas; SUP-14 ajustado; `SolicitudCotizacion` suma `localidad` y `vehiculo.infoauto` opcionales; Mercantil con timeout propio de 25 s. | Prueba de punta a punta contra apidev (`APIS/MercantilAndina/WIRE-REAL.md`) | |

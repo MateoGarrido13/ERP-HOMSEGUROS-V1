@@ -15,6 +15,7 @@ export interface SolicitudCotizacion {
     modelo: string;
     anio: number;
     patente: string;
+    infoauto?: number; // código InfoAuto, si el llamador ya lo conoce (evita buscar el vehículo)
   };
   inmueble?: {
     direccion: string;
@@ -22,6 +23,7 @@ export interface SolicitudCotizacion {
     anioConstruccion?: number;
   };
   codigoPostal?: string;
+  localidad?: string; // nombre de la localidad: Mercantil la busca por nombre, no por CP (ERP-327)
   uso?: "particular" | "comercial";
   gnc?: boolean;
   ceroKm?: boolean;

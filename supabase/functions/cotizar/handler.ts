@@ -15,6 +15,9 @@ const RAMOS = new Set(["automotor", "hogar"]);
 const COBERTURAS = new Set(["terceros", "terceros_completo", "todo_riesgo"]);
 const TIPOS_PROPIEDAD = new Set(["casa", "departamento", "consorcio", "comercio"]);
 const USOS = new Set(["particular", "comercial"]);
+const MAX_LOCALIDAD = 100;
+// Mercantil tarda ~11 a 12 s solo en cotizar (medido en apidev, ERP-327): no entra en los 4 s globales.
+export const TIEMPO_ESPERA_MERCANTIL_MS = 25_000;
 const CLAVES_SOLICITUD = [
   "ramo",
   "conductor",
@@ -22,6 +25,7 @@ const CLAVES_SOLICITUD = [
   "vehiculo",
   "inmueble",
   "codigoPostal",
+  "localidad",
   "uso",
   "gnc",
   "ceroKm",
@@ -69,7 +73,13 @@ function conductorValido(valor: unknown): boolean {
 }
 
 function vehiculoValido(valor: unknown): boolean {
-  if (!esRegistro(valor) || !clavesPermitidas(valor, ["marca", "modelo", "anio", "patente"])) {
+  if (
+    !esRegistro(valor) ||
+    !clavesPermitidas(valor, ["marca", "modelo", "anio", "patente", "infoauto"])
+  ) {
+    return false;
+  }
+  if (valor.infoauto !== undefined && !(Number.isInteger(valor.infoauto) && (valor.infoauto as number) > 0)) {
     return false;
   }
   return esTexto(valor.marca) && esTexto(valor.modelo) && esNumero(valor.anio) && esTexto(valor.patente);
@@ -88,6 +98,11 @@ function inmuebleValido(valor: unknown): boolean {
 function opcionalesValidos(body: Record<string, unknown>): boolean {
   if (body.codigoPostal !== undefined) {
     if (!esTexto(body.codigoPostal) || !/^\d{4}$/.test(body.codigoPostal)) return false;
+  }
+  if (body.localidad !== undefined) {
+    if (!esTexto(body.localidad) || body.localidad.trim() === "" || body.localidad.length > MAX_LOCALIDAD) {
+      return false;
+    }
   }
   if (body.uso !== undefined) {
     if (typeof body.uso !== "string" || !USOS.has(body.uso)) return false;
@@ -116,10 +131,14 @@ export function aclsAutomotorPorDefecto(http: HttpClient): ProvMercantilAndinaAC
   return [new ProvMercantilAndinaACL(http)];
 }
 
+export function orquestadorMercantil(http: HttpClient): Orquestador {
+  return new Orquestador(aclsAutomotorPorDefecto(http), TIEMPO_ESPERA_MERCANTIL_MS);
+}
+
 function servicioPorDefecto(): CotizarPuerto {
   const baseUrl = Deno.env.get("MERCANTIL_API_BASE") ?? "";
   const http = new HttpClient(baseUrl, getOrCreateCB("prov_mercantil_andina"));
-  return new ServicioCotizacion(null, new Orquestador(aclsAutomotorPorDefecto(http)));
+  return new ServicioCotizacion(null, orquestadorMercantil(http));
 }
 
 export async function handleCotizar(

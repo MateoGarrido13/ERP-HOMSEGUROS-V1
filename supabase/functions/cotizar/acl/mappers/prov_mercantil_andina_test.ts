@@ -24,25 +24,78 @@ const solicitud: SolicitudCotizacion = {
   ramo: "automotor",
   conductor: { dni: "00000000-TEST", fechaNacimiento: "1990-01-01" },
   coberturaDeseada: "terceros",
-  vehiculo: { marca: "VW", modelo: "Gol", anio: 2020, patente: "AA000TEST" },
+  vehiculo: { marca: "FIAT", modelo: "PALIO 1.4 FIRE ELX", anio: 2007, patente: "AA000TEST" },
   codigoPostal: "7000",
+  localidad: "Tandil",
 };
 
-const wirePlanes = {
-  id: 1,
-  fecha_cotizacion: "2026-01-01T00:00:00.000Z",
-  resultado: [
+// Fixtures: forma real de GET /generales/v1/localidades?q=TANDIL (apidev, 2026-12-08).
+// El primer resultado es de otra provincia a propósito: obliga a filtrar por código postal.
+const wireLocalidades = {
+  datos: [
     {
-      texto: "Terceros",
-      producto: "T3",
-      desglose: { total: { prema: 1200, iva: 100, premio: 1300 } },
+      inder: 104198,
+      codigoPostal: 4198,
+      separador: "-",
+      nombreCorto: "EL TANDIL",
+      provincia: "STA",
+      nombre: "EL TANDIL",
+      estado: "A",
+      nombreProvincia: "SALTA",
     },
     {
-      texto: "Todo riesgo",
-      producto: "TR",
-      desglose: { total: { prema: 3400, iva: 200, premio: 3600 } },
+      inder: 20512,
+      codigoPostal: 7000,
+      separador: "-",
+      nombreCorto: "TANDIL",
+      provincia: "B A",
+      nombre: "TANDIL",
+      estado: "A",
+      nombreProvincia: "BUENOS AIRES",
     },
   ],
+  cantidad: 2,
+};
+
+// Fixture: forma real de GET /vehiculos/v1/?q=FIAT PALIO 1.4 FIRE ELX&anio=2007&tipo=AUTO.
+// Dos versiones del mismo modelo (5P y 3P): el ACL toma la primera (decisión 4 de ERP-327).
+const wireVehiculos = {
+  datos: [
+    { codigo: 386311, nombre: "FIAT PALIO 1.4 5P FIRE ELX TOP II", propulsion: 1, infoauto: 170502 },
+    { codigo: 386711, nombre: "FIAT PALIO 1.4 3P FIRE ELX", propulsion: 1, infoauto: 170499 },
+  ],
+  cantidad: 2,
+  total: 2,
+};
+
+// Fixture: forma real de POST /cotizaciones/v2/auto (apidev, 2026-12-08), recortada a dos planes.
+const wirePlanes = {
+  id: 598010048,
+  rama: 5,
+  fecha_cotizacion: "2026-12-08T00:00Z",
+  resultado: [
+    {
+      numero: 0,
+      producto: "A",
+      texto: "A - RESPONSABILIDAD CIVIL LIMITADA",
+      costo: 34440.92,
+      desglose: {
+        total: { prima: 19616.21, iva: 5818.66, sellados: 332.49, premio: 34440.92 },
+      },
+      error: "",
+    },
+    {
+      numero: 6,
+      producto: "M PLUS",
+      texto: "M PLUS - RCL, INC Y  ROBO TOT Y PARCIAL, ACC.TOTAL",
+      costo: 59044.52,
+      desglose: {
+        total: { prima: 37400.1, iva: 9970.5, sellados: 560.58, premio: 59044.52 },
+      },
+      error: "",
+    },
+  ],
+  advertencia: { codigo: "", descripcion: "", detalle: [] },
 };
 
 interface Llamada {
@@ -54,11 +107,14 @@ interface Llamada {
 
 class FakeHttp {
   calls: Llamada[] = [];
-  localidades = [{ id: 20512, codigo_postal: 7000 }];
-  vehiculos = [{ infoauto: 170499 }];
+  localidades: unknown = wireLocalidades;
+  vehiculos: unknown = wireVehiculos;
+  // Si es true, las dos búsquedas solo responden cuando ya están las dos en vuelo.
+  exigirEnParalelo = false;
+  private pendientes: Array<() => void> = [];
   cotizarFalla: unknown | null = null;
   cotizar401Restantes = 0;
-  respuesta: typeof wirePlanes | { resultado: unknown[] } = wirePlanes;
+  respuesta: unknown = wirePlanes;
 
   post(
     path: string,
@@ -84,8 +140,12 @@ class FakeHttp {
     headers?: Record<string, string>,
   ): Promise<unknown> {
     this.calls.push({ method: "GET", path, body: undefined, headers });
-    if (path.includes("localidades")) return Promise.resolve(this.localidades);
-    return Promise.resolve(this.vehiculos);
+    const respuesta = path.includes("localidades") ? this.localidades : this.vehiculos;
+    if (!this.exigirEnParalelo) return Promise.resolve(respuesta);
+    return new Promise((resolve) => {
+      this.pendientes.push(() => resolve(respuesta));
+      if (this.pendientes.length === 2) this.pendientes.forEach((liberar) => liberar());
+    });
   }
 }
 
@@ -180,11 +240,12 @@ Deno.test("cotizar mapea cada plan con prima = premio y estimado false", async (
     assertEquals(out.length, 2);
     assertEquals(out[0].proveedorId, "prov_mercantil_andina");
     assertEquals(out[0].estimado, false);
-    assertEquals(out[0].prima, 1300);
-    assertEquals(out[0].cobertura, "Terceros");
-    assertEquals(out[1].prima, 3600);
-    assertEquals(out[0].vigenciaDesde, "2026-01-01T00:00:00.000Z");
-    assertEquals(out[0].vigenciaHasta, "2026-02-01T00:00:00.000Z");
+    assertEquals(out[0].error, undefined);
+    assertEquals(out[0].prima, 34440.92);
+    assertEquals(out[0].cobertura, "A - RESPONSABILIDAD CIVIL LIMITADA");
+    assertEquals(out[1].prima, 59044.52);
+    assertEquals(out[0].vigenciaDesde, "2026-12-08T00:00Z");
+    assertEquals(out[0].vigenciaHasta, "2027-01-08T00:00:00.000Z");
   } finally {
     restore();
   }
@@ -200,14 +261,16 @@ Deno.test("body de cotizar resuelve localidad, uso/gnc y envía Bearer", async (
     const cotizar = fake.calls.find((c) => c.path.includes("/cotizaciones/v2/auto"));
     assertEquals(typeof cred?.body, "string");
     assertEquals(String(cred?.body).includes("grant_type=password"), true);
-    assertEquals(loc?.path.includes("q=7000"), true);
+    assertEquals(loc?.path, "/generales/v1/localidades?q=TANDIL");
     const body = cotizar?.body as Record<string, unknown>;
     const localidad = body.localidad as Record<string, unknown>;
     const vehiculo = body.vehiculo as Record<string, unknown>;
     const productor = body.productor as Record<string, unknown>;
+    // Toma la localidad cuyo CP coincide (7000), no la primera de la lista (EL TANDIL, 4198).
     assertEquals(localidad.id, 20512);
     assertEquals(localidad.codigo_postal, 7000);
-    assertEquals(vehiculo.infoauto, 170499);
+    // Dos versiones del modelo: toma la primera (decisión 4 de ERP-327).
+    assertEquals(vehiculo.infoauto, 170502);
     assertEquals(vehiculo.uso, 2);
     assertEquals(vehiculo.gnc, true);
     assertEquals(body.periodo, 1);
@@ -306,15 +369,98 @@ Deno.test("localidad vacía y vehículo vacío degradan", async () => {
   const restore = setup();
   try {
     const fakeLoc = new FakeHttp();
-    fakeLoc.localidades = [];
+    fakeLoc.localidades = { datos: [], cantidad: 0 };
     const sinLoc = await aclCon(fakeLoc).cotizar(solicitud, signal());
     assertEquals(sinLoc[0].error, "localidad no encontrada");
 
     resetMercantilTokenCacheForTests();
     const fakeVeh = new FakeHttp();
-    fakeVeh.vehiculos = [];
+    fakeVeh.vehiculos = { datos: [], cantidad: 0, total: 0 };
     const sinVeh = await aclCon(fakeVeh).cotizar(solicitud, signal());
     assertEquals(sinVeh[0].error, "vehículo no encontrado");
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("sin localidad no llama al proveedor (la API busca por nombre)", async () => {
+  const restore = setup();
+  try {
+    for (const localidad of [undefined, "", "   "]) {
+      const fake = new FakeHttp();
+      const out = await aclCon(fake).cotizar({ ...solicitud, localidad }, signal());
+      assertEquals(out.length, 1);
+      assertEquals(out[0].estimado, true);
+      assertEquals(out[0].error, "falta la localidad");
+      assertEquals(fake.calls.length, 0);
+    }
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("si ninguna localidad tiene el CP pedido responde localidad no encontrada", async () => {
+  const restore = setup();
+  try {
+    const fake = new FakeHttp();
+    fake.localidades = { datos: [wireLocalidades.datos[0]], cantidad: 1 };
+    const out = await aclCon(fake).cotizar(solicitud, signal());
+    assertEquals(out[0].error, "localidad no encontrada");
+    assertEquals(fake.calls.some((c) => c.path.includes("/cotizaciones/v2/auto")), false);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("normaliza el nombre de la localidad: mayúsculas, sin tildes y conserva la Ñ", async () => {
+  const restore = setup();
+  try {
+    const casos: Array<[string, string]> = [
+      ["Bahía Blanca", "BAHIA%20BLANCA"],
+      ["  córdoba ", "CORDOBA"],
+      ["Villa  María", "VILLA%20MARIA"],
+      ["Nuñez", "NU%C3%91EZ"],
+    ];
+    for (const [entrada, esperado] of casos) {
+      const fake = new FakeHttp();
+      await aclCon(fake).cotizar({ ...solicitud, localidad: entrada }, signal());
+      const loc = fake.calls.find((c) => c.path.includes("/localidades"));
+      assertEquals(loc?.path, `/generales/v1/localidades?q=${esperado}`);
+    }
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("con vehiculo.infoauto no busca el vehículo y lo usa en la cotización", async () => {
+  const restore = setup();
+  try {
+    const fake = new FakeHttp();
+    const conInfoauto = { ...solicitud, vehiculo: { ...solicitud.vehiculo!, infoauto: 170499 } };
+    const out = await aclCon(fake).cotizar(conInfoauto, signal());
+    assertEquals(out.length, 2);
+    assertEquals(fake.calls.some((c) => c.path.includes("/vehiculos/")), false);
+    const cotizar = fake.calls.find((c) => c.path.includes("/cotizaciones/v2/auto"));
+    const vehiculo = (cotizar?.body as Record<string, unknown>).vehiculo as Record<string, unknown>;
+    assertEquals(vehiculo.infoauto, 170499);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("localidad y vehículo se piden a la vez, no en serie", async () => {
+  const restore = setup();
+  try {
+    const fake = new FakeHttp();
+    fake.exigirEnParalelo = true;
+    let vencio: ReturnType<typeof setTimeout> | undefined;
+    const limite = new Promise<"colgado">((resolve) => {
+      vencio = setTimeout(() => resolve("colgado"), 500);
+    });
+    const resultado = await Promise.race([aclCon(fake).cotizar(solicitud, signal()), limite]);
+    clearTimeout(vencio);
+    assertEquals(resultado === "colgado", false);
+    assertEquals((resultado as Array<{ estimado: boolean }>)[0].estimado, false);
   } finally {
     restore();
   }
