@@ -167,21 +167,25 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     await expect(page.locator("input[name=sumaAsegurada]")).toHaveValue("1500000");
   });
 
-  test("datos válidos navegan una sola vez aun con doble clic, sin consultar compañías (CA-10)", async ({ page }) => {
+  test("datos válidos navegan una sola vez aun con doble clic y consultan una sola vez (CA-10, ERP-330)", async ({ page }) => {
     await llegarConClienteElegido(page);
     await page.fill("input[name=patente]", "aa111aa");
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.fill("input[name=codigoPostal]", "1425");
     await page.fill("input[name=localidad]", "Tandil");
     await page.fill("input[name=sumaAsegurada]", "1500000");
-    const pedidos: string[] = [];
+    // La consulta a las compañías sale de la pantalla del resultado como una Server Action (un POST a la
+    // misma ruta); el botón no consulta nada (RN-7). Cada consulta registra una cotización real, así que
+    // un doble clic no puede producir dos.
+    const consultas: string[] = [];
     page.on("request", (r) => {
-      if (["fetch", "xhr"].includes(r.resourceType())) pedidos.push(new URL(r.url()).pathname);
+      if (r.method() === "POST" && r.headers()["next-action"]) consultas.push(new URL(r.url()).pathname);
     });
     await page.getByRole("button", { name: "Calcular cotización" }).dblclick();
-    await page.waitForURL(/cotizar\/proximo-paso/);
-    // Solo la navegación de Next a la pantalla siguiente; nada a compañías ni a la base.
-    expect(pedidos.every((p) => p === "/cotizar/proximo-paso")).toBe(true);
+    await page.waitForURL(/cotizar\/resultado/);
+    // Sin hub, la consulta termina en un estado de falla con «Reintentar».
+    await expect(page.getByRole("button", { name: "Reintentar" })).toBeVisible({ timeout: 45_000 });
+    expect(consultas).toEqual(["/cotizar/resultado"]);
   });
 
   test.describe("conexión con el flujo de cotizar (CA-15)", () => {
@@ -232,7 +236,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
     });
   });
 
-  test.describe("pantalla provisoria (CA-9, CA-14, CA-16, CA-17)", () => {
+  test.describe("pantalla del resultado (CA-9, CA-14, CA-16, CA-17)", () => {
     async function cargarVehiculoCompleto(page: Page) {
       await page.fill("input[name=patente]", "aa111aa");
       await page.getByRole("button", { name: "Continuar" }).click();
@@ -243,23 +247,22 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await page.locator("label:has-text('GNC')").click();
     }
 
-    test("resume el cliente y el vehículo cargado (CA-9)", async ({ page }) => {
+    test("muestra el cliente y el vehículo consultado (CA-9)", async ({ page }) => {
       await llegarConClienteElegido(page);
       await cargarVehiculoCompleto(page);
       await page.getByRole("button", { name: "Calcular cotización" }).click();
-      await page.waitForURL(/cotizar\/proximo-paso/);
-      await expect(page.getByRole("heading", { name: "Cliente elegido" })).toBeVisible();
+      await page.waitForURL(/cotizar\/resultado/);
+      await expect(page.getByRole("heading", { name: "Resultado de la cotización" })).toBeVisible();
       await expect(page.getByText("Ana Unoa")).toBeVisible();
-      for (const dato of ["AA111AA", "Chevrolet Onix 1.2 LT · 2021", "1425", "Tandil", "Comercial", "$ 1.500.000"])
-        await expect(page.getByText(dato, { exact: true })).toBeVisible();
-      await expect(page.getByText("Los datos del vehículo quedaron cargados.", { exact: false })).toBeVisible();
+      await expect(page.getByText("AA111AA · Chevrolet Onix 1.2 LT · 2021", { exact: true })).toBeVisible();
+      await expect(page.getByText("Tandil (1425) · Comercial · Suma asegurada $ 1.500.000", { exact: true })).toBeVisible();
     });
 
     test("los datos no se guardan en el navegador y recargar los pierde (CA-17)", async ({ page }) => {
       await llegarConClienteElegido(page);
       await cargarVehiculoCompleto(page);
       await page.getByRole("button", { name: "Calcular cotización" }).click();
-      await page.waitForURL(/cotizar\/proximo-paso/);
+      await page.waitForURL(/cotizar\/resultado/);
       const guardado = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
       expect(guardado).not.toContain("AA111AA");
       expect(guardado).not.toContain("1500000");
@@ -271,13 +274,17 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
       await llegarConClienteElegido(page);
       await cargarVehiculoCompleto(page);
       await page.getByRole("button", { name: "Calcular cotización" }).click();
-      await page.waitForURL(/cotizar\/proximo-paso/);
+      await page.waitForURL(/cotizar\/resultado/);
       await page.getByRole("button", { name: "Volver" }).click();
       await page.waitForURL(/cotizar\/asegurado/);
+      // «Volver» conserva al cliente y descarta el vehículo y el resultado (decisión de Yaco, ERP-330).
+      await expect(page.getByRole("heading", { name: "Datos del asegurado" })).toBeVisible();
+      await expect(page.getByText("Ana Unoa")).toBeVisible();
+      await page.getByRole("button", { name: "Elegir otro cliente" }).click();
       await elegirClienteExistente(page, OTRO_CLIENTE);
       await expect(page.locator("input[name=patente]")).toHaveValue("");
-      // Sin vehículo cargado la provisoria no se muestra: vuelve a pedirlo.
-      await page.evaluate(() => (window as unknown as { next: { router: { push(r: string): void } } }).next.router.push("/cotizar/proximo-paso"));
+      // Sin vehículo cargado el resultado no se muestra: vuelve a pedirlo.
+      await page.evaluate(() => (window as unknown as { next: { router: { push(r: string): void } } }).next.router.push("/cotizar/resultado"));
       await expect(page).toHaveURL(/cotizar\/vehiculo/);
     });
 
@@ -290,7 +297,7 @@ test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
         await expect(page.locator("aside")).toBeVisible({ visible: ancho >= 1024 });
       }
       await page.getByRole("button", { name: "Calcular cotización" }).click();
-      await page.waitForURL(/cotizar\/proximo-paso/);
+      await page.waitForURL(/cotizar\/resultado/);
       for (const ancho of [390, 768, 1024, 1440]) {
         await page.setViewportSize({ width: ancho, height: 900 });
         await sinScrollHorizontal(page);

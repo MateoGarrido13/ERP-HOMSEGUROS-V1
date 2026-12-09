@@ -162,8 +162,8 @@ interface FormularioProps {
 }
 
 // CU-17 pasos 4 a 6. «Calcular cotización» valida todo a la vez, guarda el
-// vehículo en la cotización y pasa a la pantalla provisoria. No consulta a
-// ninguna compañía ni a Supabase (RN-7, CA-10).
+// vehículo en la cotización y pasa a la pantalla del resultado, que es la que
+// consulta a las compañías (ERP-330). El botón no consulta nada (RN-7).
 export function FormularioVehiculo({ ramo, patente, valores, onCambiarValor, onEditarPatente, onVolver, anioActual }: FormularioProps) {
   const { enviar } = useCotizacion();
   const router = useRouter();
@@ -184,7 +184,7 @@ export function FormularioVehiculo({ ramo, patente, valores, onCambiarValor, onE
     setErrores({});
     setEnviando(true);
     enviar({ tipo: "cargarVehiculo", vehiculo: resultado.vehiculo });
-    router.push("/cotizar/proximo-paso");
+    router.push("/cotizar/resultado");
   }
 
   return (
