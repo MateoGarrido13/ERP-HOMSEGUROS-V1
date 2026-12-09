@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Ticket** | ERP-327 |
-| **Medido** | 2026-12-08, contra `apidev.mercantilandina.com.ar` (entorno de desarrollo), con curl |
+| **Medido** | 2026-12-08, contra `apidev.mercantilandina.com.ar` (entorno de desarrollo), con curl y con el script `e2e_mercantil.ts` (PR #65) |
 | **Alcance** | Las cuatro llamadas que usa el ACL: token, localidad, vehículo y cotizar |
 
 Este documento describe lo que la API devolvió de verdad, no lo que dice la spec. Las credenciales salen de variables de entorno y no se anotan acá. Los valores de ejemplo son de un auto de prueba (Palio 2007, Tandil), sin datos de personas.
@@ -40,6 +40,25 @@ El token dura 3600 s.
 
 La búsqueda es por coincidencia parcial: un nombre puede traer localidades de otras provincias. Para elegir hay que filtrar por `codigoPostal` (y, si hace falta, por provincia). El campo que se usa después es `inder`, que en el request de cotizar se llama `localidad.id`.
 
+Comportamiento de la búsqueda, medido el 2026-12-08 (cantidad de resultados por `q`):
+
+| `q` | Resultados | Qué muestra |
+|---|---|---|
+| `tandil` y `Tandil` | 2 y 2 | Ignora mayúsculas |
+| `BAHIA BLANCA` | 3 | Dos localidades con el mismo nombre y CP 8000, y una con CP 3749 |
+| `Bahía Blanca` | 0 | **No ignora tildes** |
+| `CORDOBA` / `Córdoba` | 8 / 0 | Idem; con 8 resultados de CP distintos |
+| `NUÑEZ` / `NUNEZ` | 6 / 0 | **La Ñ se conserva**: sin Ñ no encuentra |
+| `VILLA MARIA` / `Villa María` | 11 / 0 | Idem; 11 localidades de distintas provincias |
+| `rosario` | 44 | Coincidencia parcial: incluye «ROSARIO DE LERMA», «ROSARIO DE LA FRONTERA», etc. |
+
+Consecuencias para quien consume la API:
+
+- Hay que mandar el nombre en mayúsculas y **sin tildes** (la Ñ se mantiene).
+- La lista casi nunca tiene un solo resultado: se filtra por `codigoPostal`.
+- Aun filtrando por CP puede quedar más de una localidad con el mismo nombre y CP (`BAHIA BLANCA`, 8000, dos `inder` distintos). No se averiguó cuál corresponde; el ACL toma la primera y lo registra.
+- La localidad cambia la prima. Mismo auto (Palio 2007), plan `A`: 34.440,92 en Tandil (7000) y 25.377,24 en Bahía Blanca (8000). El código postal solo no alcanza para cotizar.
+
 ## 3. Vehículo
 
 `GET /vehiculos/v1/?q=<marca modelo>&anio=<año>&tipo=AUTO`. Con `q=FIAT PALIO 1.4 FIRE ELX&anio=2007`:
@@ -51,7 +70,7 @@ La búsqueda es por coincidencia parcial: un nombre puede traer localidades de o
   "cantidad": 2, "total": 2 }
 ```
 
-Una búsqueda por marca y modelo devuelve **varias versiones** del mismo auto (3P y 5P). El ACL toma la primera, que puede no ser la que tiene la persona. Hace falta un criterio (código InfoAuto que ya traiga el front, o elegir entre las opciones).
+Una búsqueda por marca y modelo devuelve **varias versiones** del mismo auto (3P y 5P). Sin otro dato, el ACL toma la primera (`infoauto` 170502, la 5P) y deja el registro, pero puede no ser la que tiene la persona. El camino sin ambigüedad es que quien llama ya conozca el `infoauto` (el ACL lo acepta en `vehiculo.infoauto` y no busca). Hoy el decodificador de patente del front no lo devuelve.
 
 ## 4. Cotizar
 
@@ -100,9 +119,11 @@ Rutas de vehículo que existen además de la búsqueda por texto (de la colecci�
 | Vehículo | 0,5 s |
 | Cotizar | 12,0 s y 11,1 s |
 
-La cotización sola tarda unos 11 a 12 s. El total de la cadena en serie fue de 14 a 22 s. Con el timeout global de 4 s (ADR-009) el ACL no puede devolver planes con esta API. Esto es medido en una muestra chica (dos corridas), pero la diferencia con 4 s es de un factor tres o más.
+La cotización sola tarda unos 11 a 12 s. El total de la cadena en serie fue de 14 a 22 s. Con el ACL corregido (localidad y vehículo en paralelo, token pedido en frío en cada corrida) la cadena completa tardó 16,2 s (Tandil) y 14,8 s (Bahía Blanca), medido con `e2e_mercantil.ts` del PR #65. Con el timeout global de 4 s (ADR-009) el ACL no puede devolver planes con esta API. Esto es medido en una muestra chica (dos corridas), pero la diferencia con 4 s es de un factor tres o más.
 
-## Diferencias con el ACL actual (`prov_mercantil_andina.ts`)
+## Diferencias con el ACL anterior (`prov_mercantil_andina.ts` en `main` hasta el PR #65)
+
+Las filas describen el ACL **antes** de la corrección de ERP-327 (PR #65), que las resuelve.
 
 | Tema | ACL actual | API real |
 |---|---|---|
@@ -113,10 +134,14 @@ La cotización sola tarda unos 11 a 12 s. El total de la cadena en serie fue de 
 | Timeout | 4 s para toda la cadena | solo cotizar tarda 11 a 12 s |
 | Tipo `ResultadoPlan` | `desglose.total.prema` | el campo se llama `prima` (el mapper usa `premio`, que sí existe) |
 | Vigencia | `fecha_cotizacion` + 1 mes | no hay vigencia en la respuesta; el mes es un supuesto |
+| Nombre de localidad | no se mandaba | mayúsculas, sin tildes, Ñ conservada |
+| Resultados de localidad | tomaba el primero | hay que filtrar por `codigoPostal`; puede haber duplicados con el mismo CP |
 
 ## Qué no se probó
 
 - Errores de la API: token inválido, vehículo inexistente, plan con `error` distinto de vacío, respuesta con `advertencia`.
 - Otros usos (comercial), GNC, 0 km o `periodo` distinto de 1.
+- Qué localidad corresponde cuando hay duplicados con el mismo nombre y CP.
+- Si el orden de los resultados de localidades o de vehículos es estable entre llamadas.
 - Comportamiento bajo carga o con la API en horario pico.
 - El entorno de producción.
