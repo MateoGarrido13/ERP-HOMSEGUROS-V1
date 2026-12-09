@@ -38,6 +38,10 @@ async function sinScrollHorizontal(page: Page) {
 
 test.describe("Cargar el riesgo de Automotor (ERP-101)", () => {
   test.beforeEach(async ({ page }) => {
+    // Solo para grabar videos de evidencia: cursor y título de cada acción.
+    if (process.env.E2E_ACCIONES) {
+      await page.screencast.showActions({ position: "bottom", duration: 900, style: { title: "font-size: 18px" } });
+    }
     await iniciarSesion(page);
   });
 
