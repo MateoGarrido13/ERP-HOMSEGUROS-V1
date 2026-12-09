@@ -118,8 +118,14 @@ function solicitudValida(body: unknown): body is SolicitudCotizacion {
     return false;
   }
   if (typeof body.ramo !== "string" || !RAMOS.has(body.ramo)) return false;
-  if (typeof body.coberturaDeseada !== "string" || !COBERTURAS.has(body.coberturaDeseada)) return false;
-  if (!conductorValido(body.conductor)) return false;
+  // En automotor, conductor y coberturaDeseada son opcionales (ERP-330); si vienen, se validan igual.
+  const opcionales = body.ramo === "automotor";
+  if (body.coberturaDeseada !== undefined || !opcionales) {
+    if (typeof body.coberturaDeseada !== "string" || !COBERTURAS.has(body.coberturaDeseada)) return false;
+  }
+  if (body.conductor !== undefined || !opcionales) {
+    if (!conductorValido(body.conductor)) return false;
+  }
   if (body.ramo === "automotor" && !vehiculoValido(body.vehiculo)) return false;
   if (body.vehiculo !== undefined && !vehiculoValido(body.vehiculo)) return false;
   if (body.inmueble !== undefined && !inmuebleValido(body.inmueble)) return false;

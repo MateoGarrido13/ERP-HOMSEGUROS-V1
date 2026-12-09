@@ -33,7 +33,7 @@ export class StubACL implements IProveedorACL {
         proveedorId: "stub",
         prima: 1000,
         moneda: "ARS",
-        cobertura: solicitud.coberturaDeseada,
+        cobertura: solicitud.coberturaDeseada ?? "",
         vigenciaDesde: "2026-01-01T00:00:00-03:00",
         vigenciaHasta: "2026-12-31T23:59:59-03:00",
         estimado: true,
