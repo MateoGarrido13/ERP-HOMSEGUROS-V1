@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { estadoInicial, reducirCotizacion, rutaDeRedireccion, type ClienteCotizacion } from "./estado";
+import type { ResultadoHub } from "./hub";
 import type { VehiculoCotizacion } from "./vehiculo";
 
 const CLIENTE: ClienteCotizacion = {
@@ -44,7 +45,7 @@ describe("rutaDeRedireccion", () => {
   it("sin ramo, cualquier pantalla de /cotizar/... vuelve a /cotizar (CA-19)", () => {
     expect(rutaDeRedireccion("/cotizar/asegurado", null)).toBe("/cotizar");
     expect(rutaDeRedireccion("/cotizar/asegurado/nuevo", null)).toBe("/cotizar");
-    expect(rutaDeRedireccion("/cotizar/proximo-paso", null)).toBe("/cotizar");
+    expect(rutaDeRedireccion("/cotizar/resultado", null)).toBe("/cotizar");
   });
 
   it("la pantalla de ramos no redirige aunque no haya ramo", () => {
@@ -109,5 +110,70 @@ describe("vehículo de la cotización (ERP-101, CA-9, CA-11, CA-14, CA-17)", () 
 
   it("descartar la cotización borra el vehículo", () => {
     expect(reducirCotizacion(conVehiculo, { tipo: "descartar" })).toEqual(estadoInicial);
+  });
+});
+
+describe("resultado de la cotización (ERP-330, D-6)", () => {
+  const conVehiculo = { ramo: "automotor" as const, cliente: CLIENTE, vehiculo: VEHICULO };
+  const OK: ResultadoHub = {
+    tipo: "ok",
+    planes: [
+      {
+        proveedorId: "prov_mercantil_andina",
+        prima: 21480,
+        moneda: "ARS",
+        cobertura: "Responsabilidad civil",
+        vigenciaDesde: "2026-12-10",
+        vigenciaHasta: "2027-01-10",
+        estimado: false,
+      },
+    ],
+  };
+  const conResultado = { ...conVehiculo, resultado: OK };
+
+  it("arranca sin resultado", () => {
+    expect(estadoInicial.resultado).toBeUndefined();
+  });
+
+  it("guardar el resultado lo asocia al vehículo consultado y conserva el resto", () => {
+    const e = reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK });
+    expect(e).toEqual(conResultado);
+  });
+
+  it("guarda también las fallas de la consulta", () => {
+    for (const falla of [{ tipo: "timeout" }, { tipo: "sin_conexion" }, { tipo: "error_hub", status: 502 }] as ResultadoHub[]) {
+      expect(reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: falla }).resultado).toEqual(falla);
+    }
+  });
+
+  it("un resultado que llega tarde para otro vehículo se ignora", () => {
+    const otroVehiculo = { ...VEHICULO };
+    const e = reducirCotizacion(conVehiculo, { tipo: "guardarResultado", para: otroVehiculo, resultado: OK });
+    expect(e).toBe(conVehiculo);
+  });
+
+  it("un resultado que llega tarde sin vehículo cargado se ignora", () => {
+    const sinVehiculo = { ramo: "automotor" as const, cliente: CLIENTE, vehiculo: null };
+    const e = reducirCotizacion(sinVehiculo, { tipo: "guardarResultado", para: VEHICULO, resultado: OK });
+    expect(e).toBe(sinVehiculo);
+  });
+
+  it("quitar el resultado conserva ramo, cliente y vehículo", () => {
+    expect(reducirCotizacion(conResultado, { tipo: "quitarResultado" })).toEqual(conVehiculo);
+  });
+
+  it("cambiar ramo, cliente o vehículo descarta el resultado", () => {
+    const otro = { ...CLIENTE, id: "c2", nombre: "Lucía Paz" };
+    expect(reducirCotizacion(conResultado, { tipo: "elegirRamo", ramo: "automotor" }).resultado).toBeUndefined();
+    expect(reducirCotizacion(conResultado, { tipo: "elegirCliente", cliente: otro }).resultado).toBeUndefined();
+    expect(reducirCotizacion(conResultado, { tipo: "quitarCliente" }).resultado).toBeUndefined();
+    expect(reducirCotizacion(conResultado, { tipo: "cargarVehiculo", vehiculo: { ...VEHICULO } }).resultado).toBeUndefined();
+    expect(reducirCotizacion(conResultado, { tipo: "quitarVehiculo" })).toEqual({ ramo: "automotor", cliente: CLIENTE, vehiculo: null });
+    expect(reducirCotizacion(conResultado, { tipo: "descartar" })).toEqual(estadoInicial);
+  });
+
+  it("cargar otro vehículo no deja pasar el resultado del anterior", () => {
+    const e = reducirCotizacion(conResultado, { tipo: "cargarVehiculo", vehiculo: { ...VEHICULO, patente: "BB222BB" } });
+    expect(e).toEqual({ ramo: "automotor", cliente: CLIENTE, vehiculo: { ...VEHICULO, patente: "BB222BB" } });
   });
 });

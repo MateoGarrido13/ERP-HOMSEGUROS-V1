@@ -146,15 +146,15 @@ Por pedido de Yaco, ninguna rebanada arranca antes de la conformidad sobre los f
 
 ### Fase 5, pantalla (rebanada 5, espera Figma)
 
-- [ ] **T-9. Estado de sesión del resultado.**
+- [x] **T-9. Estado de sesión del resultado.**
   - **Qué:** acción `guardarResultado` y descarte al cambiar ramo, cliente o vehículo (D-6).
   - **Archivos:** `front/src/lib/cotizar/estado.ts`, `estado.test.ts`.
   - **Verificación:** tests del reductor.
-- [ ] **T-10. Pantalla de resultado.**
+- [x] **T-10. Pantalla de resultado.**
   - **Qué:** ruta `/cotizar/resultado` con los estados cargando, con planes, error por proveedor, parcial, sin respuesta y reintentar. Disparo único (D-2). Una vista pura aparte, como en `formulario-vehiculo.tsx`.
   - **Archivos:** `front/src/app/(app)/cotizar/resultado/page.tsx`, `front/src/components/cotizar/resultado-cotizacion.tsx` y su test.
   - **Verificación:** tests de la vista pura por estado. Un doble montaje no llama dos veces.
-- [ ] **T-11. Conectar el flujo y retirar la provisoria.**
+- [x] **T-11. Conectar el flujo y retirar la provisoria.**
   - **Qué:** «Calcular cotización» navega a `/cotizar/resultado`. Se elimina `proximo-paso`. Si algún test existente cambia por esto (los de `proximo-paso` y el que espera esa URL), se avisa en el PR.
   - **Archivos:** `formulario-vehiculo.tsx`, `proximo-paso.tsx` y su test, `app/(app)/cotizar/proximo-paso/`, `front/e2e/cotizar-vehiculo.spec.ts`.
   - **Verificación:** build, tests y E2E con hub falso.
@@ -214,3 +214,6 @@ No se verifica en este plan. Despliegue fuera de local, ERP-300, ERP-244, ERP-30
 | 2026-12-09 | Figma | 28 frames dibujados y movidos a la página `204:2266`. Los IDs no cambiaron al mover. Conformidad de Yaco. |
 | 2026-12-09 | T-6 | Desvío. `hub.http.ts` no se enchufa en `index.ts` en la rebanada 2. Nada lo consume todavía y el repo ya resuelve esto con una Server Action y una versión remota (`clientes.acciones.ts`, `clientes.remoto.ts`). El enchufe se hace en la rebanada 4 (T-8), junto con la acción. Los tests de timeout y de error quedan en la rebanada 2. |
 | 2026-12-09 | T-8 | Desvío de ubicación. La acción vive en `front/src/lib/cotizar/cotizador.acciones.ts` y no en `app/(app)/cotizar/resultado/actions.ts`, como las acciones de clientes (`clientes.acciones.ts`). Se agregan la interfaz `CotizadorVehiculo`, su versión remota y `vehiculoDesdeEntrada` (revalida lo que llega del navegador reusando `resolverFormularioVehiculo`). La acción recibe el vehículo y no la solicitud: la solicitud, el token y la URL se arman en el servidor. Un vehículo inválido, la falta de token o de URL devuelven `error_hub` con status 400, 401 o 500 sin llamar al hub. T-6 queda cerrada con el enchufe en `index.ts` (`cotizadorVehiculo`). |
+| 2026-12-09 | T-9 a T-11 | Un solo PR por decisión de Yaco (el plan lo preveía así, aunque pasa de ~400 líneas). `Volver` en el resultado lleva a «Datos del asegurado» conservando al cliente y descartando vehículo y resultado (decisión de Yaco). `resultado` es opcional en `EstadoCotizacion` (ausente = sin respuesta) para no tocar los tests existentes. La guarda de disparo único vive en `lib/cotizar/consulta.ts` (un `WeakSet` por vehículo, sobrevive al doble montaje) y no en un `useRef`; `guardarResultado` ignora la respuesta si el vehículo cambió. No hay tests de componente con efectos (el repo no tiene jsdom ni testing-library y no se agregan dependencias): el efecto lo cubre el E2E. |
+| 2026-12-09 | T-11 | Desvío de verificación. Todavía no hay hub falso (T-12, rebanada 6): el E2E de esta rebanada corre contra el Supabase local sin la Edge Function servida, así que la consulta termina en «Ninguna compañía respondió». Los estados con planes, parcial y error se prueban con tests de la vista pura y se recorren de punta a punta en la rebanada 6. |
+| 2026-12-09 | T-10 | Hallazgo. El hub arma la vigencia como fecha de cotización más un mes (`calcularVigenciaHasta` en el ACL), no los seis meses del ejemplo de Figma, y `vigenciaDesde` es lo que devuelve Mercantil en `fecha_cotizacion`. La pantalla muestra lo que llega. Los textos, nombres y primas de los frames son ejemplos. |

@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ verifySession: vi.fn(), redirect: vi.fn() }));
 
 vi.mock("../../../../lib/auth/dal", () => ({ verifySession: m.verifySession }));
+vi.mock("../../../../lib/cotizar", () => ({ cotizadorVehiculo: { cotizar: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   redirect: m.redirect,
-  usePathname: () => "/cotizar/proximo-paso",
+  usePathname: () => "/cotizar/resultado",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
 
@@ -20,7 +21,7 @@ beforeEach(() => {
   });
 });
 
-describe("pantalla próximo paso", () => {
+describe("pantalla del resultado de la cotización", () => {
   it("el PAS ve la pantalla", async () => {
     m.verifySession.mockResolvedValue({ usuarioId: "u1", rol: "pas" });
     expect(await Page()).toBeTruthy();
