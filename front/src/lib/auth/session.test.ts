@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const auth = {
   getUser: vi.fn(),
+  getSession: vi.fn(),
   signOut: vi.fn(),
 };
 
@@ -10,7 +11,7 @@ vi.mock("../supabase/server", () => ({
   createClient: async () => ({ auth }),
 }));
 
-import { clearSession, getAuthUser } from "./session";
+import { clearSession, getAccessToken, getAuthUser } from "./session";
 
 const USUARIO = { id: "u-1", email: "pas@hom.com" };
 
@@ -73,5 +74,75 @@ describe("clearSession", () => {
     await expect(clearSession()).resolves.toBeUndefined();
 
     expect(auth.signOut).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("getAccessToken (ERP-330)", () => {
+  test("devuelve el access token cuando el proveedor valida al usuario y hay sesión", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: USUARIO }, error: null });
+    auth.getSession.mockResolvedValue({
+      data: { session: { access_token: "jwt-abc", user: USUARIO } },
+      error: null,
+    });
+
+    await expect(getAccessToken()).resolves.toBe("jwt-abc");
+  });
+
+  test("no lee la sesión cuando el proveedor no valida al usuario (cookie alterada)", async () => {
+    auth.getUser.mockResolvedValue({
+      data: { user: null },
+      error: { message: "invalid JWT" },
+    });
+    auth.getSession.mockResolvedValue({
+      data: { session: { access_token: "jwt-alterado" } },
+      error: null,
+    });
+
+    await expect(getAccessToken()).resolves.toBeNull();
+    expect(auth.getSession).not.toHaveBeenCalled();
+  });
+
+  test("devuelve null sin cookie de sesión", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error: null });
+
+    await expect(getAccessToken()).resolves.toBeNull();
+    expect(auth.getSession).not.toHaveBeenCalled();
+  });
+
+  test("devuelve null cuando el usuario es válido pero no hay sesión", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: USUARIO }, error: null });
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+    await expect(getAccessToken()).resolves.toBeNull();
+  });
+
+  test("devuelve null cuando leer la sesión falla", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: USUARIO }, error: null });
+    auth.getSession.mockResolvedValue({
+      data: { session: { access_token: "jwt-abc" } },
+      error: { message: "boom" },
+    });
+
+    await expect(getAccessToken()).resolves.toBeNull();
+  });
+
+  test("devuelve null cuando el token de la sesión es una cadena vacía", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: USUARIO }, error: null });
+    auth.getSession.mockResolvedValue({
+      data: { session: { access_token: "" } },
+      error: null,
+    });
+
+    await expect(getAccessToken()).resolves.toBeNull();
+  });
+
+  test("devuelve null cuando la sesión pertenece a otro usuario que el validado", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: USUARIO }, error: null });
+    auth.getSession.mockResolvedValue({
+      data: { session: { access_token: "jwt-ajeno", user: { id: "u-otro" } } },
+      error: null,
+    });
+
+    await expect(getAccessToken()).resolves.toBeNull();
   });
 });

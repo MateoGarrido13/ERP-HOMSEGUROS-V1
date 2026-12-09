@@ -132,7 +132,7 @@ Por pedido de Yaco, ninguna rebanada arranca antes de la conformidad sobre los f
 
 ### Fase 3, identidad (rebanada 3)
 
-- [ ] **T-7. `getAccessToken()` en `lib/auth`.**
+- [x] **T-7. `getAccessToken()` en `lib/auth`.**
   - **Qué:** devolver el access token de la sesión actual o `null`, sin exponer el SDK fuera de `lib/auth`.
   - **Archivos:** `front/src/lib/auth/session.ts`, `session.test.ts`.
   - **Verificación:** tests. `npm run mutation` no baja de 60 %. CodeQL sin hallazgos nuevos.
