@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { Orquestador } from "./orquestador.ts";
+import { Orquestador, TIEMPO_ESPERA_GLOBAL_MS } from "./orquestador.ts";
 import type {
   CotizacionCanonica,
   IProveedorACL,
@@ -96,4 +96,30 @@ Deno.test({
     assertEquals(lento?.prima, 0);
     assertEquals(lento?.error, "sin respuesta del proveedor");
   },
+});
+
+class AclLento implements IProveedorACL {
+  readonly proveedorId = "prov_lento";
+  constructor(private readonly demoraMs: number) {}
+  cotizar(): Promise<CotizacionCanonica[]> {
+    return new Promise((resolve) =>
+      setTimeout(() => resolve([plan("prov_lento", "plan")]), this.demoraMs)
+    );
+  }
+}
+
+Deno.test("el timeout por defecto sigue siendo 4 s globales (ADR-009)", () => {
+  assertEquals(TIEMPO_ESPERA_GLOBAL_MS, 4000);
+  assertEquals(new Orquestador([]).tiempoEsperaMs, 4000);
+});
+
+Deno.test("un proveedor lento responde con plan si el límite del orquestador lo alcanza (ERP-327)", async () => {
+  const conLimiteAlto = await new Orquestador([new AclLento(100)], 1000).cotizarEnParalelo(solicitud);
+  assertEquals(conLimiteAlto.length, 1);
+  assertEquals(conLimiteAlto[0].error, undefined);
+  assertEquals(conLimiteAlto[0].estimado, false);
+
+  const conLimiteBajo = await new Orquestador([new AclLento(300)], 50).cotizarEnParalelo(solicitud);
+  assertEquals(conLimiteBajo.length, 1);
+  assertEquals(conLimiteBajo[0].error, "sin respuesta del proveedor");
 });
