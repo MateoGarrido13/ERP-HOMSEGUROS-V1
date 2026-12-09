@@ -134,12 +134,12 @@ EXCEPTION WHEN insufficient_privilege THEN
 END $$;
 RESET ROLE;
 
-\echo '--- (i) la funcion es SECURITY DEFINER con search_path vacio y solo authenticated la ejecuta'
+\echo '--- (i) la funcion es SECURITY INVOKER (la RLS protege) con search_path vacio y solo authenticated la ejecuta'
 DO $$
 DECLARE v_def BOOLEAN; v_cfg TEXT[];
 BEGIN
   SELECT prosecdef, proconfig INTO v_def, v_cfg FROM pg_proc WHERE proname = 'clientes_del_productor';
-  IF NOT v_def OR NOT ('search_path=""' = ANY(v_cfg)) THEN RAISE EXCEPTION 'FALLA (i): secdef=% config=%', v_def, v_cfg; END IF;
+  IF v_def OR NOT ('search_path=""' = ANY(v_cfg)) THEN RAISE EXCEPTION 'FALLA (i): secdef=% config=%', v_def, v_cfg; END IF;
   IF has_function_privilege('anon', 'public.clientes_del_productor()', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.clientes_del_productor()', 'EXECUTE') THEN
     RAISE EXCEPTION 'FALLA (i): permisos de ejecucion incorrectos';

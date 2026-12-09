@@ -5,6 +5,9 @@ const PORT = 3100;
 export default defineConfig({
   testDir: "./e2e",
   outputDir: "./test-results",
+  // Los tests comparten una base local con datos sembrados: un solo worker evita
+  // que escritorio y mobile se pisen al sembrar y limpiar.
+  workers: 1,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
